@@ -1,6 +1,6 @@
 ---
 title: "测试与质量门禁"
-description: "了解主仓库 901 个零依赖 node --test 测试文件、类型检查、check:all 全量门禁与三平台 CI 矩阵。"
+description: "了解主仓库 906 个测试文件（901 个 TS + 5 个集成测试）、类型检查、check:all 全量门禁与三平台 CI 矩阵。"
 lang: "zh-cn"
 section: "developers"
 order: 80
@@ -10,7 +10,9 @@ sourceRef: "package.json, .github/workflows/ci.yml, audit/project-audit.md"
 sourceHash: "v0.20.0"
 ---
 
-主仓库使用 Node.js 内置零依赖 `node --test` 运行 **901 个测试文件**（`src/` 下 733 个 + `tests/` 下 168 个，2026-12-29 实测）。
+基于 `xiajiajun516/dsh-config-manager@v0.20.0`（`git ls-tree -r v0.20.0`，`2026-12-29`）实测：主仓库共有 **919 个非测试 `.ts`/`.tsx` 源码文件**（含 3 个 `.d.ts`，另含 22 个 `.css` 文件）和 **906 个测试文件**（`src/` 下 `733` 个 + `tests/` 下 `168` 个 = `901` 个 TypeScript 测试文件，另加 `integrations/` 下 `5` 个 `*.test.mjs`）。
+
+> **口径说明**：以上均为**文件数**，不等同于**测试用例数**。单个 `test()` / `it()` 测试用例分布在这 906 个测试文件内，通过零依赖分片 `node --test` 运行器（`scripts/run-tests.mjs`）执行。
 
 ## 核心测试命令
 

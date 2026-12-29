@@ -1,6 +1,6 @@
 ---
 title: "Testing & Quality Gates"
-description: "Overview of the 901 node --test files, type checks, check:all gate ladder, and 3-OS CI matrix in the main repository."
+description: "Overview of the 906 test files (901 TS + 5 integrations), type checks, check:all gate ladder, and 3-OS CI matrix in the main repository."
 lang: "en"
 section: "developers"
 order: 80
@@ -10,7 +10,9 @@ sourceRef: "package.json, .github/workflows/ci.yml, audit/project-audit.md"
 sourceHash: "v0.20.0"
 ---
 
-The main repository runs **901 test files** (`733` under `src/` + `168` under `tests/`, verified `2026-12-29`) using Node's built-in zero-dependency `node --test` runner.
+Verified against `xiajiajun516/dsh-config-manager@v0.20.0` (`git ls-tree -r v0.20.0`, `2026-12-29`): the repository contains **919 non-test `.ts`/`.tsx` source files** (including 3 `.d.ts`, plus 22 `.css` files) and **906 test files** (`733` under `src/` + `168` under `tests/` = `901` TypeScript test files, plus `5` `*.test.mjs` files under `integrations/`).
+
+> **Taxonomy note**: These numbers count **files**, not **test cases**. Individual `test()` / `it()` cases live inside those 906 files and are executed via Node's built-in zero-dependency `node --test` runner (`scripts/run-tests.mjs`).
 
 ## Test Commands
 

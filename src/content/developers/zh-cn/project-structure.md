@@ -10,7 +10,7 @@ sourceRef: "audit/project-audit.md, docs/architecture/core.md"
 sourceHash: "v0.20.0"
 ---
 
-以下计数基于 `2026-12-29` 对主仓库 `xiajiajun516/dsh-config-manager@v0.20.0` 的直接盘点（`.ts` / `.tsx` 源码 vs `*.test.ts` 测试文件）。
+以下计数基于 `2026-12-29` 对主仓库 `xiajiajun516/dsh-config-manager@v0.20.0` 的 `git ls-tree -r v0.20.0` 直接盘点，明确区分**源码文件**、**测试文件**与**测试用例**。
 
 ## 源码与测试分布
 
@@ -32,8 +32,11 @@ sourceHash: "v0.20.0"
 | `src/profiles/` | 8 | 6 | `$DSH_HOME/profiles/<name>` 档案管理与启停 |
 | `src/migrations/` | 4 | 0 | Schema 迁移链（当前 v1） |
 | `src/index.ts` + 根测试 | 1 | 2 | Cordis 宿主插件入口（`config-manager`） |
-| `tests/`（集成/契约/E2E） | — | 168 | 打包契约、路由快照、Sync 2.0、Playwright 视觉与回归 |
-| **合计** | **917** | **901** | 零依赖 `node --test` 运行 |
+| `tests/`（集成/契约/E2E） | — | 168 *（另含 45 个夹具/辅助文件）* | 打包契约、路由快照、Sync 2.0、Playwright 视觉与回归 |
+| `integrations/` | — | 5 *（`*.test.mjs`）* | 外部集成测试脚本 |
+| **合计（`v0.20.0` 基线）** | **919** *（`.ts`/`.tsx` 含 3 个 `.d.ts`；另含 22 个 `.css`）* | **906** *（901 个 TS + 5 个 `.mjs`）* | 测试文件 ≠ 测试用例；通过分片 `node --test` 运行 |
+
+*（上方按模块统计的 `src/` 业务文件共 917 个，其余差额为 `.d.ts` 类型声明文件；906 个测试文件内部的单个 `test()`/`it()` **测试用例**总数不作硬编码。）*
 
 ## 分层不变量
 

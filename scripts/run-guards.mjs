@@ -15,7 +15,7 @@ const RUNS = [
   ['check-content-standards.mjs', ['--content', 'src/content']],
   ['check-component-reuse.mjs', ['--target', 'src']],
   ['check-adr-constraints.mjs', ['--decisions', '.governance/DECISIONS.md', '--pkg', 'package.json']],
-  ['check-main-repo-boundary.mjs', ['--main-repo', '../dsh-config-manager', '--target', '.']],
+  ['check-main-repo-boundary.mjs', ['--main-repo', '../dsh-config-manager', '--target', '.', '--baseline', '.governance/external-main-repo-baseline.json']],
   ['check-feature-truthfulness.mjs', ['--target', 'src']],
   ['check-ci-gates.mjs', ['--workflows', '.github/workflows']],
 ];

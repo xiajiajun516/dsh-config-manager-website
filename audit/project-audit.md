@@ -56,9 +56,12 @@ Scanned directly on `2026-12-29` (`.ts` + `.tsx` source files vs `*.test.ts` fil
 | `src/profiles/` | 8 | 6 | `$DSH_HOME/profiles/<name>` CRUD, launch/stop, heartbeat runtime |
 | `src/migrations/` | 4 | 0 | Schema migration chain (v1 current) |
 | `src/index.ts` + root tests | 1 | 2 | Cordis host plugin entrypoint (`config-manager`) |
-| **Subtotal `src/`** | **917** | **733** | — |
-| `tests/` (integration/conformance/e2e/visual) | — | **168** | Contract, parity, packaging, route, sync-v2, Playwright visual/e2e guards |
-| **Total Test Files** | — | **901** | Executed with Node built-in `node --test` |
+| **Subtotal `src/`** | **919** *(`.ts`/`.tsx` non-test, incl. 3 `.d.ts`; + 22 `.css` = 941)* | **733** *(728 `*.test.ts` + 5 suffixed `*.test.ts`)* | `git ls-tree -r v0.20.0` exact count (`1,000` total non-test files in `src/`) |
+| `tests/` (integration/conformance/e2e/visual) | — | **168** *(+ 45 non-test fixtures/helpers)* | Contract, parity, packaging, route, sync-v2, Playwright visual/e2e guards |
+| `integrations/` | — | **5** *(`*.test.mjs`)* | Integration test scripts |
+| **Total Test Files** | — | **906** *(901 TS under `src/`+`tests/` + 5 `integrations/`)* | **Test files ≠ test cases**: individual `test()`/`it()` cases run via sharded `scripts/run-tests.mjs` |
+
+*(Note: Per-module row counts above reflect non-test `.ts`/`.tsx` module files; the `v0.20.0` git tree subtotal is `919` non-test `.ts`/`.tsx` files — 2 extra files correspond to non-module `.d.ts` ambient declaration files.)*
 
 ## 4. Build, Tooling & Quality Pipeline
 
@@ -107,6 +110,6 @@ Scanned directly on `2026-12-29` (`.ts` + `.tsx` source files vs `*.test.ts` fil
 
 ## 7. Key Audit Takeaways for the Website
 
-1. The project is mature and actively maintained (`v0.20.0`, 901 test files, 3-OS CI, OIDC publishing).
+1. The project is mature and actively maintained (`v0.20.0`, 906 test files across `src/`+`tests/`+`integrations/`, 3-OS CI, OIDC publishing).
 2. Website should highlight **real verified differentiators**: 20 config sections, 4 sync channels (with Sync 2.0 + Git multi-host presets in v0.20.0), 30 foreign AI agent imports, 11 CLI commands (including `doctor`), 9 Agent model tools, zero-secret default + scrypt/AES-256-GCM optional encryption, and per-turn conversation rewind.
 3. Community Hub should link strictly to verified GitHub channels (Repo, Issues with bilingual templates, Discussions, Security Advisories) — **do not** include a Discord link.

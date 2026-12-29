@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
  * Guard 6: Main Repository Read-Only Boundary
- * Verifies main repo git status is completely clean and website scripts/workflows contain no main-repo mutations.
- * Usage: node scripts/guards/check-main-repo-boundary.mjs [--main-repo <dir>] [--target <dir>]
+ * Verifies main repo has NO unapproved modifications (optionally diffing against a recorded
+ * concurrent-external-session baseline JSON with SHA-256 diff hashes) and website scripts/workflows
+ * contain zero forbidden main-repo write patterns.
+ *
+ * Usage:
+ *   node scripts/guards/check-main-repo-boundary.mjs [--main-repo <dir>] [--target <dir>] [--baseline <file>]
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -15,13 +20,58 @@ function arg(flag, fallback) {
 
 const mainRepo = path.resolve(arg('--main-repo', '../dsh-config-manager'));
 const target = path.resolve(arg('--target', '.'));
+const baselineArg = arg('--baseline', null);
+const baselinePath = baselineArg ? path.resolve(baselineArg) : null;
 const violations = [];
+const notes = [];
+
+function computeEntryHash(repoDir, status, filePath) {
+  let payload;
+  if (status === '??') {
+    const abs = path.join(repoDir, filePath);
+    payload = fs.existsSync(abs) && fs.statSync(abs).isFile() ? fs.readFileSync(abs) : Buffer.from(filePath);
+  } else {
+    payload = execFileSync('git', ['-C', repoDir, 'diff', 'HEAD', '--', filePath]);
+  }
+  return crypto.createHash('sha256').update(payload).digest('hex');
+}
 
 if (fs.existsSync(path.join(mainRepo, '.git'))) {
   try {
-    const out = execFileSync('git', ['-C', mainRepo, 'status', '--short'], { encoding: 'utf8' }).trim();
-    if (out.length > 0) {
-      violations.push(`main repository is dirty (${mainRepo}): ${out.replace(/\r?\n/g, '; ')}`);
+    const out = execFileSync('git', ['-C', mainRepo, 'status', '--porcelain=v1'], { encoding: 'utf8' });
+    const lines = out.split(/\r?\n/).filter(Boolean);
+
+    if (baselinePath && fs.existsSync(baselinePath)) {
+      const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+      const allowed = new Map((baseline.entries || []).map((e) => [e.path, e]));
+      const seenPaths = new Set();
+
+      for (const line of lines) {
+        const status = line.slice(0, 2);
+        const filePath = line.slice(3);
+        seenPaths.add(filePath);
+        const expected = allowed.get(filePath);
+        if (!expected) {
+          violations.push(`new dirty file outside external baseline (${mainRepo}): ${status} ${filePath}`);
+          continue;
+        }
+        const liveHash = computeEntryHash(mainRepo, status, filePath);
+        if (expected.status !== status || expected.diffSha256 !== liveHash) {
+          violations.push(
+            `external baseline file changed (${mainRepo}): ${filePath} (expected ${expected.status}/${expected.diffSha256.slice(0, 12)}, got ${status}/${liveHash.slice(0, 12)})`,
+          );
+        } else {
+          notes.push(`acknowledged external baseline file unchanged: ${filePath}`);
+        }
+      }
+
+      for (const [bPath] of allowed) {
+        if (!seenPaths.has(bPath)) {
+          notes.push(`external baseline file resolved/committed externally: ${bPath}`);
+        }
+      }
+    } else if (lines.length > 0) {
+      violations.push(`main repository is dirty (${mainRepo}): ${lines.map((l) => l.trim()).join('; ')}`);
     }
   } catch (err) {
     violations.push(`unable to verify main repo git status: ${err.message}`);
@@ -43,7 +93,6 @@ for (const sub of ['scripts', path.join('.github', 'workflows')]) {
       const full = path.join(p, e.name);
       if (e.isDirectory()) walk(full);
       else if (/\.(mjs|js|ts|yml|yaml|sh|ps1)$/i.test(e.name)) {
-        // Avoid self-matching regex literals in this guard file
         if (path.resolve(full) === path.resolve(import.meta.filename || '')) continue;
         const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/);
         lines.forEach((line, idx) => {
@@ -63,4 +112,5 @@ if (violations.length > 0) {
   for (const v of violations) console.error(`  - ${v}`);
   process.exit(1);
 }
-console.log('[PASS] check-main-repo-boundary: main repo clean and zero forbidden write patterns detected');
+const noteSummary = notes.length > 0 ? ` (${notes.length} baseline note(s))` : '';
+console.log(`[PASS] check-main-repo-boundary: no unauthorized main-repo changes and zero forbidden write patterns${noteSummary}`);

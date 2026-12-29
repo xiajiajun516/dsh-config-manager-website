@@ -54,7 +54,7 @@
 | 50 | `contracts-and-formats` | 数据契约与兼容矩阵 | Contracts & Formats | `implemented` | `docs/contracts/, src/schema/section-registry.ts` (**20 sections**, `dsh >=0.1.0-rc.6 <0.5.0-0`) |
 | 60 | `agent-tools` | Agent 模型工具（9 个） | Agent Model Tools (9) | `implemented` | `src/core/model-tools.ts, docs/architecture/agent-tools.md` *(fixes README drift)* |
 | 70 | `extensions-and-plugins` | 插件数据集成（`dsh.dataDirs`） | Plugin Integration (`dsh.dataDirs`) | `implemented` | `xiajiajun516/dsh-data-dirs, CHANGELOG.md, src/adapters/plugin-data.ts` |
-| 80 | `testing-guide` | 测试与质量门禁 | Testing & Quality Gates | `implemented` | `package.json, .github/workflows/ci.yml` (901 test files) |
+| 80 | `testing-guide` | 测试与质量门禁 | Testing & Quality Gates | `implemented` | `package.json, .github/workflows/ci.yml` (906 test files: 901 TS + 5 `.mjs`) |
 | 90 | `release-process` | 发布与版本流程 | Release Process | `implemented` | `DEVELOPERS.md, .github/workflows/publish.yml` (OIDC + CHANGELOG gate) |
 
 ## 2. Explicit Upstream Truth Corrections Reflected in Content

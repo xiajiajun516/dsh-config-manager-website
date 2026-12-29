@@ -10,7 +10,7 @@ sourceRef: "audit/project-audit.md, docs/architecture/core.md"
 sourceHash: "v0.20.0"
 ---
 
-Counts below were measured directly against `xiajiajun516/dsh-config-manager@v0.20.0` on `2026-12-29` (`.ts`/`.tsx` source vs `*.test.ts` test files).
+Counts below were measured directly against `xiajiajun516/dsh-config-manager@v0.20.0` on `2026-12-29` (`git ls-tree -r v0.20.0`), distinguishing **source files**, **test files**, and **test cases**.
 
 ## Source & Test Inventory
 
@@ -32,8 +32,11 @@ Counts below were measured directly against `xiajiajun516/dsh-config-manager@v0.
 | `src/profiles/` | 8 | 6 | `$DSH_HOME/profiles/<name>` CRUD & instance launcher |
 | `src/migrations/` | 4 | 0 | Schema migration chain (v1 current) |
 | `src/index.ts` + root tests | 1 | 2 | Cordis host plugin entrypoint (`config-manager`) |
-| `tests/` (integration/E2E) | — | 168 | Packaging contracts, route parity, Sync 2.0, Playwright visual & regression |
-| **Total** | **917** | **901** | Executed via built-in `node --test` |
+| `tests/` (integration/E2E) | — | 168 *(+ 45 fixtures/helpers)* | Packaging contracts, route parity, Sync 2.0, Playwright visual & regression |
+| `integrations/` | — | 5 *(`*.test.mjs`)* | External integration test scripts |
+| **Total (`v0.20.0` tree)** | **919** *(`.ts`/`.tsx` incl. 3 `.d.ts`; + 22 `.css`)* | **906** *(901 TS + 5 `.mjs`)* | Test files ≠ test cases; executed via sharded `node --test` |
+
+*(Per-module `src/` rows total 917 `.ts`/`.tsx` module files; the remaining files up to 919 are ambient `.d.ts` declaration files. Individual `test()`/`it()` test cases inside the 906 test files are intentionally not hardcoded.)*
 
 ## Layering Invariants
 

@@ -4,6 +4,7 @@
  * Executes isolated positive & negative fixtures across all 8 governance guard scripts
  * plus live checks against the actual website repo and read-only main repo.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -155,7 +156,25 @@ try {
   write(path.join(d6Cmd, '.github', 'workflows', 'bad.yml'), `run: ${badEditCmd}`);
   runGuard('ST-22', 'Main Repo Boundary', 'Forbidden gh repo edit on main repo in workflow', 'check-main-repo-boundary.mjs', ['--main-repo', path.join(tmpBase, 'nonexistent'), '--target', d6Cmd], false, 'forbidden gh repo edit');
 
-  runGuard('ST-23', 'Main Repo Boundary', 'Live main repo clean + live website scripts clean', 'check-main-repo-boundary.mjs', ['--main-repo', MAIN_REPO, '--target', ROOT], true);
+  runGuard('ST-23', 'Main Repo Boundary', 'Live main repo matches external baseline + website scripts clean', 'check-main-repo-boundary.mjs', ['--main-repo', MAIN_REPO, '--target', ROOT, '--baseline', path.join(ROOT, '.governance', 'external-main-repo-baseline.json')], true);
+
+  const d6Base = path.join(tmpBase, 'd6-baseline');
+  fs.mkdirSync(d6Base, { recursive: true });
+  execFileSync('git', ['-C', d6Base, 'init', '-b', 'main'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', d6Base, 'config', 'user.email', 'test@example.com'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', d6Base, 'config', 'user.name', 'Test'], { stdio: 'ignore' });
+  write(path.join(d6Base, 'tracked.txt'), 'line 1\n');
+  execFileSync('git', ['-C', d6Base, 'add', '.'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', d6Base, 'commit', '-m', 'init'], { stdio: 'ignore' });
+  write(path.join(d6Base, 'tracked.txt'), 'line 1\nexternal edit\n');
+  const diffBuf = execFileSync('git', ['-C', d6Base, 'diff', 'HEAD', '--', 'tracked.txt']);
+  const diffHash = crypto.createHash('sha256').update(diffBuf).digest('hex');
+  const baselineFile = path.join(tmpBase, 'd6-baseline.json');
+  write(baselineFile, JSON.stringify({ entries: [{ path: 'tracked.txt', status: ' M', diffSha256: diffHash }] }));
+  runGuard('ST-35', 'Main Repo Boundary', 'Temp dirty repo matching recorded external baseline passes', 'check-main-repo-boundary.mjs', ['--main-repo', d6Base, '--target', path.join(tmpBase, 'd6-empty'), '--baseline', baselineFile], true);
+
+  write(path.join(d6Base, 'tracked.txt'), 'line 1\nexternal edit\nNEW UNAUTHORIZED LINE\n');
+  runGuard('ST-36', 'Main Repo Boundary', 'Temp dirty repo diverging from external baseline fails', 'check-main-repo-boundary.mjs', ['--main-repo', d6Base, '--target', path.join(tmpBase, 'd6-empty'), '--baseline', baselineFile], false, 'external baseline file changed');
 
   // ---- Domain 7: Feature Truthfulness ----
   const d7Disc = path.join(tmpBase, 'd7-discord');
@@ -207,7 +226,7 @@ try {
   fs.rmSync(tmpBase, { recursive: true, force: true });
 }
 
-console.log('=== Governance Stress Test Report (8 Domains, 34 Cases) ===');
+console.log('=== Governance Stress Test Report (8 Domains, 36 Cases) ===');
 let passed = 0;
 let failed = 0;
 for (const r of results) {

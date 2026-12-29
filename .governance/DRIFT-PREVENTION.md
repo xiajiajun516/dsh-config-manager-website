@@ -48,3 +48,12 @@ When drift is discovered:
 1. Record the finding explicitly (never patch silently and pretend it didn't exist).
 2. Classify whether the **implementation drifted from the spec** (fix the code/content) or the **spec became outdated** (update via [`.governance/CHANGE-POLICY.md`](CHANGE-POLICY.md)).
 3. Add or tighten an automated guard whenever the drift class is deterministic so it cannot recur.
+
+## 5. Concurrent External Main-Repo Modification Policy
+
+When another developer or sibling session is actively editing `dsh-config-manager` concurrently while website tasks run:
+
+1. **Read-Only Capture**: Record the observed `HEAD`, `git status --porcelain=v1` paths/statuses, and SHA-256 hash of each file's diff (`git diff HEAD -- <path>` or raw content for untracked files) in `.governance/external-main-repo-baseline.json`.
+2. **Never Touch**: Website Agents MUST NOT modify, revert, restore, stash, or clean those external files.
+3. **Hash-Verified Boundary Check**: Pass `--baseline .governance/external-main-repo-baseline.json` to `scripts/guards/check-main-repo-boundary.mjs`. Matching baseline entries pass as acknowledged external state; externally committed/resolved entries pass; **any new dirty file or changed diff hash fails immediately**.
+4. **No Blanket Ignore**: Never weaken `check-main-repo-boundary.mjs` to ignore arbitrary dirty files or remove `--baseline` strict mode.

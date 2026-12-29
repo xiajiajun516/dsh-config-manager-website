@@ -76,7 +76,7 @@ Machine endpoints generated at build time:
 | 50 | `contracts-and-formats` | `/zh-cn/developers/contracts-and-formats/` | `/en/developers/contracts-and-formats/` | Bundle v1, Sync v1/v2, 20 sections, compat matrix |
 | 60 | `agent-tools` | `/zh-cn/developers/agent-tools/` | `/en/developers/agent-tools/` | All **9** verified model tools & hard boundaries |
 | 70 | `extensions-and-plugins` | `/zh-cn/developers/extensions-and-plugins/` | `/en/developers/extensions-and-plugins/` | `dsh.dataDirs` v3 & `custom-data.json` integration |
-| 80 | `testing-guide` | `/zh-cn/developers/testing-guide/` | `/en/developers/testing-guide/` | `node:test`, 901 test files, `check:all` gates |
+| 80 | `testing-guide` | `/zh-cn/developers/testing-guide/` | `/en/developers/testing-guide/` | `node:test`, 906 test files (901 TS + 5 `.mjs`), `check:all` gates |
 | 90 | `release-process` | `/zh-cn/developers/release-process/` | `/en/developers/release-process/` | Tagging, CHANGELOG gate, npm OIDC, GitHub Release |
 
 *(Header `Developers` link routes directly to `/<lang>/developers/architecture-overview/`.)*

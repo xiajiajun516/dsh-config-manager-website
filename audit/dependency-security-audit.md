@@ -1,31 +1,101 @@
-# Dependency Security Audit (`npm audit` — 9 Advisories)
+# Dependency Security Audit (`npm audit` — Astro 7.5.4 & `svgo` Investigation)
 
-> **Audit Date**: `2026-12-29` · **Source**: Verbatim `npm audit --json` output on `dsh-config-manager-website` (`astro@5.18.2`, `@astrojs/sitemap@3.7.8`, `@astrojs/check@0.9.12`, `pagefind@1.6.0`, `typescript@5.9.3`).
-> **Policy**: Zero blind `npm audit fix --force` and zero unapproved major-version framework upgrades without ADR & maintainer review.
+> **Audit Date**: `2026-12-29` (Updated in Phase 4D after integrating `astro@7.5.4` + completing `spike/svgo-overrides-test`)
+> **Main Branch Stack**: `astro@7.5.4`, `@astrojs/sitemap@3.7.8`, `@astrojs/check@0.9.12`, `pagefind@1.6.0`, `typescript@5.9.3` (278 audited packages)
+> **Policy**: Zero `npm audit fix --force`, zero unverified dependency overrides on `main`, zero Critical/High left unreviewed prior to Phase 6 deployment.
 
-## 1. Executive Summary
+---
 
-`npm audit` reports **9 vulnerable package entries** (`1 critical`, `5 high`, `2 moderate`, `1 low`). **All 9 trace up to the single direct dependency `astro@5.18.2`**; the sole npm-suggested fix is a **SemVer-major jump to `astro@7.5.4`** (`isSemVerMajor: true`).
+## 1. Security Remediation Timeline
 
-Because this website is a **100% static build (`output: 'static'`)** deployed to GitHub Pages with **zero Node runtime server, zero user-submitted content, zero SSR/server islands, zero AVIF image endpoint, and zero `@astrojs/node` adapter**, most server-side/XSS/SSRF advisories are **not reachable in production**, though several build-time advisories (`sharp`, `esbuild`, `zod`, `svgo`) remain relevant at build/dev time.
+| Stage | `astro` Version | Critical | High | Moderate | Low | Total | Notes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Phase 4B–4C baseline (`main` prior to `1e00670`) | `5.18.2` | 1 | 5 | 2 | 1 | **9** | 13 direct Astro advisories + `sharp` (3H), nested `zod@3.25.76` (H), `zod-to-ts` (H), `esbuild` (L), plus `svgo` chain |
+| **Phase 4D current (`main` at `d875fc4`)** | **`7.5.4`** | **0** | **2** | **3** | **0** | **5** | **All 13 direct Astro advisories, `sharp`, `zod` v3, `zod-to-ts`, and `esbuild` RESOLVED.** Residual 5 trace exclusively to `svgo@4.1.0` |
+| Isolated spike (`spike/svgo-overrides-test`, `3dfb461`) | `7.5.4` + scoped overrides | **0** | **0** | **0** | **0** | **0** | Empirically verified — NOT merged to `main` pending user approval |
 
-## 2. Full 9-Entry Classification Table
+---
 
-| # | Package | Severity | Direct / Transitive | Installed / Affected Range | Key Advisories (GHSA / Summary) | Real Impact on Our Static GitHub Pages Site | Remediation | Upgrade Risk |
-| ---: | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `astro` | **Critical** | **Direct** | `5.18.2` (`*`) | `GHSA-26w7-cxv4-gfx2` (critical: RCE via AVIF image optimization), `GHSA-2pvr-wf23-7pc7` (high: SSRF in prerendered error page fetch), `GHSA-8hv8-536x-4wqp` (high: XSS via unescaped slot name), plus moderate/low XSS/base-path/server-island advisories (`GHSA-j687-52p2-xcff`, `GHSA-376h-93r7-7g6f`, `GHSA-98hj-9722-w3j8`, etc.) | **Low–Moderate in practice**: no SSR server, no `@astrojs/node`, no user-supplied AVIF images, no server islands, and no untrusted slot names/spread props. *Note*: `GHSA-j687-52p2-xcff` (`define:vars` `</script>` sanitization) does not apply to our static constant `BASE_PATH` literal in `src/pages/index.astro`. | `astro@7.5.4` (`isSemVerMajor: true`) | **High** — two major versions (`5 → 7`); requires ADR-001 amendment, Content Collections/Zod compatibility check, and full re-testing. |
-| 2 | `sharp` | **High** | Transitive (via `astro`) | `0.34.5` (`<=0.35.5-rc.1`) | `GHSA-f88m-g3jw-g9cj` (libvips CVEs), `GHSA-rgj7-g3m4-5g8c` (libheif), `GHSA-wq5f-xc86-pv6w` (librsvg) | **Low**: we copy pre-inspected PNGs/SVGs into `public/images/` (not processed through Astro image optimization). Only triggered if untrusted images are passed to `astro:assets`. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 3 | `zod` | **High** | Transitive (via `astro`) | `<4.6.6` | `GHSA-mrhx-c7xc-m3w5` (memory exhaustion on oversized constrained collections) | **Negligible**: only validates our own trusted small git-committed YAML frontmatter files (~66 docs max). | Resolved via `astro@7.5.4` | High (tied to Astro major / Zod v4 API) |
-| 4 | `zod-to-ts` | **High** | Transitive (via `astro`) | `<=1.2.0` | Propagated from `zod` (`GHSA-mrhx-c7xc-m3w5`) | **Negligible**: build-time type generation only. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 5 | `css-select` | **High** | Transitive (via `astro → svgo`) | `<=6.0.0` | Propagated from `css-what` & `domutils` | **Low**: build-time SVG selector tooling only; no runtime exposure. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 6 | `domutils` | **High** | Transitive (via `astro → svgo → css-select`) | `<=4.0.2` | `GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr` (ReDoS/CPU/stack on deeply nested untrusted docs) | **Negligible**: static build processes trusted repository-owned files only. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 7 | `css-what` | **Moderate** | Transitive (via `astro → svgo → css-select`) | `2.0.0 - 8.0.0` | `GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff` | **Negligible**: trusted local stylesheets/SVGs only. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 8 | `svgo` | **Moderate** | Transitive (via `astro`) | `>=2.0.0` | Propagated from `css-select` / `css-what` | **Negligible**: build-time only; static SVGs in `public/` are served verbatim. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
-| 9 | `esbuild` | **Low** | Transitive (via `astro`) | `0.27.3 - 0.28.0` | `GHSA-g7r4-m6w7-qqqr` (arbitrary file read when running dev server on Windows) | **Low (dev-only)**: applies only when `astro dev` runs on Windows and listens/is reached by an untrusted caller. Bind dev server strictly to localhost (default); never expose dev server to LAN. | Resolved via `astro@7.5.4` | High (tied to Astro major) |
+## 2. Resolved Advisories (Eliminated by `astro@7.5.4` Integration)
 
-## 3. Recommended Decision Options (For Maintainer Approval)
+| Package | Former Severity | Direct / Transitive | Key Resolved Advisories | How Resolved |
+| --- | --- | --- | --- | --- |
+| `astro` (13 advisories) | Critical / High / Moderate / Low | Direct | `GHSA-26w7-cxv4-gfx2` (AVIF RCE), `GHSA-2pvr-wf23-7pc7` (SSRF), `GHSA-8hv8-536x-4wqp` (slot XSS), plus 10 moderate/low XSS/base-path/server-island advisories | Upgraded `astro@5.18.2 → 7.5.4` (ADR-001 amended) |
+| `sharp` | High | Transitive (`astro`) | `GHSA-f88m-g3jw-g9cj` (libvips), `GHSA-rgj7-g3m4-5g8c` (libheif), `GHSA-wq5f-xc86-pv6w` (librsvg) | Upgraded to `sharp@0.35.6` |
+| `zod` (nested `3.25.76`) | High | Transitive (`astro`) | `GHSA-mrhx-c7xc-m3w5` | Removed nested Zod v3; hoisted `zod@4.6.7` only |
+| `zod-to-ts` | High | Transitive (`astro`) | Propagated from `zod` v3 | Removed |
+| `esbuild` | Low | Transitive (`vite`/`astro`) | `GHSA-g7r4-m6w7-qqqr` (Windows dev-server file read) | Replaced by Vite 8 / Rolldown (`1.5.1`) |
 
-- **Option A (Recommended after Phase 4C–4D stabilization, before Phase 6 deploy)**: Run a controlled **ADR-backed Astro 5 → 7 upgrade branch** (check `@astrojs/sitemap`, `@astrojs/check`, Content Collections Zod v4 changes, Shiki, and Pagefind), verifying 100% pass across all guards, unit tests, builds, and Playwright E2E before merging.
-- **Option B (Temporary Phase 4–5 acceptance)**: Keep `astro@5.18.2` pinned during Phase 4C–4D content authoring while enforcing strict rules (static output only, zero `astro:assets` untrusted inputs, localhost-only `astro dev`, sanitized release Markdown, Dependabot enabled in Phase 5).
+---
 
-**Action taken in Phase 4B**: Zero blind upgrades executed. Awaiting maintainer preference (Option A vs Option B) prior to Phase 6.
+## 3. Residual Advisories on `main` (`astro@7.5.4` — 5 Total)
+
+Every remaining advisory originates from **one single transitive chain**:
+
+```text
+astro@7.5.4 (moderate, direct)
+└── svgo@4.1.0 (moderate, transitive — latest published on npm)
+    ├── css-select@6.0.0 (high, transitive — svgo pins ^6.0.0)
+    │   ├── css-what@7.0.0 (moderate, deduped)
+    │   └── domutils@3.2.2 (high, transitive)
+    └── css-what@7.0.0 (moderate, transitive — svgo pins ^7.0.0)
+```
+
+| # | Package | Severity | Installed | Advisories | Patched Version on npm | Reachability on Our Static Site |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `domutils` | **High** | `3.2.2` | `GHSA-42h4-gpjh-8xhf` (H), `GHSA-67qx-9g9r-35qr` (H), plus 4 moderate (`GHSA-qx47-vpjg-465w`, `GHSA-f3vc-4w2g-4762`, `GHSA-5pwf-qwq7-cwxj`, `GHSA-pvqx-4ghw-x6gp`) | `4.1.2` | Build-time only on trusted repo-owned SVGs; zero runtime presence in `dist/` |
+| 2 | `css-select` | **High** | `6.0.0` | Propagated via `css-what` and `domutils` | `7.0.0` | Build-time only on trusted repo-owned SVGs |
+| 3 | `css-what` | Moderate | `7.0.0` | `GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff` | `8.1.0` | Build-time only on trusted repo-owned SVGs |
+| 4 | `svgo` | Moderate | `4.1.0` | Propagated via `css-select` and `css-what` | *(none newer)* | Build-time only; tracked upstream in `svg/svgo#2349` |
+| 5 | `astro` | Moderate | `7.5.4` | Propagated via `svgo` only | *(awaiting `svgo`)* | No direct Astro advisories remain |
+
+*(Note: `npm audit` suggests downgrading `astro` to `5.15.9` with `isSemVerMajor: true`. Do **NOT** apply this — it reintroduces all 13 direct Astro advisories including the critical AVIF RCE.)*
+
+---
+
+## 4. Upstream Investigation & `spike/svgo-overrides-test` Results
+
+### 4.1 Upstream Status (`svgo`, `css-select`, `css-what`, `domutils`)
+- **`svgo@4.1.0`** is the latest published version on npm and declares `"css-select": "^6.0.0"`, `"css-what": "^7.0.0"`.
+- Upstream tracking issue: **`svg/svgo#2349`** (*"Update css-select to v7"*). No patched `svgo@4.x` / `5.x` release is published yet.
+- **`css-select@7.0.0`** introduces major-version updates to its own tree (`boolbase@^2.0.0`, `css-what@^8.0.0`, `domhandler@^6.0.1`, `domutils@^4.0.2`, `nth-check@^3.0.1`).
+
+### 4.2 Empirical Override Spike (`spike/svgo-overrides-test`, commit `3dfb461`)
+Scoped overrides tested in isolation (never merged to `main`, never using `npm audit fix --force`):
+
+```json
+"overrides": {
+  "svgo": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0"
+  },
+  "css-select": {
+    "domutils": "^4.1.2"
+  }
+}
+```
+
+Verified results on `spike/svgo-overrides-test`:
+- `npm install`: exited `0` (`added 1, removed 1, changed 8, audited 278 packages`).
+- `npm ls svgo css-select css-what domutils`: resolved cleanly to `svgo@4.1.0 → css-select@7.0.0 → css-what@8.1.0 + domutils@4.1.2`.
+- `npm audit --json`: **`{"info":0,"low":0,"moderate":0,"high":0,"critical":0,"total":0}`**.
+- **Direct `svgo.optimize()` compatibility test** (`multipass: true`, `preset-default`, `inlineStyles`, `minifyStyles`, `convertStyleToAttrs`, `removeAttrs`):
+  - `public/favicon.svg`: `1025 → 857 B` (OK)
+  - `public/images/brand-icon.svg`: `1025 → 857 B` (OK)
+  - `public/images/diagrams/how-it-works-en-light.svg`: `12118 → 11216 B` (OK)
+  - `public/images/community/star-history-light.svg`: `11352 → 8309 B` (OK)
+  - `public/images/community/contributors-light.svg`: `70561 → 70428 B` (OK)
+  - Synthetic selector SVGs (`.a > path[fill="#000"]`, `g:is(.x, .y) > rect:not(.skip)`): parsed and inlined accurately (OK).
+- `npm run typecheck`: 44 files, `0 errors / 0 warnings / 0 hints`.
+- `npm test`: `18/18` passed (`279.6 ms`).
+- `npm run build`: 64 pages in `1.12s`, Pagefind 62 pages / 6,943 words (`0.095s`).
+- `node scripts/check-dist-smoke.mjs`: 64 pages, 3,277 refs, 17/17 HTTP 200, 0 errors.
+
+---
+
+## 5. Phase 5 / Pre-Phase-6 Recommendation
+
+1. **Keep `main` override-free during Phase 4D–5** until the maintainer explicitly approves merging `spike/svgo-overrides-test` (`3dfb461`) or an upstream `svgo` release lands.
+2. **Before Phase 6 deployment**, choose one of:
+   - **Option 1 (Preferred if released)**: Upgrade `astro` / `svgo` once `svg/svgo#2349` ships in a published `svgo` release.
+   - **Option 2 (Verified ready today)**: Merge `spike/svgo-overrides-test` (`3dfb461`) to reach **0 Critical / 0 High / 0 Moderate / 0 Low** immediately, with a follow-up note to remove the scoped `overrides` block once `svgo` publishes its native `css-select@7` bump.

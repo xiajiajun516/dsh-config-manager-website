@@ -20,20 +20,27 @@ const REQUIRED_FILES = [
   '.governance/DRIFT-PREVENTION.md',
   'docs/DOCUMENTATION-STANDARDS.md',
   'docs/CONTENT-STRUCTURE.md',
+  'docs/BILINGUAL-CONTENT-MAP.md',
   'docs/TRANSLATION-POLICY.md',
   'docs/CONTENT-REVIEW.md',
   'docs/SOURCE-OF-TRUTH.md',
   'design/DESIGN-SYSTEM.md',
+  'design/DESIGN-IMPLEMENTATION.md',
+  'design/INFORMATION-ARCHITECTURE.md',
   'design/BRAND-GUIDELINES.md',
   'design/UI-COMPONENTS.md',
+  'design/COMPONENT-CONTRACTS.md',
   'design/UX-PRINCIPLES.md',
   'design/RESPONSIVE-RULES.md',
   'design/ACCESSIBILITY.md',
   'architecture/SYSTEM-ARCHITECTURE.md',
+  'architecture/SITE-SITEMAP.md',
+  'architecture/DATA-SYNC-ARCHITECTURE.md',
   'architecture/DIRECTORY-STRUCTURE.md',
   'architecture/TECHNOLOGY-DECISIONS.md',
   'architecture/INTEGRATION-CONTRACTS.md',
   'quality/QUALITY-STANDARDS.md',
+  'quality/GOVERNANCE-STRESS-TEST.md',
   'quality/TESTING-STRATEGY.md',
   'quality/SECURITY-POLICY.md',
   'quality/RELEASE-POLICY.md',
@@ -43,6 +50,16 @@ const REQUIRED_FILES = [
   'templates/CHANGELOG-TEMPLATE.md',
   'audit/governance-audit.md',
   'audit/governance-validation.md',
+  'audit/governance-stress-test-report.md',
+  'scripts/run-stress-test.mjs',
+  'scripts/guards/check-design-tokens.mjs',
+  'scripts/guards/check-bilingual-parity.mjs',
+  'scripts/guards/check-content-standards.mjs',
+  'scripts/guards/check-component-reuse.mjs',
+  'scripts/guards/check-adr-constraints.mjs',
+  'scripts/guards/check-main-repo-boundary.mjs',
+  'scripts/guards/check-feature-truthfulness.mjs',
+  'scripts/guards/check-ci-gates.mjs',
 ];
 
 const MIN_BYTES = 300;
@@ -172,7 +189,7 @@ for (const adrFile of ['.governance/DECISIONS.md', 'templates/ADR-TEMPLATE.md'])
 }
 
 // 6. Relative markdown link validation across all governance, template, and audit markdown files
-const scanFiles = new Set(REQUIRED_FILES);
+const scanFiles = new Set(REQUIRED_FILES.filter((f) => f.endsWith('.md')));
 const auditDir = path.join(ROOT, 'audit');
 if (fs.existsSync(auditDir)) {
   for (const entry of fs.readdirSync(auditDir)) {

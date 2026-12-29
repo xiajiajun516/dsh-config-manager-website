@@ -1,0 +1,41 @@
+# Governance Stress Test Specification
+
+> **Phase 3 Deliverable** · Implements **ADR-006 (`Accepted`)**.
+> Verifies that project governance rules **actually catch realistic violations** before Phase 4 formal website development begins — not merely that markdown files exist.
+
+## 1. Automated Guard Suite (`scripts/guards/`)
+
+All 8 guards are zero-dependency Node ESM CLI scripts returning exit code `0` on compliance and `1` with explicit diagnostics on violation:
+
+| # | Governance Domain | Guard Script | What It Automatically Enforces |
+| ---: | --- | --- | --- |
+| 1 | **Design Token Violations** | `scripts/guards/check-design-tokens.mjs` | Blocks raw `#hex`, `rgb()`, `rgba()`, `hsl()`, `hsla()` literals in `.css`/`.astro` files outside `tokens.css`. |
+| 2 | **Bilingual Completeness** | `scripts/guards/check-bilingual-parity.mjs` | Blocks single-language content pages, mismatched `sourceHash` pairs across `zh-cn`/`en`, and missing/empty keys in `src/i18n/ui.ts`. |
+| 3 | **Document Structure & Metadata** | `scripts/guards/check-content-standards.mjs` | Blocks non-`kebab-case` filenames, missing/invalid frontmatter (`title`, `description`, `lang`, `section`, `order`, `status`, `lastVerified`, `sourceRef`, `sourceHash`), body H1 headings, skipped heading levels (`##`→`####`), and unlabeled code fences. |
+| 4 | **Component Reuse Norm** | `scripts/guards/check-component-reuse.mjs` | Blocks unregistered `.astro`/`.tsx` files inside `src/components/ui/` (must be in `design/COMPONENT-CONTRACTS.md` allowlist) and blocks inline `style="..."` color/font/spacing hacks inside `pages/` or `components/sections/`. |
+| 5 | **ADR Decision Constraints** | `scripts/guards/check-adr-constraints.mjs` | Blocks missing required ADR fields (10 fields), invalid ADR statuses, deleted historical ADR IDs (gaps in `ADR-001..ADR-NNN`), and unapproved core stack packages in `package.json` (`next`, `nuxt`, `vitepress`, `docusaurus`, `tailwindcss`, `@astrojs/starlight`, `vue`, `svelte`, etc.). |
+| 6 | **Main Repository Read-Only Boundary** | `scripts/guards/check-main-repo-boundary.mjs` | Blocks dirty/modified git status in `../dsh-config-manager` and blocks forbidden main-repo write commands (`gh repo edit`, `homepageUrl` mutation, `git push` to main repo, `rm -rf`) inside website scripts and workflows. |
+| 7 | **Feature Truthfulness** | `scripts/guards/check-feature-truthfulness.mjs` | Blocks `TODO`/`TBD`/`FIXME`/`lorem ipsum` placeholders, unverified Discord links (`discord.gg`, `discord.com/invite`), unapproved npm download badges/endpoints (`img.shields.io/npm/dm`, `api.npmjs.org/downloads`), stale upstream `"5 model tools"` / `"5 个模型工具"` drift, and claiming known `Planned` features (`schema v2`, `streaming sync`) as `implemented`/`shipped`. |
+| 8 | **CI Quality Thresholds** | `scripts/guards/check-ci-gates.mjs` | Blocks `continue-on-error: true` bypassing verification, blocks `permissions: write-all`, verifies CI workflows run required gates (governance, typecheck, build, test, translations, tokens), and verifies deploy workflows declare `needs:` depending on verification. |
+
+## 2. Adversarial Stress-Test Execution
+
+Executed via:
+```bash
+node scripts/run-stress-test.mjs
+```
+
+The harness generates isolated temporary fixtures (inside `os.tmpdir()`, deleted in `finally`) representing both **deliberate rule violations (must exit `1`)** and **compliant baseline fixtures (must exit `0`)** across all 8 domains, plus live checks against the actual website and read-only main repositories. Results are captured verbatim in [`audit/governance-stress-test-report.md`](../audit/governance-stress-test-report.md).
+
+## 3. Rules That Cannot Be Fully Automated (Manual Review Required)
+
+The following governance rules require human/maintainer judgment and MUST be reviewed explicitly at every PR/release checkpoint:
+
+| Rule | Reason Not Fully Automatable | Required Manual Review Criterion |
+| --- | --- | --- |
+| **Semantic translation quality** | Scripts detect missing files/keys/`sourceHash` drift, not stiff phrasing or subtle technical mistranslations. | Native-readable ZH & EN matching [`docs/DOCUMENTATION-STANDARDS.md`](../docs/DOCUMENTATION-STANDARDS.md) §9 glossary. |
+| **Visual hierarchy, taste & spacing balance** | Token guards block illegal colors, but cannot judge composition, visual rhythm, or clarity. | Multi-viewport (`375`, `768`, `1024`, `1440`) Light & Dark visual review. |
+| **Screenshot privacy / secret exposure** | Raster PNGs cannot be reliably scanned via text regex alone. | Inspect every copied PNG before adding to `public/images/` for API keys, tokens, emails, or local paths. |
+| **Nuanced upstream code-to-doc accuracy** | Regex checks catch known drift patterns, not every newly introduced behavioral change in `dsh-config-manager`. | Verify against `src/`, tests, and `CHANGELOG.md` on every upstream release. |
+| **Architectural justification & ADR quality** | Scripts check field presence & ID continuity, not whether an engineering trade-off is wise. | Peer/maintainer review verifying alternatives, costs, and re-evaluation triggers. |
+| **UI component duplication across layouts** | Filename allowlists block rogue `components/ui/` files, not copy-pasted HTML markup inside pages. | Code review ensuring reused `<Card>`, `<Button>`, `<Alert>`, `<Tabs>` components. |

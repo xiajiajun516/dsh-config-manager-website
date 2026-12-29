@@ -134,3 +134,10 @@ When `sync-github-data.mjs` detects `newLatest.tag !== prevLatest.tag`, it emits
   - Runs daily `0 2 * * *` UTC + manual `workflow_dispatch`.
   - Commits **only** `src/data/github.json` and `src/data/releases.json` when content actually changed (ignoring `fetchedAt`-only churn to prevent noisy empty commits), which then triggers CI + Pages deploy — OR opens an automated PR if branch protection requires review.
 - **No main-repo mutation**: Read-only public GET requests only.
+
+## 7. Site-Localized Release Digests (Phase 5.2, ADR-010)
+
+- `src/data/releases.json` remains the unmodified, sanitized upstream snapshot (full bodies, tags, dates, GitHub links) produced by `scripts/sync-github-data.mjs`.
+- Changelog index summaries/highlights and localized detail-page meta descriptions come from a **separate** editorial file, `src/data/release-summaries.json`, with one `zh-cn` and one `en` digest per release tag. Summary/highlight wording is website-owned; upstream Release bodies are never edited.
+- `getReleaseDigest()` reads the curated digest; `summarizeRelease()` is only a dev-time fallback when a curated entry is missing. Missing/stale coverage fails unit tests; the scheduled sync workflow runs `npm test` before its commit step, so an unreviewed new release cannot be auto-committed without both locale digests.
+- Provenance, schema, manual-review requirement and maintenance steps are documented in [`docs/RELEASE-SUMMARIES.md`](../docs/RELEASE-SUMMARIES.md).

@@ -63,6 +63,8 @@ The 62 symmetric pairs consist of the 32 content/hub pairs below plus 30 Changel
 
 Each release tag has a 1:1 localized pair at `zh-cn/changelog/<tag>/` ↔ `en/changelog/<tag>/` with the full sanitized release body, `hreflang` trio, canonical URL, Open Graph metadata and Pagefind indexing. The index pages `/<lang>/changelog/` link to all 30 details and show version, date, localized summary and key updates.
 
+Index summaries and key updates are curated per locale in `src/data/release-summaries.json` (separate from the unmodified upstream `releases.json` bodies); both locales must cover the same tags with equal highlight counts, and English digests must not contain Chinese text. See [`docs/RELEASE-SUMMARIES.md`](RELEASE-SUMMARIES.md).
+
 Tags (newest first, synced `2026-12-29`): `v0.20.0`, `v0.19.3`, `v0.19.2`, `v0.19.1`, `v0.19.0`, `v0.18.1`, `v0.18.0`, `v0.17.0`, `v0.16.0`, `v0.15.0`, `v0.13.0`, `v0.12.0`, `v0.11.0`, `v0.10.0`, `v0.9.0`, `v0.8.2`, `v0.8.1`, `v0.8.0`, `v0.7.0`, `v0.6.0`, `v0.5.0`, `v0.4.3`, `v0.4.2`, `v0.4.1`, `v0.4.0`, `v0.3.1`, `v0.3.0`, `v0.2.4`, `v0.2.3`, `v0.2.2`.
 
 ## 2. Explicit Upstream Truth Corrections Reflected in Content

@@ -67,7 +67,7 @@ Three-column responsive reading layout (`DocsLayout`):
 
 ## 5. Changelog Index & Release Detail Pages (`/<lang>/changelog/`, `/<lang>/changelog/<tag>/`)
 
-- **Index (`/<lang>/changelog/`)**: page header + sync count/timestamp + latest-version context; compact chronological `ReleaseCard` summary timeline rendered from `src/data/releases.json` (version tag, publication date, localized summary, first four key updates, `Latest` / `Pre-release` badges, link to the full detail page and `View on GitHub ↗`).
+- **Index (`/<lang>/changelog/`)**: page header + sync count/timestamp + latest-version context; compact chronological `ReleaseCard` summary timeline driven by `src/data/releases.json` metadata + the curated locale digest in `src/data/release-summaries.json` (version tag, publication date, localized summary, up to four key updates, `Latest` / `Pre-release` badges, link to the full detail page and `View on GitHub ↗`). English digests contain no untranslated Chinese; see [`docs/RELEASE-SUMMARIES.md`](../docs/RELEASE-SUMMARIES.md).
 - **Release detail (`/<lang>/changelog/<tag>/`)**: one static page per release per locale (30 per locale at `2026-12-29`); breadcrumbs, H1 = release tag, full sanitized bilingual release body, `Latest` / `Pre-release` badges, GitHub Release link, newer/older release navigation and "Back to changelog"; inherits canonical/`hreflang`/Open Graph metadata and sitemap inclusion; Pagefind indexes the full body.
 - Graceful fallback `Alert` if `status === "unavailable"` linking directly to GitHub Releases. The legacy index URL `/<lang>/changelog/` is preserved and remains the changelog entry point.
 

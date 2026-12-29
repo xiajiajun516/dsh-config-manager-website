@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 1,
+  "source": "Curated site-localized summaries derived from the GitHub Release notes kept in src/data/releases.json. The upstream release bodies are never modified by this file.",
+  "maintenance": "When a release is added or changed in src/data/releases.json, update both locales here and run npm run check:all. English entries must not contain Chinese characters; both locales must describe the same changes with the same tag, date and links.",
+  "reviewedAt": "2026-12-29",
+  "reviewNote": "Automated checks cover tag coverage, English CJK detection, highlight count parity and rendered structure. Semantic accuracy and technical terminology were manually reviewed against each upstream release body on 2026-12-29; no unreviewed machine translation is published.",
+  "releases": [
+    {
+      "tag": "v0.20.0",
+      "zh-cn": {
+        "summary": "多 Git 托管方预设、私有仓库选择扩展与凭据复用加固。",
+        "highlights": [
+          "「从我的仓库中选择」支持 GitCode、Gitee 与 GitLab 私有仓库。",
+          "Git 同步通道新增 GitCode、Gitee、GitLab、Bitbucket 与 CNB 默认托管方预设。",
+          "修复已保存 HTTP(S) 令牌仍触发 GCM 弹窗与「GitHub 登录已失效」误报；完善加密备份凭据告警与缺插件导入提示。"
+        ]
+      },
+      "en": {
+        "summary": "Multi-host Git presets, an expanded private repository picker and hardened non-interactive authentication.",
+        "highlights": [
+          "The 'Pick one of my repositories' picker now supports private repositories on GitCode, Gitee and GitLab.",
+          "Built-in Git hosting presets added for GitCode, Gitee, GitLab, Bitbucket and CNB, with URL placeholders and token guidance.",
+          "Fixed GCM credential prompts and false 'GitHub sign-in invalid' banners for saved HTTP(S) tokens; clarified encrypted-backup credential warnings and missing-plugin import notices."
+        ]
+      }
+    },
+    {
+      "tag": "v0.19.3",
+      "zh-cn": {
+        "summary": "离线与宿主的插件数据安全扫描对齐。",
+        "highlights": [
+          "离线插件数据备份与宿主导出一致，遇到符号链接与 Windows Junction 时跳过并给出告警。",
+          "单文件声明的插件数据区域在离线备份与宿主路径下获得一致支持。"
+        ]
+      },
+      "en": {
+        "summary": "Offline and host plugin-data safety checks now behave the same way.",
+        "highlights": [
+          "Offline plugin-data backups skip symlinks and Windows junctions with warnings, matching host exports.",
+          "Single-file declared plugin-data areas are handled consistently by offline backups and host paths."
+        ]
+      }
+    },
+    {
+      "tag": "v0.19.2",
+      "zh-cn": {
+        "summary": "离线备份与宿主恢复对齐，并修复同步可靠性问题。",
+        "highlights": [
+          "离线插件数据归档可由宿主导入直接恢复，修复 DSH 主目录插件数据的路径格式不一致。",
+          "同步冲突「本机为准」不再因分区哈希漂移反复重开，配置哈希忽略宿主运行时元数据。",
+          "本地插件 tarball 跨设备字节一致，推送预检会提示未决冲突。"
+        ]
+      },
+      "en": {
+        "summary": "Offline backup and host restore parity, plus Sync reliability fixes.",
+        "highlights": [
+          "Offline plugin-data archives can now be restored by the host importer; the DSH-home plugin-data path mismatch is fixed.",
+          "Sync 'Keep Local' conflicts no longer reopen on section hash drift; config hashing now ignores volatile host runtime metadata.",
+          "Local plugin tarballs are byte-deterministic across devices, and push previews warn about unresolved conflicts."
+        ]
+      }
+    },
+    {
+      "tag": "v0.19.1",
+      "zh-cn": {
+        "summary": "离线备份对插件数据的过滤规则与运行时导出对齐。",
+        "highlights": [
+          "离线收集会跳过缓存与标记跳过的区域，并单独路由资源分区。",
+          "声明式 include/exclude 规则与父子扣除现在与宿主导出行为一致。"
+        ]
+      },
+      "en": {
+        "summary": "Offline backup now applies the same plugin-data filtering rules as runtime export.",
+        "highlights": [
+          "Offline collection skips cache and skipped areas and routes asset areas separately.",
+          "Declared include/exclude rules and parent-child deductions now match host export behavior."
+        ]
+      }
+    },
+    {
+      "tag": "v0.19.0",
+      "zh-cn": {
+        "summary": "支持 dsh.dataDirs v3：从宿主设置解析路径并保证 SQLite WAL 快照一致。",
+        "highlights": [
+          "声明 v3 协议的插件可由宿主从自身插件设置命名空间读取自定义数据目录。",
+          "导出时对活跃 SQLite WAL 数据库做在线一致快照，恢复时清理残留事务日志碎片。",
+          "同步 dsh-data-dirs@1.2.0 上游规范、Schema 与一致性向量。"
+        ]
+      },
+      "en": {
+        "summary": "dsh.dataDirs v3 support: host-setting path lookup and consistent SQLite WAL snapshots.",
+        "highlights": [
+          "Protocol v3 plugins can have their custom data directory resolved from their own host settings namespace.",
+          "Active SQLite WAL databases are snapshotted consistently during export, with leftover transaction-log fragments cleaned up on restore.",
+          "Upstream dsh-data-dirs@1.2.0 schemas and conformance vectors are synced."
+        ]
+      }
+    },
+    {
+      "tag": "v0.18.1",
+      "zh-cn": {
+        "summary": "修复 Sync 2.0 落地可靠性，并将 dsh.dataDirs 协议外迁。",
+        "highlights": [
+          "dsh.dataDirs 规范与 Schema 迁至独立仓库 dsh-data-dirs，插件声明路径收紧为相对路径。",
+          "Sync 2.0 拉取插件分区不再整体失败，也不会写坏本机补丁层；桌面端内置补丁层可正常读取。",
+          "settings 分区不再因未设置命名空间而永久无法落地。"
+        ]
+      },
+      "en": {
+        "summary": "Sync 2.0 landing reliability fixes and extraction of the dsh.dataDirs protocol.",
+        "highlights": [
+          "The dsh.dataDirs specification and schemas moved to the standalone dsh-data-dirs repository; plugin declarations now require relative paths.",
+          "Sync 2.0 no longer fails the whole plugins section on pull or corrupts local patch layers; built-in plugin patch layers are read correctly on desktop.",
+          "Settings sections no longer stay unlanded because of an unset namespace."
+        ]
+      }
+    },
+    {
+      "tag": "v0.18.0",
+      "zh-cn": {
+        "summary": "统一同步命名空间、新增多规则自定义数据，并支持 DSH 0.4。",
+        "highlights": [
+          "支持 DSH 0.4（0.4.0-alpha.1），同时保持对 DSH 0.3 及更早版本的兼容。",
+          "新增多规则「自定义数据」分区与规则页，规则可随导出、定时备份和同步内容选择器按组勾选并跨机携带。",
+          "Git Sync 2.0 与 v1 共用默认分支（objects/），并新增通道数据位置预览与迁移、统一的环境 › 空间占用/删除页。"
+        ]
+      },
+      "en": {
+        "summary": "A unified Sync 2.0 namespace, multi-rule custom data and DSH 0.4 support.",
+        "highlights": [
+          "Adds DSH 0.4 (0.4.0-alpha.1) support while preserving compatibility with DSH 0.3 and earlier releases.",
+          "New multi-rule Custom data section and rules page; rules are selectable in export, scheduled backup and sync content pickers and travel across machines.",
+          "Git Sync 2.0 shares the default branch with v1 backups (objects/); adds per-channel data-location preview and migration plus a unified Environment › Space usage and deletion page."
+        ]
+      }
+    },
+    {
+      "tag": "v0.17.0",
+      "zh-cn": {
+        "summary": "Sync 2.0 更可靠、更易审查，并新增冲突工作台与后台批量恢复。",
+        "highlights": [
+          "插件数据目录可声明在 DSH 主目录下（协议 v2），换机恢复时自动落位。",
+          "未裁决冲突新增工作台，支持搜索/筛选、三侧证据与逐条或批量裁决。",
+          "同步账本与祖先缓存自动清理（默认保留最近 100 次操作与 256 MiB）；可撤销同步操作展示最近 5 条及差异。"
+        ]
+      },
+      "en": {
+        "summary": "More reliable, easier-to-review Sync 2.0 with a conflict workbench and background batch restore.",
+        "highlights": [
+          "Plugin data directories can be declared under the DSH home (protocol v2) and are relocated automatically on restore.",
+          "Unresolved conflicts gain a workbench with search and filters, three-way evidence and per-item or batch resolution.",
+          "Automatic cleanup for the sync ledger and ancestor cache (latest 100 operations and 256 MiB by default); undoable sync actions list the latest 5 with diffs."
+        ]
+      }
+    },
+    {
+      "tag": "v0.16.0",
+      "zh-cn": {
+        "summary": "同步更稳更快，并新增默认关闭的共享 Agents 目录。",
+        "highlights": [
+          "新增默认关闭的「共享 Agents 目录（~/.agents）」分区，可同步 skills、AGENTS.md 等共享文件并排除系统垃圾与凭据文件。",
+          "同步概览先展示缓存的差异结果再后台校验；Sync v2 推送/拉取减少队列日志回放与写放大。",
+          "修复连点、升级迁移与冲突误报，统一页面底色并改善 DS Bot 设置面板适配。"
+        ]
+      },
+      "en": {
+        "summary": "Sturdier, faster sync plus an opt-in Shared Agents directory.",
+        "highlights": [
+          "New opt-in 'Shared Agents (~/.agents)' section syncs skills, AGENTS.md and other shared files while excluding OS junk and credential files.",
+          "The sync overview shows cached diff results immediately and revalidates in the background; Sync v2 pushes and pulls avoid repeated queue journal replay and write amplification.",
+          "Fixes false double-click, migration and conflict alarms; unifies page backgrounds and improves the DS Bot settings panel fit."
+        ]
+      }
+    },
+    {
+      "tag": "v0.15.0",
+      "zh-cn": {
+        "summary": "Sync 2.0 成为默认通道，带来多版本时间线、对象级冲突裁决与大对象分块，恢复可撤销。",
+        "highlights": [
+          "Sync v2 成为手动与后台自动同步的默认通道，并在后台自动完成三段式 v1 → v2 迁移。",
+          "Git、S3 与 WebDAV 通道支持浏览并恢复多代远端历史版本。",
+          "新增对象级三段式冲突裁决、可撤销恢复，以及按插件声明精确勾选并记忆默认进包的数据选择；支持 DSH 0.3 与统一进度条。"
+        ]
+      },
+      "en": {
+        "summary": "Sync 2.0 becomes the default, with multi-version timelines, object-level conflict resolution, chunked large objects and automatic v1 to v2 migration; restores become undoable.",
+        "highlights": [
+          "Sync v2 becomes the default for manual and background auto-sync, with a background three-phase v1 to v2 migration.",
+          "Remote version timelines for Git, S3 and WebDAV channels allow browsing and restoring generations of history.",
+          "Adds three-phase object-level conflict resolution, undoable restores and precise opt-in plugin-data selection with remembered defaults; includes DSH 0.3 support and determinate progress bars."
+        ]
+      }
+    },
+    {
+      "tag": "v0.13.0",
+      "zh-cn": {
+        "summary": "备份更大、同步更安全，各步骤说明更清楚。",
+        "highlights": [
+          "整包上限从 256 MiB 提升到 2 GiB，大包导入改为流式解压（2 GiB 会话包内存峰值约 0.6 GiB，原约 8.5 GiB）。",
+          "会话日志按 4 MiB 分块重打包（ZIP 体积约减半）；跨机同步对话实际引用的附件，读不出或未落地的分区沿用远端最新副本。",
+          "新增只读 dcm audit 与 dcm audit --compare 命令；extras 目录需显式确认选择。"
+        ]
+      },
+      "en": {
+        "summary": "Larger backups, safer sync behavior and clearer reporting at every step.",
+        "highlights": [
+          "The whole-package limit rises from 256 MiB to 2 GiB, and large imports stream to disk (a 2 GiB session log now peaks near 0.6 GiB instead of 8.5 GiB).",
+          "Session logs are repacked in 4 MiB blocks (roughly half the ZIP size); cross-machine sync carries attachments referenced by selected conversations, and unreadable or unlanded sections fall back to the latest remote copy.",
+          "Adds read-only dcm audit and dcm audit --compare commands; extras directories require explicit confirmation."
+        ]
+      }
+    },
+    {
+      "tag": "v0.12.0",
+      "zh-cn": {
+        "summary": "导出与导入都按使用附件的对话分组整理附件。",
+        "highlights": [
+          "备份只带走所选对话真正引用的附件，按对话分组并显示真实文件名（某台机器 233 MB 中约 30% 从未被引用）。",
+          "对话行可展开为「子代理会话」与「附件」两组；导入侧同样按对话分组，并提示将替换本机多少条新消息。",
+          "归档/置顶状态与工作区排序可随备份保留并恢复。"
+        ]
+      },
+      "en": {
+        "summary": "Attachments are organized by the conversation that used them in both export and import.",
+        "highlights": [
+          "Backups carry only attachments referenced by selected conversations, grouped under each conversation with real file names (about 30% of one machine's 233 MB was unused).",
+          "Conversation rows expand into separate subagent and attachment groups; import groups attachments the same way and reports how many local messages could be replaced.",
+          "Archived and pinned conversations plus workspace ordering now survive backup and restore."
+        ]
+      }
+    },
+    {
+      "tag": "v0.11.0",
+      "zh-cn": {
+        "summary": "保留策略新增「近期全保留」档；修复 Windows 退出与自动同步误锁问题。",
+        "highlights": [
+          "保留策略支持近 N 天内的快照与备份全部保留，再对更早的按最近/每月/每年分层稀释。",
+          "首页健康状态条、通道卡片与同步历史直接展示自动同步失败与待裁决冲突；远程同步页加载不再闪跳。",
+          "Windows 运行状态心跳文件写入失败不再导致应用退出；可重试的自动同步错误不再触发持久只读锁定。"
+        ]
+      },
+      "en": {
+        "summary": "Retention gains a keep-recent-days tier, while Windows shutdown and auto-sync lockout bugs are fixed.",
+        "highlights": [
+          "Retention policy supports keeping every snapshot and backup from the last N days, thinning older ones with last, monthly and yearly tiers.",
+          "Auto-sync visibility improved: health strip, channel cards and sync history surface failed runs and pending conflicts; the remote sync page loads without layout jumps.",
+          "Windows heartbeat write failures no longer shut down the app, and retryable auto-sync errors no longer trigger a durable read-only lockout."
+        ]
+      }
+    },
+    {
+      "tag": "v0.10.0",
+      "zh-cn": {
+        "summary": "离线救急台与迁移流程跟上界面改版。",
+        "highlights": [
+          "离线救急台（dcm web）重排信息架构，采用高对比度色板，并补齐交互反馈。",
+          "保留策略独立成段；外部 Agent 导入失败可一键复制转换提示词；命令面板可直达回滚台账。",
+          "导入插件配置不再触发「已被覆盖」错误；插件同步按名称逐条合并，不再整块冲突。"
+        ]
+      },
+      "en": {
+        "summary": "The offline rescue console and migration flows catch up with the interface overhaul.",
+        "highlights": [
+          "Offline rescue console (dcm web) restructured with a high-contrast palette, grouped Status / Rescue / Inspect navigation and interaction feedback.",
+          "Retention policy is its own section; foreign-import failures offer one-click prompt copy; the rollback ledger opens from the command palette.",
+          "Imported plugin configs no longer trigger 'overridden' errors, and plugin sync merges entry by entry instead of raising whole-block conflicts."
+        ]
+      }
+    },
+    {
+      "tag": "v0.9.0",
+      "zh-cn": {
+        "summary": "全新界面、按内容判断的同步，以及 dsh-Go 原生插件。",
+        "highlights": [
+          "写回补丁前校验配置键名（数字、布尔、null、空键名会被跳过并在导入结果中报告）。",
+          "推送前先比较内容，未变化不再创建快照；Git 通道额外写入 latest/ 最新明文副本；脱敏字段不再覆盖本机明文。",
+          "配置管家作为 dsh-Go 原生插件上线（1.0.16+），支持手机端导出、导入、同步与恢复；灰色 ⓘ 图标改为悬浮说明。"
+        ]
+      },
+      "en": {
+        "summary": "A fresh interface across the plugin, content-based sync decisions and a native dsh-Go plugin.",
+        "highlights": [
+          "Patch write-back validates config key names before writing; keys the host would read as numbers, booleans, null or empty are skipped and reported.",
+          "Sync compares content before creating snapshots; Git channels also write latest/ with the newest plaintext snapshot, and redacted backup fields no longer overwrite local plaintext.",
+          "Config Manager now ships as a native dsh-Go plugin (1.0.16+) with mobile export, import, sync and restore; hover explanations replace grey info icons."
+        ]
+      }
+    },
+    {
+      "tag": "v0.8.2",
+      "zh-cn": {
+        "summary": "新版 Trae 会话恢复导入，并明确导入失败原因。",
+        "highlights": [
+          "Trae CN / TRAE SOLO 存在加密数据库中的会话可与旧会话文件一并导入，且不重复计算。",
+          "导入失败会区分密钥不匹配、数据库过大、结构不符与尚未支持的会话存储，并附带稳定的问题码。"
+        ]
+      },
+      "en": {
+        "summary": "Newer Trae sessions import again, and failures state their specific cause.",
+        "highlights": [
+          "Trae CN / TRAE SOLO sessions stored in the encrypted database are imported alongside legacy session files without duplication.",
+          "Failed imports distinguish key mismatch, oversized database, unexpected shape and unsupported conversation storage, with stable problem codes."
+        ]
+      }
+    },
+    {
+      "tag": "v0.8.1",
+      "zh-cn": {
+        "summary": "导入或同步的 MCP 服务器在重启后不再消失。",
+        "highlights": [
+          "合并与导入会按原样写回 add-only 等 patch 条目形态，宿主启动时不会再丢弃 MCP 服务器。",
+          "新写入的 MCP 行记录连接类型与完整包名，本地命令与远程服务器可按各自类型加载。"
+        ]
+      },
+      "en": {
+        "summary": "Imported or synced MCP servers now survive restarts.",
+        "highlights": [
+          "Patch merging and imports write add-only and other row shapes back unchanged, so the host no longer drops MCP servers on startup.",
+          "Newly written MCP rows record their transport type and full bundle name, so local-command and remote servers load correctly."
+        ]
+      }
+    },
+    {
+      "tag": "v0.8.0",
+      "zh-cn": {
+        "summary": "同步可跟随远端删除插件（默认关闭）。",
+        "highlights": [
+          "开启开关后，合并或自动同步会卸载远端已删除且本机未改动的插件，并在报告中逐项列出。",
+          "每次卸载记入当轮快照，恢复该快照时可自动装回原版本。"
+        ]
+      },
+      "en": {
+        "summary": "Sync can remove plugins that were deleted remotely, off by default.",
+        "highlights": [
+          "When enabled, merge and auto-sync uninstall plugins removed remotely and untouched locally, listing each removal in the report.",
+          "Every removal is recorded in that round's snapshot and is reinstalled when the snapshot is restored."
+        ]
+      }
+    },
+    {
+      "tag": "v0.7.0",
+      "zh-cn": {
+        "summary": "自动同步更安静省电，Git 通道支持快照子目录。",
+        "highlights": [
+          "空轮次不再每分钟生成「自动同步」活动卡片；远端检查默认间隔由 60 秒调整为 5 分钟。",
+          "远端探测不再每分钟导出全部本机配置；本机源插件仅在文件变化后重新打包。",
+          "Git 通道支持将快照存放在配置的仓库子目录中。"
+        ]
+      },
+      "en": {
+        "summary": "Quieter, cheaper auto-sync and snapshot subdirectories for the Git channel.",
+        "highlights": [
+          "Empty auto-sync rounds no longer add a per-minute activity card; remote checks now default to every 5 minutes instead of 60 seconds.",
+          "Remote checks no longer re-export all local config every minute, and locally sourced plugins are repacked only when their files change.",
+          "The Git channel supports storing snapshots in a configured repository subdirectory."
+        ]
+      }
+    },
+    {
+      "tag": "v0.6.0",
+      "zh-cn": {
+        "summary": "删除操作真正删除，登录与保存给出反馈，活动列表不再被刷屏。",
+        "highlights": [
+          "GitHub 登录成功后显示通知并自动加载私有仓库列表。",
+          "删除档案、中止插件安装、恢复/撤销中的删除操作都会真正移除文件，失败时如实报告原因。",
+          "自动同步不再为未变化的远端检查每分钟新增成功记录，只列出真实上传、下载、冲突与失败。"
+        ]
+      },
+      "en": {
+        "summary": "Deletions really delete, sign-in and save feedback is visible, and the activity list is no longer flooded.",
+        "highlights": [
+          "A successful GitHub sign-in now shows a notice and loads private repositories automatically.",
+          "Deleting a profile, skipping a plugin mid-install and restore/undo deletions now remove files for real or report the failure.",
+          "Auto-sync no longer adds a success row every minute for unchanged remote checks; only actual uploads, downloads, conflicts and failures are listed."
+        ]
+      }
+    },
+    {
+      "tag": "v0.5.0",
+      "zh-cn": {
+        "summary": "每个档案独立同步与登录，助手操作先预览再执行，同步流水线不再被锁卡住。",
+        "highlights": [
+          "各非默认档案独立保存同步目标、分区勾选、自动同步开关与登录凭据；默认档案保持原位置。",
+          "快照记录来源档案并显示档案徽章，非当前档案会标注「来自他人档案」。",
+          "AI 助手执行同步合并、导入或恢复前必须持有有效的预览凭据；状态变化后需重新预览；推送只使用已保存的加密密码。"
+        ]
+      },
+      "en": {
+        "summary": "Per-profile sync and sign-in, preview-gated assistant actions, and a smoother sync pipeline.",
+        "highlights": [
+          "Each non-default profile keeps its own sync target, section selection, auto-sync switch and credentials; the default profile keeps its previous location.",
+          "Snapshots record their source profile and show a profile badge, marking entries from another profile.",
+          "AI assistant actions for sync merge, config import and restore require a fresh preview handle and are refused if state changed; pushes only use the saved encryption password."
+        ]
+      }
+    },
+    {
+      "tag": "v0.4.3",
+      "zh-cn": {
+        "summary": "从其他机器打开内嵌面板不再是死路。",
+        "highlights": [
+          "通过 dsh web --host <LAN address> 打开的请求由宿主按自身信任规则（已信任地址 + 已登录会话）判定。",
+          "确实被拒时会说明原因与可行出路，而不再只显示多条读取失败。"
+        ]
+      },
+      "en": {
+        "summary": "Opening the panel from another machine is no longer a dead end.",
+        "highlights": [
+          "Requests from dsh web --host <LAN address> are judged by the host's own trust rules: trusted addresses plus signed-in sessions.",
+          "Real refusals now explain why access was denied and what to do instead of showing generic read failures."
+        ]
+      }
+    },
+    {
+      "tag": "v0.4.2",
+      "zh-cn": {
+        "summary": "复制档案失败与恢复中的写操作不再被隐藏。",
+        "highlights": [
+          "复制失败的残缺档案树会标记为「未完成的复制」，在档案页列出并支持一键删除。",
+          "恢复写盘状态在切页或刷新后仍保留，写入完成后自动清除。"
+        ]
+      },
+      "en": {
+        "summary": "Failed profile copies and in-flight recovery writes are now visible.",
+        "highlights": [
+          "Incomplete profile copies are marked as unfinished, listed on the Profiles page and removable in one click.",
+          "Recovery write state persists across page navigation and clears itself when the write completes."
+        ]
+      }
+    },
+    {
+      "tag": "v0.4.1",
+      "zh-cn": {
+        "summary": "自动同步不再被自己的快照锁死，待裁决不再显示为失败。",
+        "highlights": [
+          "上传完成但基线未记录就被中断的推送，会通过把匹配的远端快照认作本机基线来自动恢复，不再持续失败。",
+          "「待裁决」与失败分开显示，可在历史中筛选，刷新后仍保留。"
+        ]
+      },
+      "en": {
+        "summary": "Auto-sync can no longer be locked out by its own snapshot, and pending decisions are separated from failures.",
+        "highlights": [
+          "Interrupted pushes are recovered by adopting the matching remote snapshot as the local baseline instead of failing forever.",
+          "'Needs decision' is shown separately from failures, can be filtered in history and survives refreshes."
+        ]
+      }
+    },
+    {
+      "tag": "v0.4.0",
+      "zh-cn": {
+        "summary": "界面手感与长时间使用体验优化：按钮回弹、勾选绘制、历史自我清理。",
+        "highlights": [
+          "迁移历史可设置保留上限（默认最近 1000 条，可选不限制），写入新记录时自动清理最旧记录。",
+          "按钮按下回弹、勾选动画约三分之一秒描绘、骨架屏不再显示「加载中…」文案，首页只读取最近 100 条记录。",
+          "退出 DSH 不再留下阻止写操作的残留锁。"
+        ]
+      },
+      "en": {
+        "summary": "UI polish and long-running-use cleanup: spring buttons, drawn check marks and self-pruning history.",
+        "highlights": [
+          "Migration history can be capped (default newest 1000 records; unlimited optional) and prunes the oldest entries as new ones are written.",
+          "Buttons spring on press, check marks are drawn, skeletons drop the 'Loading…' label, and the home page reads only the newest 100 records.",
+          "Leaving DSH no longer leaves a stale lock that blocks write operations."
+        ]
+      }
+    },
+    {
+      "tag": "v0.3.1",
+      "zh-cn": {
+        "summary": "修复阿里云 OSS 同步因不支持条件请求头而失败的问题。",
+        "highlights": [
+          "S3 兼容通道的条件写按服务商实际能力选择请求头；OSS 使用禁止覆盖标志并在索引已存在时改写索引。",
+          "连接测试与本地验签采用相同的服务商能力规则。"
+        ]
+      },
+      "en": {
+        "summary": "Fixes Aliyun OSS sync failing on a conditional request header the service does not support.",
+        "highlights": [
+          "S3-compatible conditional writes now pick headers by provider capability; OSS uses its forbid-overwrite flag and rewrites an existing index.",
+          "Connection tests and local signature checks apply the same provider capability rules."
+        ]
+      }
+    },
+    {
+      "tag": "v0.3.0",
+      "zh-cn": {
+        "summary": "四个页面重排，英文数量表达修正，导入与同步安全边界更严格。",
+        "highlights": [
+          "恢复前自动保留的原件可在恢复列表中浏览并导出为 ZIP。",
+          "英文复数与动词一致性修正；设置页与同步页移除冗余层和重复数字，四页统一视觉打磨。",
+          "备份包无法再改动本机同步指向，可疑仓库地址在交给 git 前被拒绝；删除记录随同步一起传递。"
+        ]
+      },
+      "en": {
+        "summary": "Layout refresh for all four pages, correct English counts, and harder import/sync boundaries.",
+        "highlights": [
+          "Originals kept before a restore can be listed and exported as a ZIP from the recovery list.",
+          "English plurals and verb agreement are fixed; settings and sync pages drop redundant layers and repeated numbers, with a visual pass across all four pages.",
+          "Import/sync hardening: packages can no longer repoint local sync targets, suspicious repository URLs are rejected before git, and deletion records travel with sync."
+        ]
+      }
+    },
+    {
+      "tag": "v0.2.4",
+      "zh-cn": {
+        "summary": "远端仓库远大于同步内容时，Git 通道不再卡死。",
+        "highlights": [
+          "只拉取同步实际需要的目录；远端未变化时一次往返返回，不再下载整个对象图。",
+          "下载卡住会在 30 秒内失败并终止子进程，同时清理残留临时包文件。"
+        ]
+      },
+      "en": {
+        "summary": "The Git channel no longer stalls when the remote repository is much larger than the synced config.",
+        "highlights": [
+          "Only folders sync actually needs are fetched; an unchanged remote returns in a single round trip instead of downloading the whole object graph.",
+          "Stalled downloads fail within 30 seconds, terminate child processes and clean up temporary package files."
+        ]
+      }
+    },
+    {
+      "tag": "v0.2.3",
+      "zh-cn": {
+        "summary": "同步按钮明确表明作用，说明图标不再复述按钮文字。",
+        "highlights": [
+          "「一键同步」更名为「从远端合并到本机」，明确只合并远端改动、绝不上传；运行记录、历史与回滚文案同步更新。",
+          "「保存配置」改为「立即保存」、「一键上传」改为「上传配置包」；同步、导出与市场中的重复说明和信息图标被移除。"
+        ]
+      },
+      "en": {
+        "summary": "Sync buttons now state their actions clearly, and info icons no longer repeat them.",
+        "highlights": [
+          "'One-click sync' is renamed 'Merge from remote' to make the direction explicit: it only merges remote changes and never uploads; run records, history and rollback labels are updated.",
+          "'Save config' becomes 'Save now' and 'one-click upload' becomes 'Upload bundle'; redundant hint lines and info icons are removed from sync, export and marketplace screens."
+        ]
+      }
+    },
+    {
+      "tag": "v0.2.2",
+      "zh-cn": {
+        "summary": "Android 上凭据助手无法启动时，Git 同步不再永久失败。",
+        "highlights": [
+          "平台拒绝从应用目录执行脚本时，同步会改用请求头携带令牌重试一次。",
+          "只有重试仍失败才报告真实原因，并提示 git 2.31+ 或改用 SSH。"
+        ]
+      },
+      "en": {
+        "summary": "Git sync on Android no longer fails permanently when the credential helper cannot start.",
+        "highlights": [
+          "When the platform refuses to run scripts from the app directory, sync retries once with the token sent as an auth header.",
+          "Only if that retry fails does it report the real cause and suggest git 2.31+ or switching to SSH."
+        ]
+      }
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getReleaseDigest,
   isSnapshotStale,
   loadGitHubSnapshot,
+  loadReleaseDigests,
   loadReleasesSnapshot,
   renderSafeReleaseMarkdown,
   sanitizeReleaseHtml,
@@ -200,6 +202,53 @@ describe('GitHub snapshot validation & safety', () => {
       assert.ok(en.summary.length > 0, `${release.tag} needs an English summary`);
       assert.ok(zh.summary.length > 0, `${release.tag} needs a Chinese summary`);
       assert.ok(zh.highlights.length > 0, `${release.tag} needs highlight items`);
+    }
+  });
+
+  it('provides curated bilingual digests for every synced release', () => {
+    const snapshot = loadReleasesSnapshot();
+    const digests = loadReleaseDigests();
+    assert.deepEqual(
+      [...digests.keys()],
+      snapshot.releases.map((release) => release.tag),
+      'digest tags must match the synced release snapshot exactly, in order'
+    );
+    assert.equal(digests.size, 30);
+
+    for (const release of snapshot.releases) {
+      const entry = digests.get(release.tag);
+      if (!entry) {
+        assert.fail(`${release.tag} needs a curated digest`);
+      }
+      for (const lang of ['zh-cn', 'en'] as const) {
+        const digest: { summary: string; highlights: string[] } =
+          lang === 'zh-cn' ? entry['zh-cn'] : entry.en;
+        assert.ok(digest.summary.length >= 10, `${release.tag} ${lang} summary is too short`);
+        assert.ok(digest.summary.length <= 240, `${release.tag} ${lang} summary is too long`);
+        assert.ok(digest.highlights.length >= 1 && digest.highlights.length <= 4, `${release.tag} ${lang} highlight count`);
+        for (const item of digest.highlights) {
+          assert.ok(item.length >= 10 && item.length <= 220, `${release.tag} ${lang} highlight length`);
+        }
+      }
+      assert.equal(entry.en.highlights.length, entry['zh-cn'].highlights.length, `${release.tag} highlight parity`);
+      assert.equal(
+        /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/u.test(
+          [entry.en.summary, ...entry.en.highlights].join(' ')
+        ),
+        false,
+        `${release.tag} English digest must not contain Chinese or CJK punctuation`
+      );
+      assert.equal(
+        /[\u3400-\u9fff]/.test([entry['zh-cn'].summary, ...entry['zh-cn'].highlights].join(' ')),
+        true,
+        `${release.tag} Chinese digest should contain Chinese text`
+      );
+      assert.deepEqual(
+        getReleaseDigest(release.tag, 'en', release.body),
+        entry.en,
+        `${release.tag} English index digest must come from the curated locale data`
+      );
+      assert.deepEqual(getReleaseDigest(release.tag, 'zh-cn', release.body), entry['zh-cn']);
     }
   });
 });

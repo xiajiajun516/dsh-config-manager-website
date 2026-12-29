@@ -1,6 +1,6 @@
 ---
 import Badge from './Badge.astro';
-import { formatIsoDate, renderSafeReleaseMarkdown, summarizeRelease, type ReleaseEntry } from '../../lib/github';
+import { formatIsoDate, getReleaseDigest, renderSafeReleaseMarkdown, type ReleaseEntry } from '../../lib/github';
 import type { Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
 
@@ -17,7 +17,7 @@ const { lang, release, isLatest = false, mode = 'full', detailHref, asPage = fal
 const t = useTranslations(lang);
 const isSummary = mode === 'summary';
 const safeHtml = isSummary ? '' : renderSafeReleaseMarkdown(release.body, asPage ? 2 : 3);
-const digest = isSummary ? summarizeRelease(release.body, lang) : null;
+const digest = isSummary ? getReleaseDigest(release.tag, lang, release.body) : null;
 ---
 
 <article class:list={['dcm-release', { 'dcm-release--summary': isSummary, 'dcm-release--page': asPage }]}>

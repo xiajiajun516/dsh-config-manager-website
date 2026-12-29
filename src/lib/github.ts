@@ -1,5 +1,6 @@
 import rawGitHub from '../data/github.json' with { type: 'json' };
 import rawReleases from '../data/releases.json' with { type: 'json' };
+import rawReleaseSummaries from '../data/release-summaries.json' with { type: 'json' };
 
 export interface ReleaseSummary {
   tag: string;
@@ -453,6 +454,60 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
     summary: truncatePlainText(summarySource, SUMMARY_MAX_CHARS),
     highlights: highlightSource.slice(0, HIGHLIGHT_LIMIT).map((item) => truncatePlainText(item, HIGHLIGHT_MAX_CHARS)),
   };
+}
+
+export interface ReleaseDigestEntry {
+  'zh-cn': ReleaseDigest;
+  en: ReleaseDigest;
+}
+
+interface ReleaseSummariesFile {
+  releases?: Array<{
+    tag?: unknown;
+    'zh-cn'?: unknown;
+    en?: unknown;
+  }>;
+}
+
+function normalizeDigest(raw: unknown): ReleaseDigest | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as { summary?: unknown; highlights?: unknown };
+  const summary = typeof obj.summary === 'string' ? obj.summary.trim() : '';
+  const highlights = Array.isArray(obj.highlights)
+    ? obj.highlights
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  if (!summary || highlights.length === 0) return null;
+  return { summary, highlights };
+}
+
+let releaseDigestCache: Map<string, ReleaseDigestEntry> | null = null;
+
+/** Load the maintainer-curated, site-localized release digests keyed by uppercase-exact tag. */
+export function loadReleaseDigests(): Map<string, ReleaseDigestEntry> {
+  if (releaseDigestCache) return releaseDigestCache;
+  const map = new Map<string, ReleaseDigestEntry>();
+  const raw = rawReleaseSummaries as unknown as ReleaseSummariesFile;
+  for (const item of raw.releases ?? []) {
+    if (!item || typeof item.tag !== 'string') continue;
+    const zh = normalizeDigest(item['zh-cn']);
+    const en = normalizeDigest(item.en);
+    if (zh && en) map.set(item.tag.trim(), { 'zh-cn': zh, en });
+  }
+  releaseDigestCache = map;
+  return map;
+}
+
+/**
+ * Return the curated bilingual digest for a release, falling back to the
+ * automatic derivation only when no curated entry exists (CI checks coverage).
+ */
+export function getReleaseDigest(tag: string, lang: 'zh-cn' | 'en', fallbackBody = ''): ReleaseDigest {
+  const curated = loadReleaseDigests().get(tag);
+  if (curated) return curated[lang];
+  return summarizeRelease(fallbackBody, lang);
 }
 
 export function formatIsoDate(iso: string, locale: 'zh-cn' | 'en'): string {

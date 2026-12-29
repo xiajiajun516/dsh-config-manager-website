@@ -35,7 +35,7 @@ npm run preview      # preview the production build
 
 Browser test artifacts are written to `playwright-report/` (HTML, git-ignored) and `test-results/` (`results.json`, `phase5-assets.json`, `phase5-lab-metrics.json`, `external-links.json`).
 
-Current verified status and open findings are recorded in [`audit/phase-5.1-audit.md`](audit/phase-5.1-audit.md) and [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
+Current verified status and open findings are recorded in [`audit/phase-5.2-audit.md`](audit/phase-5.2-audit.md), [`audit/phase-5.1-audit.md`](audit/phase-5.1-audit.md) and [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
 
 ## Project rules
 
@@ -53,6 +53,7 @@ Read [`AGENTS.md`](AGENTS.md) before making changes. Key boundaries:
 - [SYSTEM-ARCHITECTURE.md](architecture/SYSTEM-ARCHITECTURE.md) · [SITE-SITEMAP.md](architecture/SITE-SITEMAP.md) · [DATA-SYNC-ARCHITECTURE.md](architecture/DATA-SYNC-ARCHITECTURE.md) · [DIRECTORY-STRUCTURE.md](architecture/DIRECTORY-STRUCTURE.md) · [TECHNOLOGY-DECISIONS.md](architecture/TECHNOLOGY-DECISIONS.md)
 - [DESIGN-SYSTEM.md](design/DESIGN-SYSTEM.md) · [UI-COMPONENTS.md](design/UI-COMPONENTS.md) · [ACCESSIBILITY.md](design/ACCESSIBILITY.md) · [RESPONSIVE-RULES.md](design/RESPONSIVE-RULES.md)
 - [QUALITY-STANDARDS.md](quality/QUALITY-STANDARDS.md) · [TESTING-STRATEGY.md](quality/TESTING-STRATEGY.md) · [SECURITY-POLICY.md](quality/SECURITY-POLICY.md) · [RELEASE-POLICY.md](quality/RELEASE-POLICY.md)
+- [RELEASE-SUMMARIES.md](docs/RELEASE-SUMMARIES.md) — provenance and maintenance of localized Release summaries/highlights
 
 ## Deployment
 

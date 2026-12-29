@@ -135,6 +135,42 @@ test.describe('site routes, navigation and changelog', () => {
     }
   });
 
+  test('English index digests contain no Chinese and both locales share releases, dates and links', async ({
+    page,
+  }) => {
+    await goto(page, '/en/changelog/');
+    const enDigests = await page.locator('.dcm-release__digest').allInnerTexts();
+    expect(enDigests.length).toBe(30);
+    for (const text of enDigests) {
+      expect(text, `CJK text found in English index digest: ${text.slice(0, 80)}`).not.toMatch(
+        /[\u3400-\u9fff]/
+      );
+    }
+    const enTags = await page.locator('.dcm-release__tag').allInnerTexts();
+    const enDates = await page
+      .locator('.dcm-release__date time')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')));
+    const enLinks = await page
+      .locator('.dcm-release__foot a[target="_blank"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+
+    await goto(page, '/zh-cn/changelog/');
+    const zhTags = await page.locator('.dcm-release__tag').allInnerTexts();
+    const zhDates = await page
+      .locator('.dcm-release__date time')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')));
+    const zhLinks = await page
+      .locator('.dcm-release__foot a[target="_blank"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    expect(zhTags).toEqual(enTags);
+    expect(zhDates).toEqual(enDates);
+    expect(zhLinks).toEqual(enLinks);
+
+    const zhDigests = await page.locator('.dcm-release__digest').allInnerTexts();
+    expect(zhDigests.length).toBe(30);
+    expect(zhDigests.every((text) => /[\u3400-\u9fff]/.test(text))).toBe(true);
+  });
+
   test('release detail page shows full notes, SEO metadata and navigation', async ({ page }) => {
     const problems = trackPageProblems(page);
     await goto(page, '/en/changelog/v0.20.0/');
@@ -144,6 +180,11 @@ test.describe('site routes, navigation and changelog', () => {
     const bodyText = await body.innerText();
     expect(bodyText.length).toBeGreaterThan(1000);
     expect(bodyText).toContain('Added');
+
+    await expect(page).toHaveTitle('v0.20.0 · Changelog · DSH Config Manager');
+    const metaDescription = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(metaDescription).toContain('v0.20.0: Multi-host Git presets');
+    expect(metaDescription).not.toMatch(/[\u3400-\u9fff]/);
 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
@@ -205,6 +246,8 @@ test.describe('site routes, navigation and changelog', () => {
     const body = await page.locator('.dcm-release__body').innerText();
     expect(body.length).toBeGreaterThan(1000);
     expect(body).toContain('新增');
+    const metaDescription = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(metaDescription).toContain(`${tag}: 多 Git 托管方预设`);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       `https://xiajiajun516.github.io${BASE_PATH}/zh-cn/changelog/${tag}/`

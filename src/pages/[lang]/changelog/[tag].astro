@@ -4,7 +4,7 @@ import Breadcrumbs from '../../../components/ui/Breadcrumbs.astro';
 import ReleaseCard from '../../../components/ui/ReleaseCard.astro';
 import { LOCALES, releaseDetailPath, withBase, type Locale } from '../../../i18n/routing';
 import { useTranslations } from '../../../i18n/ui';
-import { loadReleasesSnapshot, summarizeRelease, type ReleaseEntry } from '../../../lib/github';
+import { getReleaseDigest, loadReleasesSnapshot, type ReleaseEntry } from '../../../lib/github';
 
 export function getStaticPaths() {
   const { releases } = loadReleasesSnapshot();
@@ -30,7 +30,7 @@ const releaseIndex = releases.findIndex((item) => item.tag === release.tag);
 const newerRelease = releaseIndex > 0 ? releases[releaseIndex - 1] : null;
 const olderRelease =
   releaseIndex >= 0 && releaseIndex < releases.length - 1 ? releases[releaseIndex + 1] : null;
-const digest = summarizeRelease(release.body, lang);
+const digest = getReleaseDigest(release.tag, lang, release.body);
 const description = `${release.tag}: ${digest.summary || release.name}`.slice(0, 160);
 ---
 

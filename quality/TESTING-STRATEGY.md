@@ -20,6 +20,7 @@ Target pure deterministic logic under `src/lib/`, `src/i18n/`, and `scripts/`:
 - Browser language preference matching (`zh`, `zh-CN`, `zh-TW`, `en-US`, `fr-FR`, empty).
 - GitHub snapshot validator & graceful degradation (`ok` vs `unavailable` vs rate-limit preserve).
 - Release markdown rendering safety (strips unsafe script/event markup).
+- Release digest localization: exact tag coverage/order against `releases.json`, both locales present, equal highlight counts, English digests free of Chinese/CJK punctuation, Chinese digests contain Chinese, and curated entries take precedence over the dev fallback (`tests/unit/github.test.ts`; Phase 5.2).
 
 ## Layer 4: Built-Output Integrity & Link Verification
 - Inspect built `dist/` for:

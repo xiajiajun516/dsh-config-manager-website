@@ -32,7 +32,7 @@ for (const file of files) {
   if (/permissions\s*:\s*write-all/i.test(txt)) {
     violations.push(`${file}: forbidden "permissions: write-all" violates least-privilege policy`);
   }
-  if (/deploy-pages/i.test(txt) && !/^\s+needs\s*:/m.test(txt)) {
+  if (/actions\/deploy-pages@/.test(txt) && !/^\s+needs\s*:/m.test(txt)) {
     violations.push(`${file}: GitHub Pages deploy job must declare "needs:" gated behind verification`);
   }
   for (const line of txt.split(/\r?\n/)) {
@@ -44,7 +44,7 @@ for (const file of files) {
       violations.push(`${file}: action "${ref}" must be pinned to a full 40-character commit SHA`);
     }
   }
-  if (/deploy-pages/i.test(txt)) {
+  if (/actions\/deploy-pages@/.test(txt)) {
     const topPermissions = /^permissions:\s*\n((?:[ \t]+[^\n]*\n?)*)/m.exec(txt);
     if (topPermissions && /\b(?:pages|id-token)\s*:\s*write\b/i.test(topPermissions[1])) {
       violations.push(
@@ -59,6 +59,27 @@ for (const file of files) {
         violations.push(`${file}: CI workflow missing mandatory gate "${gate}"`);
       }
     }
+  }
+
+  // A push made with the repository GITHUB_TOKEN does not trigger push-based workflows (GitHub docs).
+  // A workflow that pushes with git must either open a PR or dispatch the deploy workflow explicitly.
+  if (/\bgit\s+push\b/.test(txt) && !/\bgh\s+pr\s+create\b/.test(txt)) {
+    const dispatchesDeploy =
+      /\bgh\s+workflow\s+run\s+deploy-pages(?:\.yml)?\b/.test(txt) ||
+      /actions\/workflows\/deploy-pages\.ya?ml\/dispatches\b/.test(txt);
+    if (!dispatchesDeploy) {
+      violations.push(
+        `${file}: workflow pushes with git but neither opens a PR nor dispatches deploy-pages (a GITHUB_TOKEN push does not trigger workflows)`,
+      );
+    }
+    if (!/^[ \t]+actions\s*:\s*write\b/m.test(txt)) {
+      violations.push(`${file}: dispatching deploy-pages requires "actions: write" permission`);
+    }
+  }
+
+  // Verification checkouts must not leave the token persisted in the workspace (sync keeps credentials to push).
+  if (!/^sync/i.test(file) && /actions\/checkout@/.test(txt) && !/persist-credentials\s*:\s*false\b/.test(txt)) {
+    violations.push(`${file}: checkout must set "persist-credentials: false" (verify job token-leak hardening)`);
   }
 }
 

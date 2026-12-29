@@ -4,7 +4,7 @@
 
 ## 1. Continuous Deployment (GitHub Pages)
 
-- **Branch model**: `main` is the single deployable branch. Direct unverified pushes to `main` are discouraged once CI is active.
+- **Branch model**: `main` is the single deployable branch. A branch ruleset requires a pull request and the CI `verify` check for human changes, blocks deletions and force-pushes, and lists only the GitHub Actions app as a bypass actor for the data-only release sync (ADR-011). Human changes, including maintainer changes, go through pull requests; the deploy workflow's verification remains the publication gate.
 - **Deploy gate**: `.github/workflows/deploy-pages.yml` runs **only** after all quality gates in [`QUALITY-STANDARDS.md`](QUALITY-STANDARDS.md) pass (`needs: verify-and-build`), and grants `pages: write` / `id-token: write` only to the dedicated deploy job.
 - **No partial publishes**: A failed lint, typecheck, translation check, link check, build, or test MUST abort deployment and preserve the previous live GitHub Pages site.
 - **Post-deploy verification**: Phase 6 checks the live GitHub Pages URL (`https://xiajiajun516.github.io/dsh-config-manager-website/`), verifying HTTP 200 on `/`, `/zh-cn/`, `/en/`, static assets, and `404.html`.
@@ -17,7 +17,8 @@ When `xiajiajun516/dsh-config-manager` publishes a new Release:
 2. **Data update**: Updates `src/data/github.json` (stars, forks, latest tag/date) and `src/data/releases.json` (published non-draft releases).
 3. **Changelog display**: Changelog page renders the updated release list automatically with links to the original GitHub Release URLs.
 4. **Docs review check**: When `latestRelease.tag` advances, generate a concise review checklist reminder (checking Installation, Compatibility `engines.dsh`/`engines.node`, new CLI flags, or breaking changes).
-5. **No blind auto-rewrite**: Automation MUST **never** automatically rewrite feature descriptions, architecture docs, or translated tutorials without review.
+5. **Sync push and deployment**: when the snapshot actually changed, the sync job commits only `src/data/github.json` and `src/data/releases.json`, pushes `main` under the GitHub Actions bypass, and dispatches `deploy-pages.yml` via `workflow_dispatch` (a push made with `GITHUB_TOKEN` does not trigger `push`-based workflows). The deploy workflow re-runs the full verification and publishes. A new upstream release without both localized digests fails `npm test` before the commit step and is not pushed automatically (ADR-010).
+6. **No blind auto-rewrite**: Automation MUST **never** automatically rewrite feature descriptions, architecture docs, or translated tutorials without review.
 
 ## 3. Rollback Procedure
 

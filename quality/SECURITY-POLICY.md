@@ -12,7 +12,7 @@
 
 - Declare explicit top-level `permissions: contents: read` on CI verification workflows.
 - Grant `pages: write` and `id-token: write` **only** to the dedicated deploy job in `deploy-pages.yml` (never at workflow top level; enforced by `scripts/guards/check-ci-gates.mjs`).
-- Grant `contents: write` **only** if a scheduled sync workflow commits snapshot updates directly (preferred alternative: open a PR or generate snapshots dynamically at build time without writing to `main`).
+- Grant `contents: write` and `actions: write` **only** to the scheduled sync workflow, the sole workflow allowed to push snapshot data; it may push only `src/data/{github,releases}.json` after its tests and then dispatches `deploy-pages.yml` via `workflow_dispatch` (a `GITHUB_TOKEN` push does not trigger push-based workflows). The GitHub Actions app is the only bypass actor on the `main` ruleset; human changes go through pull requests (ADR-011). Verification checkouts use `persist-credentials: false`.
 - Pin every GitHub Action to a full 40-character commit SHA with a version comment (enforced by `scripts/guards/check-ci-gates.mjs`, stress cases ST-37/ST-38).
 - Validate untrusted PR code in isolated jobs with read-only tokens; never expose write permissions to fork PRs.
 
@@ -20,6 +20,7 @@
 
 - `.github/dependabot.yml` configures weekly updates for the `npm` and `github-actions` ecosystems; remote PR automation becomes active once the repository is published in Phase 6.
 - Run `npm audit --omit=dev` review on dependency changes and resolve high/critical vulnerabilities promptly.
+- **Documented exception (Phase 6, ADR-012)**: `npm audit` reports 2 High + 3 Moderate advisories in the build-time `astro → svgo@4.1.0` chain with no fixed upstream release as of 2026-12-29. The Phase 6 deployment is approved under a time-boxed exception: never enable `experimental.svgOptimizer` or feed untrusted SVG/CSS to the optimizer while unresolved; keep Dependabot alerts/security updates and secret scanning/push protection enabled; re-audit on dependency changes and upstream releases; review by `2027-01-31`. `spike/svgo-overrides-test` remains unmerged. See `audit/dependency-security-audit.md` and ADR-012.
 - Keep client-side third-party scripts at **zero**: no external analytics trackers, ad tags, unvetted CDN scripts, or runtime font trackers.
 
 ## 4. Content & Rendering Safety

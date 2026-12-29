@@ -240,6 +240,28 @@ try {
     'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - run: node scripts/check-governance.mjs\n      - run: node scripts/guards/check-design-tokens.mjs\n      - run: node scripts/guards/check-bilingual-parity.mjs\n      - run: npm run typecheck\n      - run: npm run build\n      - run: npm test\n'
   );
   runGuard('ST-39', 'CI Gates', 'CI workflow missing mandatory lint (G3) gate rejected', 'check-ci-gates.mjs', ['--workflows', d8NoLint], false, 'lint');
+
+  const d8NoDispatch = path.join(tmpBase, 'd8-no-dispatch');
+  write(path.join(d8NoDispatch, 'sync.yml'), 'permissions:\n  contents: write\njobs:\n  sync:\n    steps:\n      - run: git push\n');
+  runGuard('ST-40', 'CI Gates', 'Automated git push without a deploy dispatch rejected', 'check-ci-gates.mjs', ['--workflows', d8NoDispatch], false, 'deploy-pages');
+
+  const d8NoDispatchPerm = path.join(tmpBase, 'd8-no-dispatch-perm');
+  write(
+    path.join(d8NoDispatchPerm, 'sync.yml'),
+    'permissions:\n  contents: write\njobs:\n  sync:\n    steps:\n      - run: git push\n      - run: gh workflow run deploy-pages.yml --ref main\n'
+  );
+  runGuard('ST-41', 'CI Gates', 'Deploy dispatch without actions: write rejected', 'check-ci-gates.mjs', ['--workflows', d8NoDispatchPerm], false, 'actions: write');
+
+  const d8DispatchOk = path.join(tmpBase, 'd8-dispatch-ok');
+  write(
+    path.join(d8DispatchOk, 'verify.yml'),
+    'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        with:\n          persist-credentials: false\n'
+  );
+  write(
+    path.join(d8DispatchOk, 'sync.yml'),
+    'permissions:\n  contents: write\n  actions: write\njobs:\n  sync:\n    steps:\n      - run: git push\n      - run: gh workflow run deploy-pages.yml --ref main\n'
+  );
+  runGuard('ST-42', 'CI Gates', 'Compliant sync dispatch + hardened checkout passes', 'check-ci-gates.mjs', ['--workflows', d8DispatchOk], true);
 } finally {
   fs.rmSync(tmpBase, { recursive: true, force: true });
 }

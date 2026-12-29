@@ -129,3 +129,12 @@ Verified results on `spike/svgo-overrides-test`:
 - **`spike/svgo-overrides-test` (`3dfb461`)**: still unmerged and unchanged (`package.json` +9 override lines; `package-lock.json` 132 lines changed). It is the only tested zero-audit path today but crosses major versions and remains held for re-evaluation before Phase 6.
 - **Current build reachability**: `astro.config.mjs` does not enable `experimental.svgOptimizer`, the site's SVGs live under `public/` and are referenced as static URLs, and Astro only lazy-loads `svgo` inside its SVG-component optimizer entrypoint. The vulnerable chain is therefore not exercised by the current build or shipped runtime. This is a reachability mitigation, not a dependency fix.
 - **Phase 6 handling**: re-check upstream releases before the first deploy; prefer upgrading Astro/svgo once fixed; otherwise the maintainer must explicitly decide between a documented residual-risk exception (supported by the reachability evidence) or approving the previously tested temporary override with removal conditions. Do not enable `experimental.svgOptimizer` while the unresolved advisories remain. The current deploy workflow does not run `npm audit`; a deployment go/no-go audit decision must therefore be recorded manually before Phase 6.
+
+---
+
+## 9. Phase 6 Addendum (`2026-12-29`)
+
+- **Decision (D3=A, ADR-012)**: the maintainer approved the Phase 6 deployment with the five advisories documented as a residual-risk exception. No dependency changes were made in Phase 6.
+- **Re-check at decision time**: `npm audit --json` still reports 0 critical / 2 high / 3 moderate (5 total). `astro@7.5.5` is now the latest npm release but still declares `svgo: ^4.1.0`; `svgo@4.1.0` remains latest with `css-select ^6.0.0` / `css-what ^7.0.0`; `svg/svgo#2357` is still open and unmerged, and `#2349` is still open.
+- **Controls**: `experimental.svgOptimizer` remains disabled; SVGs are repository-owned static files under `public/`; Dependabot alerts/security updates, secret scanning and push protection are enabled at repository creation; `npm audit` is re-run before dependency changes and when upstream releases land; this exception is reviewed no later than `2027-01-31`.
+- **Not changed**: `spike/svgo-overrides-test` (`3dfb461`) remains unmerged and untouched.

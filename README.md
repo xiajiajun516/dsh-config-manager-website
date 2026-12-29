@@ -23,7 +23,7 @@ npm run preview      # preview the production build
 | --- | --- |
 | `npm run check:governance` | Governance file, link, token, component and ADR integrity |
 | `npm run check:guards` | 8 deterministic governance guards |
-| `npm run check:stress` | Adversarial stress suite for all guards (39 cases) |
+| `npm run check:stress` | Adversarial stress suite for all guards (42 cases) |
 | `npm run lint` | G3 ESLint gate (`eslint . --max-warnings=0`; zero warnings allowed) |
 | `npm run typecheck` | `astro check && tsc --noEmit` |
 | `npm test` | Unit tests (`node:test`) for routing, GitHub data, search, theme, navigation |
@@ -57,4 +57,8 @@ Read [`AGENTS.md`](AGENTS.md) before making changes. Key boundaries:
 
 ## Deployment
 
-GitHub Pages deployment is defined in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) and runs only after the verification job (governance, guards, stress, typecheck, unit tests, build, smoke, external links, Playwright/axe tests) succeeds. Deployment is a Phase 6 activity and has not been executed yet.
+GitHub Pages deployment is defined in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) and runs only after the verification job (governance, guards, stress, lint, typecheck, unit tests, build, smoke, external links, Playwright/axe tests) succeeds. When the scheduled release sync commits changed snapshots, it dispatches this workflow explicitly, because a push made with `GITHUB_TOKEN` does not trigger push-based workflows (ADR-011).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

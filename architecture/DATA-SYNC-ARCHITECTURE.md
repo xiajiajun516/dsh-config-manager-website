@@ -9,7 +9,7 @@
 GitHub Schedule (0 2 * * * UTC) / Manual workflow_dispatch
                     │
                     ▼
-   .github/workflows/sync-releases.yml (permissions: contents: read / write scoped)
+   .github/workflows/sync-releases.yml (permissions: contents: write, actions: write)
                     │
                     ▼
         scripts/sync-github-data.mjs (Node 24 native fetch, 15s timeout)
@@ -30,7 +30,8 @@ GitHub Schedule (0 2 * * * UTC) / Manual workflow_dispatch
                     ├──► Tag changed? Write Release Review Checklist to job summary
                     │    (NEVER auto-rewrite docs prose or translations)
                     ▼
-        Trigger CI Gates → Astro Build → Pagefind → GitHub Pages Deploy
+        Changed? → Commit snapshots → push main (GitHub Actions app bypasses the ruleset)
+                 → workflow_dispatch deploy-pages.yml → verify & build → Pagefind → GitHub Pages Deploy
 ```
 
 ## 2. HTTP Request Specification
@@ -132,7 +133,7 @@ When `sync-github-data.mjs` detects `newLatest.tag !== prevLatest.tag`, it emits
 - `.github/workflows/sync-releases.yml`:
   - Uses repo-scoped `GITHUB_TOKEN` only — **no PAT targeting `xiajiajun516/dsh-config-manager`**.
   - Runs daily `0 2 * * *` UTC + manual `workflow_dispatch`.
-  - Commits **only** `src/data/github.json` and `src/data/releases.json` when content actually changed (ignoring `fetchedAt`-only churn to prevent noisy empty commits), which then triggers CI + Pages deploy — OR opens an automated PR if branch protection requires review.
+  - Commits **only** `src/data/github.json` and `src/data/releases.json` when content actually changed (ignoring `fetchedAt`-only churn to prevent noisy empty commits). A push made with the repository `GITHUB_TOKEN` does **not** trigger `push`-based workflows, so after pushing it dispatches `.github/workflows/deploy-pages.yml` through `workflow_dispatch` (`gh workflow run`, granted `actions: write`) only when a commit happened. The deploy workflow re-runs its full verification and publishes (ADR-011). The `main` ruleset requires pull requests and CI for human changes and lets the GitHub Actions app bypass only for this data-only push; human changes are not pushed directly.
 - **No main-repo mutation**: Read-only public GET requests only.
 
 ## 7. Site-Localized Release Digests (Phase 5.2, ADR-010)

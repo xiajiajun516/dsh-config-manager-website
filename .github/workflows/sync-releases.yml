@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-releases
@@ -45,9 +46,11 @@ jobs:
           node scripts/check-dist-smoke.mjs
 
       - name: Commit updated snapshots if changed
+        id: commit
         run: |
           if git diff --quiet -- src/data/github.json src/data/releases.json; then
             echo "No snapshot changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -55,3 +58,12 @@ jobs:
           git add src/data/github.json src/data/releases.json
           git commit -m "chore(data): sync GitHub metadata and releases snapshot"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # A push made with GITHUB_TOKEN does not trigger push-based workflows.
+      # workflow_dispatch is exempt from that rule, so dispatch the gated deploy workflow explicitly.
+      - name: Dispatch Pages deployment for changed snapshots
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -14,12 +14,12 @@ interface Props {
 const { lang, currentPath } = Astro.props;
 const t = useTranslations(lang);
 const navItems = [
-  { label: t('nav.home'), href: withBase(`/${lang}/`) },
-  { label: t('nav.features'), href: withBase(`/${lang}/features/backup-restore/`) },
-  { label: t('nav.docs'), href: withBase(`/${lang}/docs/quick-start/`) },
-  { label: t('nav.developers'), href: withBase(`/${lang}/developers/architecture-overview/`) },
-  { label: t('nav.changelog'), href: withBase(`/${lang}/#compatibility`) },
-  { label: t('nav.community'), href: withBase(`/${lang}/#community`) },
+  { label: t('nav.home'), href: withBase(`/${lang}/`), matchPrefix: '' },
+  { label: t('nav.features'), href: withBase(`/${lang}/features/`), matchPrefix: withBase(`/${lang}/features/`) },
+  { label: t('nav.docs'), href: withBase(`/${lang}/docs/quick-start/`), matchPrefix: withBase(`/${lang}/docs/`) },
+  { label: t('nav.developers'), href: withBase(`/${lang}/developers/architecture-overview/`), matchPrefix: withBase(`/${lang}/developers/`) },
+  { label: t('nav.changelog'), href: withBase(`/${lang}/#compatibility`), matchPrefix: '' },
+  { label: t('nav.community'), href: withBase(`/${lang}/#community`), matchPrefix: '' },
 ];
 ---
 
@@ -32,7 +32,7 @@ const navItems = [
 
     <nav class="dcm-nav" aria-label={t('a11y.primaryNav')}>
       {navItems.map((item) => {
-        const isCurrent = currentPath === item.href;
+        const isCurrent = item.matchPrefix ? currentPath.startsWith(item.matchPrefix) : currentPath === item.href;
         return (
           <a href={item.href} aria-current={isCurrent ? 'page' : undefined} class="dcm-nav__link">
             {item.label}

@@ -20,8 +20,11 @@ const expected = [
   'robots.txt',
   'favicon.svg',
   'pagefind/pagefind.js',
+  'pagefind/pagefind-entry.json',
   'zh-cn/index.html',
   'en/index.html',
+  'zh-cn/features/index.html',
+  'en/features/index.html',
   'zh-cn/docs/quick-start/index.html',
   'en/docs/quick-start/index.html',
   'zh-cn/features/backup-restore/index.html',
@@ -56,6 +59,16 @@ for (const rel of htmlFiles) {
     }
     if (!/<html lang="(zh-CN|en)"/.test(html)) errors.push(`${rel}: missing <html lang>`);
   }
+  if (rel === 'zh-cn/features/index.html' || rel === 'en/features/index.html') {
+    if (!html.includes('<table') || !html.includes('table-scroll')) {
+      errors.push(`${rel}: missing responsive Table component markup`);
+    }
+  }
+  if (rel.includes('/docs/quick-start/') || rel.includes('/features/backup-restore/') || rel.includes('/developers/architecture-overview/')) {
+    if (!html.includes('<aside') || !html.includes('dcm-toc') || !html.includes('aria-current="page"')) {
+      errors.push(`${rel}: missing DocsLayout sidebar/TOC/active markers`);
+    }
+  }
   if (rel === 'zh-cn/index.html' || rel === 'en/index.html') {
     if (!html.includes('application/ld+json') || !html.includes('SoftwareApplication')) {
       errors.push(`${rel}: missing SoftwareApplication JSON-LD`);
@@ -77,6 +90,16 @@ for (const rel of htmlFiles) {
     let candidate = path.join(DIST, sub);
     if (sub === '' || refUrl.endsWith('/')) candidate = path.join(candidate, 'index.html');
     if (!fs.existsSync(candidate)) errors.push(`${rel}: broken local ref ${refUrl}`);
+  }
+}
+
+// Verify Pagefind bilingual index isolation metadata
+const pfEntryPath = path.join(DIST, 'pagefind', 'pagefind-entry.json');
+if (fs.existsSync(pfEntryPath)) {
+  const pfEntry = JSON.parse(fs.readFileSync(pfEntryPath, 'utf8'));
+  const langs = Object.keys(pfEntry.languages || {});
+  if (!langs.includes('en') || !langs.includes('zh-cn')) {
+    errors.push(`pagefind-entry.json missing expected languages (got: ${langs.join(', ')})`);
   }
 }
 
@@ -106,6 +129,8 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/`,
     `${BASE}/zh-cn/`,
     `${BASE}/en/`,
+    `${BASE}/zh-cn/features/`,
+    `${BASE}/en/features/`,
     `${BASE}/zh-cn/docs/quick-start/`,
     `${BASE}/en/docs/quick-start/`,
     `${BASE}/zh-cn/features/backup-restore/`,

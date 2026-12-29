@@ -1,0 +1,229 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/ui/Breadcrumbs.astro';
+import Badge from '../components/ui/Badge.astro';
+import Alert from '../components/ui/Alert.astro';
+import DocsSidebar from '../components/docs/DocsSidebar.astro';
+import TableOfContents from '../components/docs/TableOfContents.astro';
+import type { ContentSection, PrevNext, SidebarGroup } from '../lib/navigation';
+import { withBase, type Locale } from '../i18n/routing';
+import { useTranslations } from '../i18n/ui';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  lang: Locale;
+  section: ContentSection;
+  title: string;
+  description: string;
+  status: 'implemented' | 'partial' | 'planned' | 'experimental' | 'deprecated';
+  lastVerified: string;
+  sourceRef: string;
+  sourceHash: string;
+  headings: Heading[];
+  sidebarGroups: SidebarGroup[];
+  prevNext: PrevNext;
+}
+
+const {
+  lang,
+  section,
+  title,
+  description,
+  status,
+  lastVerified,
+  sourceRef,
+  sourceHash,
+  headings,
+  sidebarGroups,
+  prevNext,
+} = Astro.props;
+
+const t = useTranslations(lang);
+const sectionLabel = section === 'features' ? t('nav.features') : section === 'developers' ? t('nav.developers') : t('nav.docs');
+const sectionHref = section === 'features' ? withBase(`/${lang}/features/`) : undefined;
+
+const statusVariant = status === 'implemented' ? 'ok' : status === 'partial' ? 'warn' : status === 'planned' ? 'info' : 'neutral';
+const statusLabel = status === 'implemented'
+  ? t('features.statusImplemented')
+  : status === 'partial'
+    ? t('features.statusPartial')
+    : status === 'planned'
+      ? t('features.statusPlanned')
+      : status;
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${title} · DSH Config Manager`}
+  description={description}
+  ogType="article"
+>
+  <div class="container dcm-docs-shell">
+    <DocsSidebar lang={lang} groups={sidebarGroups} currentHref={Astro.url.pathname} />
+
+    <article class="dcm-docs-article" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+      <Breadcrumbs
+        ariaLabel={t('a11y.breadcrumb')}
+        items={[
+          { label: t('nav.home'), href: withBase(`/${lang}/`) },
+          { label: sectionLabel, ...(sectionHref ? { href: sectionHref } : {}) },
+          { label: title },
+        ]}
+      />
+
+      <header class="dcm-docs-article__head">
+        <div class="dcm-docs-article__badges">
+          <Badge variant={statusVariant}>{statusLabel}</Badge>
+          <Badge variant="neutral">{sourceHash}</Badge>
+        </div>
+        <h1>{title}</h1>
+        <p class="dcm-docs-article__lead">{description}</p>
+      </header>
+
+      <div class="prose">
+        <slot />
+      </div>
+
+      <div class="dcm-docs-article__note">
+        <Alert variant="info">{t('docs.verticalSliceNote')}</Alert>
+      </div>
+
+      {(prevNext.prev || prevNext.next) && (
+        <nav class="dcm-docs-pager" aria-label="Pagination">
+          {prevNext.prev ? (
+            <a href={prevNext.prev.href} class="dcm-docs-pager__link">
+              <span class="dcm-docs-pager__label">← {t('docs.prev')}</span>
+              <span class="dcm-docs-pager__title">{prevNext.prev.title}</span>
+            </a>
+          ) : <span />}
+          {prevNext.next ? (
+            <a href={prevNext.next.href} class="dcm-docs-pager__link dcm-docs-pager__link--next">
+              <span class="dcm-docs-pager__label">{t('docs.next')} →</span>
+              <span class="dcm-docs-pager__title">{prevNext.next.title}</span>
+            </a>
+          ) : <span />}
+        </nav>
+      )}
+
+      <footer class="dcm-docs-article__meta">
+        <span>{t('docs.lastVerified')}: <time class="tabular-nums">{lastVerified}</time></span>
+        <span>{t('docs.sourceRef')}: <code class="mono">{sourceRef}</code></span>
+      </footer>
+    </article>
+
+    <TableOfContents lang={lang} headings={headings} />
+  </div>
+</BaseLayout>
+
+<style>
+  .dcm-docs-shell {
+    padding-block: var(--dcm-space-8) var(--dcm-space-16);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--dcm-space-6);
+  }
+
+  @media (min-width: 1024px) {
+    .dcm-docs-shell {
+      grid-template-columns: var(--dcm-sidebar-w) minmax(0, 1fr);
+      gap: var(--dcm-space-10);
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .dcm-docs-shell {
+      grid-template-columns: var(--dcm-sidebar-w) minmax(0, 1fr) var(--dcm-toc-w);
+    }
+  }
+
+  .dcm-docs-article {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-6);
+  }
+
+  .dcm-docs-article__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    max-width: var(--dcm-prose-max);
+  }
+
+  .dcm-docs-article__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-docs-article__lead {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-docs-article__note {
+    max-width: var(--dcm-prose-max);
+    margin-top: var(--dcm-space-4);
+  }
+
+  .dcm-docs-pager {
+    max-width: var(--dcm-prose-max);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--dcm-space-3);
+    padding-top: var(--dcm-space-4);
+  }
+
+  @media (min-width: 640px) {
+    .dcm-docs-pager {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .dcm-docs-pager__link {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--dcm-space-4);
+    border-radius: var(--dcm-radius-lg);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-elevated);
+    text-decoration: none;
+  }
+
+  .dcm-docs-pager__link:hover {
+    border-color: var(--dcm-accent);
+    background-color: var(--dcm-accent-subtle);
+  }
+
+  .dcm-docs-pager__link--next {
+    text-align: right;
+  }
+
+  .dcm-docs-pager__label {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-docs-pager__title {
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-text);
+  }
+
+  .dcm-docs-article__meta {
+    max-width: var(--dcm-prose-max);
+    padding-top: var(--dcm-space-4);
+    border-top: var(--dcm-border-width) solid var(--dcm-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-4);
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+</style>

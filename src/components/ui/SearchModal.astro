@@ -1,5 +1,6 @@
 ---
 import Dialog from './Dialog.astro';
+import Kbd from './Kbd.astro';
 import { BASE_PATH, type Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
 
@@ -17,6 +18,7 @@ const t = useTranslations(lang);
     data-search-root
     data-lang={lang}
     data-base={BASE_PATH}
+    data-loading={t('search.loading')}
     data-empty={t('search.empty')}
     data-dev={t('search.devNotice')}
     data-count-label={t('search.resultsCount')}
@@ -25,22 +27,33 @@ const t = useTranslations(lang);
     <input
       id="dcm-search-input"
       type="search"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="dcm-search-listbox"
       class="dcm-search__input"
       placeholder={t('search.placeholder')}
       autocomplete="off"
       data-search-input
     />
     <p class="dcm-search__status" aria-live="polite" data-search-status></p>
-    <ul class="dcm-search__results" role="listbox" data-search-results></ul>
+    <ul id="dcm-search-listbox" class="dcm-search__results" role="listbox" data-search-results></ul>
+    <div class="dcm-search__footer">
+      <span class="dcm-search__hint"><Kbd>↑</Kbd><Kbd>↓</Kbd> <Kbd>Enter</Kbd> <Kbd>Esc</Kbd></span>
+      <span class="dcm-search__hint-text">{t('search.hintKeys')}</span>
+    </div>
   </div>
 </Dialog>
 
 <script>
-  interface PagefindResult {
+  import { createSearchController, splitHighlightSegments, type SearchHit, type SearchSnapshot } from '../../lib/search-controller';
+  import type { Locale } from '../../i18n/routing';
+
+  interface PagefindRawResult {
     data: () => Promise<{ url: string; meta?: { title?: string }; excerpt?: string }>;
   }
   interface PagefindApi {
-    search: (query: string, opts?: { filters?: Record<string, string> }) => Promise<{ results: PagefindResult[] }>;
+    search: (query: string, opts?: { filters?: Record<string, string> }) => Promise<{ results: PagefindRawResult[] }>;
   }
 
   const root = document.querySelector<HTMLElement>('[data-search-root]');
@@ -49,77 +62,155 @@ const t = useTranslations(lang);
   const statusEl = root?.querySelector<HTMLElement>('[data-search-status]');
   const listEl = root?.querySelector<HTMLUListElement>('[data-search-results]');
 
-  let pf: PagefindApi | null = null;
-  let pfFailed = false;
-
-  async function ensurePagefind() {
-    if (pf || pfFailed || !root) return;
+  if (root && dialog && input && statusEl && listEl) {
+    const lang = (root.dataset.lang === 'zh-cn' ? 'zh-cn' : 'en') as Locale;
     const base = root.dataset.base ?? '';
-    try {
-      const modUrl = `${base}/pagefind/pagefind.js`;
-      pf = (await import(/* @vite-ignore */ modUrl)) as PagefindApi;
-    } catch {
-      pfFailed = true;
-      if (statusEl) statusEl.textContent = root.dataset.dev ?? '';
-    }
-  }
+    let pf: PagefindApi | null = null;
+    let pfUnavailable = false;
 
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (dialog && !dialog.open) {
-        dialog.showModal();
-        void ensurePagefind();
-        input?.focus();
+    async function loadPagefind(): Promise<PagefindApi | null> {
+      if (pf) return pf;
+      if (pfUnavailable) return null;
+      try {
+        pf = (await import(/* @vite-ignore */ `${base}/pagefind/pagefind.js`)) as PagefindApi;
+        return pf;
+      } catch {
+        pfUnavailable = true;
+        return null;
       }
     }
-  });
 
-  document.querySelectorAll<HTMLElement>('[data-dialog-open="search-modal"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      void ensurePagefind();
-      window.setTimeout(() => input?.focus(), 0);
+    function appendHighlighted(target: HTMLElement, text: string, query: string) {
+      for (const seg of splitHighlightSegments(text, query)) {
+        if (seg.match) {
+          const mark = document.createElement('mark');
+          mark.className = 'dcm-search__mark';
+          mark.textContent = seg.text;
+          target.appendChild(mark);
+        } else {
+          target.appendChild(document.createTextNode(seg.text));
+        }
+      }
+    }
+
+    function render(snap: SearchSnapshot) {
+      listEl!.innerHTML = '';
+      input!.setAttribute('aria-expanded', snap.hits.length > 0 ? 'true' : 'false');
+      if (snap.activeIndex >= 0 && snap.hits[snap.activeIndex]) {
+        input!.setAttribute('aria-activedescendant', `dcm-search-opt-${snap.activeIndex}`);
+      } else {
+        input!.removeAttribute('aria-activedescendant');
+      }
+
+      if (snap.state === 'idle') {
+        statusEl!.textContent = '';
+        return;
+      }
+      if (snap.state === 'loading') {
+        statusEl!.textContent = root!.dataset.loading ?? 'Searching…';
+        return;
+      }
+      if (snap.state === 'dev-unavailable') {
+        statusEl!.textContent = root!.dataset.dev ?? '';
+        return;
+      }
+      if (snap.state === 'empty') {
+        statusEl!.textContent = root!.dataset.empty ?? '';
+        return;
+      }
+
+      statusEl!.textContent = `${snap.hits.length} ${root!.dataset.countLabel ?? ''}`;
+      snap.hits.forEach((hit, idx) => {
+        const li = document.createElement('li');
+        li.id = `dcm-search-opt-${idx}`;
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', idx === snap.activeIndex ? 'true' : 'false');
+
+        const a = document.createElement('a');
+        a.href = hit.url;
+        a.className = 'dcm-search__hit';
+        if (idx === snap.activeIndex) a.dataset.active = 'true';
+
+        const title = document.createElement('strong');
+        appendHighlighted(title, hit.title, snap.query);
+        a.appendChild(title);
+
+        if (hit.excerpt) {
+          const snippet = document.createElement('span');
+          appendHighlighted(snippet, hit.excerpt, snap.query);
+          a.appendChild(snippet);
+        }
+
+        a.addEventListener('click', () => dialog!.close());
+        li.appendChild(a);
+        listEl!.appendChild(li);
+
+        if (idx === snap.activeIndex) {
+          li.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+
+    const controller = createSearchController(
+      {
+        async search(query, targetLang): Promise<SearchHit[] | null> {
+          const api = await loadPagefind();
+          if (!api) return null;
+          const res = await api.search(query, { filters: { lang: targetLang } });
+          const rawHits = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
+          return rawHits.map((h) => ({
+            url: h.url,
+            title: h.meta?.title || h.url,
+            excerpt: (h.excerpt || '').replace(/<[^>]+>/g, ''),
+          }));
+        },
+      },
+      render
+    );
+
+    function openSearch() {
+      if (!dialog!.open) dialog!.showModal();
+      void loadPagefind();
+      window.setTimeout(() => input!.focus(), 0);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearch();
+      }
     });
-  });
 
-  input?.addEventListener('input', async () => {
-    if (!root || !listEl || !statusEl) return;
-    const query = input.value.trim();
-    listEl.innerHTML = '';
-    if (!query) {
-      statusEl.textContent = '';
-      return;
-    }
-    await ensurePagefind();
-    if (!pf) {
-      statusEl.textContent = root.dataset.dev ?? '';
-      return;
-    }
-    const lang = root.dataset.lang ?? 'en';
-    const res = await pf.search(query, { filters: { lang } });
-    const items = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
-    if (items.length === 0) {
-      statusEl.textContent = root.dataset.empty ?? '';
-      return;
-    }
-    statusEl.textContent = `${items.length} ${root.dataset.countLabel ?? ''}`;
-    for (const item of items) {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = item.url;
-      a.className = 'dcm-search__hit';
-      const title = document.createElement('strong');
-      title.textContent = item.meta?.title || item.url;
-      a.appendChild(title);
-      if (item.excerpt) {
-        const snippet = document.createElement('span');
-        snippet.textContent = item.excerpt.replace(/<[^>]+>/g, '');
-        a.appendChild(snippet);
+    document.querySelectorAll<HTMLElement>('[data-dialog-open="search-modal"]').forEach((btn) => {
+      btn.addEventListener('click', () => openSearch());
+    });
+
+    dialog.addEventListener('close', () => {
+      input.value = '';
+      controller.reset();
+    });
+
+    input.addEventListener('input', () => {
+      void controller.search(input.value, lang);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        controller.moveSelection('down');
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        controller.moveSelection('up');
+      } else if (e.key === 'Enter') {
+        const hit = controller.getActiveHit();
+        if (hit) {
+          e.preventDefault();
+          dialog.close();
+          window.location.href = hit.url;
+        }
       }
-      li.appendChild(a);
-      listEl.appendChild(li);
-    }
-  });
+    });
+  }
 </script>
 
 <style>
@@ -153,6 +244,8 @@ const t = useTranslations(lang);
     display: flex;
     flex-direction: column;
     gap: var(--dcm-space-2);
+    max-height: 360px;
+    overflow-y: auto;
   }
 
   .dcm-search :global(.dcm-search__hit) {
@@ -167,7 +260,8 @@ const t = useTranslations(lang);
     text-decoration: none;
   }
 
-  .dcm-search :global(.dcm-search__hit:hover) {
+  .dcm-search :global(.dcm-search__hit:hover),
+  .dcm-search :global(.dcm-search__hit[data-active='true']) {
     border-color: var(--dcm-accent);
     background-color: var(--dcm-accent-subtle);
   }
@@ -175,5 +269,30 @@ const t = useTranslations(lang);
   .dcm-search :global(.dcm-search__hit span) {
     font-size: var(--dcm-text-xs);
     color: var(--dcm-text-secondary);
+  }
+
+  .dcm-search :global(.dcm-search__mark) {
+    background-color: var(--dcm-warn-bg);
+    color: var(--dcm-warn);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+
+  .dcm-search__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dcm-space-2);
+    padding-top: var(--dcm-space-3);
+    border-top: var(--dcm-border-width) solid var(--dcm-border);
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-search__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dcm-space-1);
   }
 </style>

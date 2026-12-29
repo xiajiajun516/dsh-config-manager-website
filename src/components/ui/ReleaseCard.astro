@@ -1,0 +1,86 @@
+---
+import Badge from './Badge.astro';
+import { formatIsoDate, sanitizeReleaseHtml, type ReleaseEntry } from '../../lib/github';
+import type { Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  release: ReleaseEntry;
+  isLatest?: boolean;
+}
+
+const { lang, release, isLatest = false } = Astro.props;
+const t = useTranslations(lang);
+const safeBody = sanitizeReleaseHtml(release.body);
+---
+
+<article class="dcm-release">
+  <header class="dcm-release__head">
+    <div class="dcm-release__title-row">
+      <h3 class="dcm-release__tag mono">{release.tag}</h3>
+      {isLatest && <Badge variant="ok">{t('changelog.latest')}</Badge>}
+      {release.prerelease && <Badge variant="warn">{t('changelog.prerelease')}</Badge>}
+    </div>
+    <p class="dcm-release__date tabular-nums">
+      {t('changelog.publishedOn')} <time datetime={release.publishedAt}>{formatIsoDate(release.publishedAt, lang)}</time>
+    </p>
+  </header>
+
+  {safeBody && <p class="dcm-release__body">{safeBody}</p>}
+
+  <footer class="dcm-release__foot">
+    <a href={release.url} target="_blank" rel="noopener noreferrer" class="dcm-release__link">
+      {t('changelog.viewOnGitHub')} ↗
+    </a>
+  </footer>
+</article>
+
+<style>
+  .dcm-release {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    padding: var(--dcm-space-6);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-lg);
+    background-color: var(--dcm-bg-elevated);
+  }
+
+  .dcm-release__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-release__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-release__tag {
+    font-size: var(--dcm-text-xl);
+    color: var(--dcm-text);
+  }
+
+  .dcm-release__date {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-release__body {
+    font-size: var(--dcm-text-sm);
+    color: var(--dcm-text-secondary);
+    line-height: var(--dcm-leading-normal);
+  }
+
+  .dcm-release__link {
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-accent);
+  }
+</style>

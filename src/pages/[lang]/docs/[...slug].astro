@@ -1,9 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
-import Breadcrumbs from '../../../components/ui/Breadcrumbs.astro';
-import Badge from '../../../components/ui/Badge.astro';
-import Alert from '../../../components/ui/Alert.astro';
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import { buildSidebarGroups, computePrevNext, type NavEntry } from '../../../lib/navigation';
 import { withBase, type Locale } from '../../../i18n/routing';
 import { useTranslations } from '../../../i18n/ui';
 
@@ -13,94 +11,52 @@ export async function getStaticPaths() {
     const slug = entry.id.split('/').slice(1).join('/');
     return {
       params: { lang: entry.data.lang, slug },
-      props: { entry },
+      props: { entry, slug },
     };
   });
 }
 
-const { entry } = Astro.props;
+const { entry, slug } = Astro.props;
 const lang = entry.data.lang as Locale;
 const t = useTranslations(lang);
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+
+const sameLocale = (await getCollection('docs')).filter((e) => e.data.lang === lang);
+const navEntries: NavEntry[] = sameLocale.map((e) => {
+  const itemSlug = e.id.split('/').slice(1).join('/');
+  return {
+    slug: itemSlug,
+    title: e.data.title,
+    order: e.data.order,
+    href: withBase(`/${lang}/docs/${itemSlug}/`),
+  };
+});
+
+const sidebarGroups = buildSidebarGroups('docs', lang, navEntries, {
+  docsGettingStarted: t('docs.groupGettingStarted'),
+  docsCoreGuides: t('docs.groupCoreGuides'),
+  docsSafetyHelp: t('docs.groupSafetyHelp'),
+  featuresCore: t('features.heading'),
+  devArchitecture: t('dev.groupArchitecture'),
+  devGettingInvolved: t('dev.groupGettingInvolved'),
+  devSpecs: t('dev.groupSpecs'),
+  devQualityRelease: t('dev.groupQualityRelease'),
+});
+const prevNext = computePrevNext(navEntries, slug);
 ---
 
-<BaseLayout
+<DocsLayout
   lang={lang}
-  title={`${entry.data.title} · DSH Config Manager`}
+  section="docs"
+  title={entry.data.title}
   description={entry.data.description}
-  ogType="article"
+  status={entry.data.status}
+  lastVerified={entry.data.lastVerified}
+  sourceRef={entry.data.sourceRef}
+  sourceHash={entry.data.sourceHash}
+  headings={headings}
+  sidebarGroups={sidebarGroups}
+  prevNext={prevNext}
 >
-  <article class="container section dcm-doc" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
-    <Breadcrumbs
-      ariaLabel={t('a11y.breadcrumb')}
-      items={[
-        { label: t('nav.home'), href: withBase(`/${lang}/`) },
-        { label: t('nav.docs') },
-        { label: entry.data.title },
-      ]}
-    />
-    <header class="dcm-doc__header">
-      <div class="dcm-doc__badges">
-        <Badge variant="ok">{t('features.statusImplemented')}</Badge>
-        <Badge variant="neutral">{entry.data.sourceHash}</Badge>
-      </div>
-      <h1>{entry.data.title}</h1>
-      <p class="dcm-doc__lead">{entry.data.description}</p>
-    </header>
-
-    <div class="prose">
-      <Content />
-    </div>
-
-    <div class="dcm-doc__note">
-      <Alert variant="info">{t('docs.verticalSliceNote')}</Alert>
-    </div>
-
-    <footer class="dcm-doc__meta">
-      <span>{t('docs.lastVerified')}: <time class="tabular-nums">{entry.data.lastVerified}</time></span>
-      <span>{t('docs.sourceRef')}: <code class="mono">{entry.data.sourceRef}</code></span>
-    </footer>
-  </article>
-</BaseLayout>
-
-<style>
-  .dcm-doc {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-6);
-  }
-
-  .dcm-doc__header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-3);
-    max-width: var(--dcm-prose-max);
-  }
-
-  .dcm-doc__badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dcm-space-2);
-  }
-
-  .dcm-doc__lead {
-    font-size: var(--dcm-text-lg);
-    color: var(--dcm-text-secondary);
-  }
-
-  .dcm-doc__note {
-    max-width: var(--dcm-prose-max);
-    margin-top: var(--dcm-space-4);
-  }
-
-  .dcm-doc__meta {
-    max-width: var(--dcm-prose-max);
-    padding-top: var(--dcm-space-4);
-    border-top: var(--dcm-border-width) solid var(--dcm-border);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dcm-space-4);
-    font-size: var(--dcm-text-xs);
-    color: var(--dcm-text-muted);
-  }
-</style>
+  <Content />
+</DocsLayout>

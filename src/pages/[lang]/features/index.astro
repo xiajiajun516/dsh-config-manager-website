@@ -1,0 +1,167 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/ui/Breadcrumbs.astro';
+import Card from '../../../components/ui/Card.astro';
+import Badge from '../../../components/ui/Badge.astro';
+import Alert from '../../../components/ui/Alert.astro';
+import Table from '../../../components/ui/Table.astro';
+import { LOCALES, withBase, type Locale } from '../../../i18n/routing';
+import { useTranslations } from '../../../i18n/ui';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = useTranslations(lang);
+const isZh = lang === 'zh-cn';
+
+const cards = [
+  {
+    title: t('features.f1Title'),
+    desc: t('features.f1Desc'),
+    status: t('features.statusImplemented'),
+    variant: 'ok' as const,
+    href: withBase(`/${lang}/features/backup-restore/`),
+    entry: 'Home / Library · dcm snapshots / restore / backup',
+    note: isZh ? 'GFS 定时备份恒不含密钥。' : 'Scheduled GFS backups never include secrets.',
+  },
+  {
+    title: t('features.f2Title'),
+    desc: t('features.f2Desc'),
+    status: t('features.statusImplemented'),
+    variant: 'ok' as const,
+    href: withBase(`/${lang}/docs/quick-start/`),
+    entry: 'Export / Import · dcm verify',
+    note: isZh ? '上传上限 256 MiB；丢失加密密码无法找回。' : '256 MiB upload cap; lost encryption passwords cannot be recovered.',
+  },
+  {
+    title: t('features.f3Title'),
+    desc: t('features.f3Desc'),
+    status: t('features.statusImplemented'),
+    variant: 'ok' as const,
+    href: withBase(`/${lang}/docs/quick-start/`),
+    entry: 'Import from another agent · dcm import --from <id>',
+    note: isZh ? '30 个来源（29 个含会话；Copilot 仅配置）。' : '30 sources (29 with chat history; Copilot is config-only).',
+  },
+  {
+    title: t('features.f4Title'),
+    desc: t('features.f4Desc'),
+    status: `${t('features.statusImplemented')} / ${t('features.statusPartial')}`,
+    variant: 'warn' as const,
+    href: withBase(`/${lang}/developers/architecture-overview/`),
+    entry: 'Sync · config_sync_*',
+    note: isZh ? '独立 diff / restore 界面仍为部分实现；单对象上限 64 MiB。' : 'Standalone diff / restore UI remains partial; 64 MiB object cap.',
+  },
+  {
+    title: t('features.f5Title'),
+    desc: t('features.f5Desc'),
+    status: t('features.statusImplemented'),
+    variant: 'ok' as const,
+    href: withBase(`/${lang}/features/backup-restore/`),
+    entry: '↺ / /rollback · dcm web / recover-stale-lock',
+    note: isZh ? '单点默认上限 20,000 文件 / 512 MiB。' : 'Default cap: 20,000 files / 512 MiB per point.',
+  },
+  {
+    title: t('features.f6Title'),
+    desc: t('features.f6Desc'),
+    status: t('features.statusImplemented'),
+    variant: 'ok' as const,
+    href: withBase(`/${lang}/developers/architecture-overview/`),
+    entry: 'Environment · Library Market · 9 Model Tools',
+    note: isZh ? 'desktop 为 Electron 保留档案；Agent 禁止上行凭据与会话。' : 'desktop profile is reserved; Agent tools forbid secrets & sessions.',
+  },
+];
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${t('nav.features')} · DSH Config Manager`}
+  description={t('features.indexSubtitle')}
+>
+  <section class="container section dcm-feat-index" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+    <Breadcrumbs
+      ariaLabel={t('a11y.breadcrumb')}
+      items={[
+        { label: t('nav.home'), href: withBase(`/${lang}/`) },
+        { label: t('nav.features') },
+      ]}
+    />
+
+    <header class="dcm-feat-index__head">
+      <Badge variant="info">{t('features.sectionBadge')} · v0.20.0</Badge>
+      <h1>{t('nav.features')}</h1>
+      <p>{t('features.indexSubtitle')}</p>
+    </header>
+
+    <div class="grid-3">
+      {cards.map((c) => (
+        <Card variant="interactive" href={c.href} padding="lg">
+          <Badge variant={c.variant}>{c.status}</Badge>
+          <h2 class="dcm-feat-card__title">{c.title}</h2>
+          <p class="dcm-feat-card__desc">{c.desc}</p>
+          <span class="dcm-feat-card__cta">{t('features.viewDetails')} →</span>
+        </Card>
+      ))}
+    </div>
+
+    <Alert variant="warning">{t('features.syncPartialNote')}</Alert>
+
+    <Table caption={t('features.tableCaption')}>
+      <thead>
+        <tr>
+          <th>{t('features.colCapability')}</th>
+          <th>{t('features.colStatus')}</th>
+          <th>{t('features.colEntrypoint')}</th>
+          <th>{t('features.colNote')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cards.map((c) => (
+          <tr>
+            <td><strong>{c.title}</strong></td>
+            <td><Badge variant={c.variant}>{c.status}</Badge></td>
+            <td><code class="mono">{c.entry}</code></td>
+            <td>{c.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  </section>
+</BaseLayout>
+
+<style>
+  .dcm-feat-index {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-8);
+  }
+
+  .dcm-feat-index__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    max-width: 68ch;
+  }
+
+  .dcm-feat-index__head p {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-feat-card__title {
+    font-size: var(--dcm-text-xl);
+  }
+
+  .dcm-feat-card__desc {
+    font-size: var(--dcm-text-sm);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-feat-card__cta {
+    margin-top: auto;
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-accent);
+  }
+</style>

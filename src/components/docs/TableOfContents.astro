@@ -1,0 +1,116 @@
+---
+import type { Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  lang: Locale;
+  headings: Heading[];
+}
+
+const { lang, headings } = Astro.props;
+const t = useTranslations(lang);
+const filtered = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{filtered.length > 0 && (
+  <aside class="dcm-toc" aria-label={t('docs.tocTitle')} data-toc>
+    <p class="dcm-toc__title">{t('docs.tocTitle')}</p>
+    <ul>
+      {filtered.map((h) => (
+        <li class={h.depth === 3 ? 'dcm-toc__sub' : ''}>
+          <a href={`#${h.slug}`} class="dcm-toc__link" data-toc-link={h.slug}>
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+)}
+
+<script>
+  const toc = document.querySelector<HTMLElement>('[data-toc]');
+  if (toc && 'IntersectionObserver' in window) {
+    const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    const targets = links
+      .map((l) => document.getElementById(l.dataset.tocLink ?? ''))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (targets.length > 0) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.find((e) => e.isIntersecting);
+          if (!visible) return;
+          const id = visible.target.id;
+          links.forEach((l) => {
+            if (l.dataset.tocLink === id) l.setAttribute('aria-current', 'location');
+            else l.removeAttribute('aria-current');
+          });
+        },
+        { rootMargin: '-80px 0px -65% 0px', threshold: 0 }
+      );
+      targets.forEach((el) => obs.observe(el));
+    }
+  }
+</script>
+
+<style>
+  .dcm-toc {
+    display: none;
+  }
+
+  @media (min-width: 1280px) {
+    .dcm-toc {
+      display: block;
+      width: var(--dcm-toc-w);
+      position: sticky;
+      top: calc(var(--dcm-header-h) + var(--dcm-space-6));
+      align-self: start;
+      max-height: calc(100vh - var(--dcm-header-h) - var(--dcm-space-10));
+      overflow-y: auto;
+      padding-left: var(--dcm-space-4);
+      border-left: var(--dcm-border-width) solid var(--dcm-border);
+    }
+  }
+
+  .dcm-toc__title {
+    font-size: var(--dcm-text-xs);
+    font-weight: var(--dcm-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dcm-text-muted);
+    margin-bottom: var(--dcm-space-3);
+  }
+
+  .dcm-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-toc__sub {
+    padding-left: var(--dcm-space-3);
+  }
+
+  .dcm-toc__link {
+    display: block;
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .dcm-toc__link:hover,
+  .dcm-toc__link[aria-current='location'] {
+    color: var(--dcm-accent);
+    font-weight: var(--dcm-weight-medium);
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+interface Props {
+  stickyHeader?: boolean;
+  dense?: boolean;
+  caption?: string;
+  class?: string;
+}
+
+const { stickyHeader = false, dense = false, caption, class: className = '' } = Astro.props;
+const tableClasses = [
+  'dcm-table',
+  stickyHeader ? 'dcm-table--sticky' : '',
+  dense ? 'dcm-table--dense' : '',
+  className,
+].filter(Boolean).join(' ');
+---
+
+<div class="table-scroll">
+  <table class={tableClasses}>
+    {caption && <caption class="dcm-table__caption">{caption}</caption>}
+    <slot />
+  </table>
+</div>
+
+<style>
+  .dcm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--dcm-text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--dcm-text-secondary);
+    background-color: var(--dcm-bg-elevated);
+  }
+
+  .dcm-table__caption {
+    caption-side: top;
+    text-align: left;
+    padding: var(--dcm-space-3) var(--dcm-space-4);
+    font-size: var(--dcm-text-xs);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-text-muted);
+    background-color: var(--dcm-bg-subtle);
+    border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+  }
+
+  .dcm-table :global(th),
+  .dcm-table :global(td) {
+    padding: var(--dcm-space-3) var(--dcm-space-4);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+  }
+
+  .dcm-table--dense :global(th),
+  .dcm-table--dense :global(td) {
+    padding: var(--dcm-space-2) var(--dcm-space-3);
+  }
+
+  .dcm-table :global(th) {
+    color: var(--dcm-text);
+    background-color: var(--dcm-bg-subtle);
+    font-weight: var(--dcm-weight-semibold);
+    white-space: nowrap;
+  }
+
+  .dcm-table--sticky :global(thead th) {
+    position: sticky;
+    top: 0;
+    z-index: var(--dcm-z-sticky);
+  }
+
+  .dcm-table :global(tbody tr:last-child td) {
+    border-bottom: none;
+  }
+</style>

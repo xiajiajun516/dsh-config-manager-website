@@ -52,6 +52,8 @@ const REQUIRED_FILES = [
   'audit/governance-validation.md',
   'audit/governance-stress-test-report.md',
   'audit/phase-4a-audit.md',
+  'audit/phase-4b-audit.md',
+  'audit/dependency-security-audit.md',
   'scripts/run-stress-test.mjs',
   'scripts/guards/check-design-tokens.mjs',
   'scripts/guards/check-bilingual-parity.mjs',

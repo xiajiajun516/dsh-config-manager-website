@@ -1,0 +1,77 @@
+---
+interface Props {
+  variant?: 'default' | 'interactive' | 'subtle';
+  href?: string;
+  external?: boolean;
+  padding?: 'sm' | 'md' | 'lg';
+  class?: string;
+}
+
+const {
+  variant = 'default',
+  href,
+  external = false,
+  padding = 'md',
+  class: className = '',
+} = Astro.props;
+
+const classes = ['dcm-card', `dcm-card--${variant}`, `dcm-card--pad-${padding}`, className].filter(Boolean).join(' ');
+---
+
+{href ? (
+  <a
+    href={href}
+    class={classes}
+    target={external ? '_blank' : undefined}
+    rel={external ? 'noopener noreferrer' : undefined}
+  >
+    <slot />
+  </a>
+) : (
+  <article class={classes}>
+    <slot />
+  </article>
+)}
+
+<style>
+  .dcm-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-lg);
+    background-color: var(--dcm-bg-elevated);
+    color: var(--dcm-text);
+    text-decoration: none;
+  }
+
+  .dcm-card--subtle {
+    background-color: var(--dcm-bg-subtle);
+  }
+
+  .dcm-card--interactive {
+    transition:
+      border-color var(--dcm-dur-fast) var(--dcm-ease-standard),
+      box-shadow var(--dcm-dur-fast) var(--dcm-ease-standard),
+      transform var(--dcm-dur-fast) var(--dcm-ease-standard);
+  }
+
+  .dcm-card--interactive:hover {
+    border-color: var(--dcm-border-strong);
+    box-shadow: var(--dcm-shadow-sm);
+    color: var(--dcm-text);
+    transform: translateY(-1px);
+  }
+
+  .dcm-card--pad-sm {
+    padding: var(--dcm-space-4);
+  }
+
+  .dcm-card--pad-md {
+    padding: var(--dcm-space-5);
+  }
+
+  .dcm-card--pad-lg {
+    padding: var(--dcm-space-6);
+  }
+</style>

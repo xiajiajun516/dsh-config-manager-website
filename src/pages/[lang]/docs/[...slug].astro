@@ -1,0 +1,106 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/ui/Breadcrumbs.astro';
+import Badge from '../../../components/ui/Badge.astro';
+import Alert from '../../../components/ui/Alert.astro';
+import { withBase, type Locale } from '../../../i18n/routing';
+import { useTranslations } from '../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs');
+  return entries.map((entry) => {
+    const slug = entry.id.split('/').slice(1).join('/');
+    return {
+      params: { lang: entry.data.lang, slug },
+      props: { entry },
+    };
+  });
+}
+
+const { entry } = Astro.props;
+const lang = entry.data.lang as Locale;
+const t = useTranslations(lang);
+const { Content } = await render(entry);
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${entry.data.title} · DSH Config Manager`}
+  description={entry.data.description}
+  ogType="article"
+>
+  <article class="container section dcm-doc" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+    <Breadcrumbs
+      ariaLabel={t('a11y.breadcrumb')}
+      items={[
+        { label: t('nav.home'), href: withBase(`/${lang}/`) },
+        { label: t('nav.docs') },
+        { label: entry.data.title },
+      ]}
+    />
+    <header class="dcm-doc__header">
+      <div class="dcm-doc__badges">
+        <Badge variant="ok">{t('features.statusImplemented')}</Badge>
+        <Badge variant="neutral">{entry.data.sourceHash}</Badge>
+      </div>
+      <h1>{entry.data.title}</h1>
+      <p class="dcm-doc__lead">{entry.data.description}</p>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <div class="dcm-doc__note">
+      <Alert variant="info">{t('docs.verticalSliceNote')}</Alert>
+    </div>
+
+    <footer class="dcm-doc__meta">
+      <span>{t('docs.lastVerified')}: <time class="tabular-nums">{entry.data.lastVerified}</time></span>
+      <span>{t('docs.sourceRef')}: <code class="mono">{entry.data.sourceRef}</code></span>
+    </footer>
+  </article>
+</BaseLayout>
+
+<style>
+  .dcm-doc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-6);
+  }
+
+  .dcm-doc__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    max-width: var(--dcm-prose-max);
+  }
+
+  .dcm-doc__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-doc__lead {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-doc__note {
+    max-width: var(--dcm-prose-max);
+    margin-top: var(--dcm-space-4);
+  }
+
+  .dcm-doc__meta {
+    max-width: var(--dcm-prose-max);
+    padding-top: var(--dcm-space-4);
+    border-top: var(--dcm-border-width) solid var(--dcm-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-4);
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+</style>

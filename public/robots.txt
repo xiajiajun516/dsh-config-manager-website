@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xiajiajun516.github.io/dsh-config-manager-website/sitemap-index.xml

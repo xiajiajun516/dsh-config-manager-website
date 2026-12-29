@@ -1,0 +1,103 @@
+---
+import Dialog from './Dialog.astro';
+import { withBase, type Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+
+interface Props {
+  baseName: string;
+  alt: string;
+  lang: Locale;
+  kind: 'screenshot' | 'diagram';
+  lightbox?: boolean;
+  caption?: string;
+}
+
+const { baseName, alt, lang, kind, lightbox = false, caption } = Astro.props;
+const t = useTranslations(lang);
+const suffix = lang === 'zh-cn' ? 'zh' : 'en';
+
+const pngSrc = withBase(`/images/screenshots/${baseName}-${suffix}.png`);
+const svgLight = withBase(`/images/diagrams/${baseName}-${suffix}-light.svg`);
+const svgDark = withBase(`/images/diagrams/${baseName}-${suffix}-dark.svg`);
+const dialogId = `img-zoom-${kind}-${baseName}-${suffix}`;
+---
+
+<figure class="dcm-asset">
+  {kind === 'screenshot' ? (
+    lightbox ? (
+      <button
+        type="button"
+        class="dcm-asset__zoom"
+        data-dialog-open={dialogId}
+        aria-label={`${t('a11y.enlargeImage')}: ${alt}`}
+      >
+        <img src={pngSrc} alt={alt} loading="lazy" decoding="async" class="dcm-asset__img" />
+      </button>
+    ) : (
+      <img src={pngSrc} alt={alt} loading="lazy" decoding="async" class="dcm-asset__img" />
+    )
+  ) : (
+    <div class="dcm-asset__frame">
+      <img src={svgLight} alt={alt} loading="lazy" decoding="async" class="dcm-asset__img theme-img-light" />
+      <img src={svgDark} alt={alt} loading="lazy" decoding="async" class="dcm-asset__img theme-img-dark" />
+    </div>
+  )}
+  {caption && <figcaption class="dcm-asset__cap">{caption}</figcaption>}
+</figure>
+
+{kind === 'screenshot' && lightbox && (
+  <Dialog id={dialogId} title={alt} size="lg" closeLabel={t('a11y.closeDialog')}>
+    <img src={pngSrc} alt={alt} class="dcm-asset__lightbox-img" />
+  </Dialog>
+)}
+
+<style>
+  .dcm-asset {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-asset__zoom {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-xl);
+    overflow: hidden;
+    background-color: var(--dcm-bg-subtle);
+    cursor: zoom-in;
+    box-shadow: var(--dcm-shadow-sm);
+    transition: border-color var(--dcm-dur-fast) var(--dcm-ease-standard);
+  }
+
+  .dcm-asset__zoom:hover {
+    border-color: var(--dcm-accent);
+  }
+
+  .dcm-asset__frame {
+    padding: var(--dcm-space-4);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-xl);
+    background-color: var(--dcm-bg-elevated);
+  }
+
+  .dcm-asset__img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--dcm-radius-md);
+  }
+
+  .dcm-asset__cap {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+    text-align: center;
+  }
+
+  .dcm-asset__lightbox-img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--dcm-radius-md);
+  }
+</style>

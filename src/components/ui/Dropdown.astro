@@ -1,0 +1,131 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  align?: 'left' | 'right';
+}
+
+const { id, label, align = 'right' } = Astro.props;
+---
+
+<div class={`dcm-dd dcm-dd--${align}`} data-dropdown={id}>
+  <button
+    type="button"
+    class="dcm-dd__trigger"
+    aria-haspopup="menu"
+    aria-expanded="false"
+    aria-controls={`${id}-menu`}
+    aria-label={label}
+    data-dd-trigger
+  >
+    <slot name="trigger" />
+  </button>
+  <div id={`${id}-menu`} class="dcm-dd__menu" role="menu" hidden data-dd-menu>
+    <slot />
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dropdown]').forEach((root) => {
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+    const trigger = root.querySelector<HTMLButtonElement>('[data-dd-trigger]');
+    const menu = root.querySelector<HTMLElement>('[data-dd-menu]');
+    if (!trigger || !menu) return;
+
+    function setOpen(open: boolean) {
+      trigger!.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menu!.hidden = !open;
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      document.querySelectorAll<HTMLElement>('[data-dd-menu]').forEach((m) => {
+        if (m !== menu) {
+          m.hidden = true;
+          m.closest('[data-dropdown]')?.querySelector('[data-dd-trigger]')?.setAttribute('aria-expanded', 'false');
+        }
+      });
+      setOpen(willOpen);
+      if (willOpen) {
+        menu.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')?.focus();
+      }
+    });
+
+    menu.addEventListener('click', () => setOpen(false));
+    document.addEventListener('click', (e) => {
+      if (!root.contains(e.target as Node)) setOpen(false);
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        e.preventDefault();
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+  });
+</script>
+
+<style>
+  .dcm-dd {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .dcm-dd__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dcm-space-1);
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 var(--dcm-space-2);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-elevated);
+    color: var(--dcm-text-secondary);
+    font-size: var(--dcm-text-sm);
+    cursor: pointer;
+    transition: background-color var(--dcm-dur-fast) var(--dcm-ease-standard);
+  }
+
+  @media (max-width: 767px) {
+    .dcm-dd__trigger {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  .dcm-dd__trigger:hover {
+    background-color: var(--dcm-bg-muted);
+    color: var(--dcm-text);
+  }
+
+  .dcm-dd__menu {
+    position: absolute;
+    top: calc(100% + var(--dcm-space-2));
+    z-index: var(--dcm-z-drawer);
+    min-width: 156px;
+    padding: var(--dcm-space-1);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-elevated);
+    box-shadow: var(--dcm-shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dcm-dd__menu[hidden] {
+    display: none;
+  }
+
+  .dcm-dd--right .dcm-dd__menu {
+    right: 0;
+  }
+
+  .dcm-dd--left .dcm-dd__menu {
+    left: 0;
+  }
+</style>

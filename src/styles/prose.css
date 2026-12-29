@@ -1,0 +1,102 @@
+.prose {
+  max-width: var(--dcm-prose-max);
+  color: var(--dcm-text-secondary);
+  font-size: var(--dcm-text-base);
+  line-height: var(--dcm-leading-normal);
+}
+
+.prose > * + * {
+  margin-top: var(--dcm-space-4);
+}
+
+.prose h2 {
+  margin-top: var(--dcm-space-10);
+  padding-bottom: var(--dcm-space-2);
+  font-size: var(--dcm-text-2xl);
+  border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+}
+
+.prose h3 {
+  margin-top: var(--dcm-space-8);
+  font-size: var(--dcm-text-xl);
+}
+
+.prose h4 {
+  margin-top: var(--dcm-space-6);
+  font-size: var(--dcm-text-lg);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: var(--dcm-space-6);
+}
+
+.prose li + li {
+  margin-top: var(--dcm-space-2);
+}
+
+.prose strong {
+  color: var(--dcm-text);
+  font-weight: var(--dcm-weight-semibold);
+}
+
+.prose :not(pre) > code {
+  font-family: var(--dcm-font-mono);
+  font-size: 0.875em;
+  background-color: var(--dcm-bg-muted);
+  color: var(--dcm-text);
+  padding: 2px 6px;
+  border-radius: var(--dcm-radius-sm);
+}
+
+.prose pre {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: var(--dcm-space-4);
+  border: var(--dcm-border-width) solid var(--dcm-border);
+  border-radius: var(--dcm-radius-lg);
+  font-family: var(--dcm-font-mono);
+  font-size: var(--dcm-text-sm);
+  line-height: 1.55;
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding: var(--dcm-space-3) var(--dcm-space-4);
+  border-left: 3px solid var(--dcm-accent);
+  background: var(--dcm-bg-subtle);
+  border-radius: 0 var(--dcm-radius-md) var(--dcm-radius-md) 0;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dcm-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose th,
+.prose td {
+  padding: var(--dcm-space-3) var(--dcm-space-4);
+  text-align: left;
+  border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+}
+
+.prose th {
+  color: var(--dcm-text);
+  background: var(--dcm-bg-subtle);
+  font-weight: var(--dcm-weight-semibold);
+}
+
+/* Shiki dual-theme bindings (zero runtime JS) */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}

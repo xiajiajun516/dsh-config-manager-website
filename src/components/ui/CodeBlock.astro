@@ -1,0 +1,124 @@
+---
+interface Props {
+  code: string;
+  lang?: string;
+  title?: string;
+  copyable?: boolean;
+  copyLabel?: string;
+  copiedLabel?: string;
+  failedLabel?: string;
+}
+
+const {
+  code,
+  lang = 'bash',
+  title,
+  copyable = true,
+  copyLabel = 'Copy',
+  copiedLabel = 'Copied',
+  failedLabel = 'Copy failed',
+} = Astro.props;
+---
+
+<div class="dcm-code">
+  <div class="dcm-code__bar">
+    <span class="dcm-code__label mono">{title ?? lang}</span>
+    {copyable && (
+      <button
+        type="button"
+        class="dcm-code__copy"
+        data-copy-btn
+        data-code={code}
+        data-label-default={copyLabel}
+        data-label-copied={copiedLabel}
+        data-label-failed={failedLabel}
+        aria-label={copyLabel}
+      >
+        <span data-copy-text>{copyLabel}</span>
+      </button>
+    )}
+  </div>
+  <pre class="dcm-code__pre"><code class={`language-${lang}`}>{code}</code></pre>
+  <span class="sr-only" aria-live="polite" data-copy-live></span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-btn]').forEach((btn) => {
+    if (btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.code ?? '';
+      const textEl = btn.querySelector<HTMLElement>('[data-copy-text]');
+      const liveEl = btn.closest('.dcm-code')?.querySelector<HTMLElement>('[data-copy-live]');
+      const copied = btn.dataset.labelCopied ?? 'Copied';
+      const failed = btn.dataset.labelFailed ?? 'Copy failed';
+      const fallback = btn.dataset.labelDefault ?? 'Copy';
+      try {
+        await navigator.clipboard.writeText(text);
+        if (textEl) textEl.textContent = copied;
+        if (liveEl) liveEl.textContent = copied;
+      } catch {
+        if (textEl) textEl.textContent = failed;
+        if (liveEl) liveEl.textContent = failed;
+      }
+      window.setTimeout(() => {
+        if (textEl) textEl.textContent = fallback;
+        if (liveEl) liveEl.textContent = '';
+      }, 1800);
+    });
+  });
+</script>
+
+<style>
+  .dcm-code {
+    overflow: hidden;
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-lg);
+    background-color: var(--dcm-bg-subtle);
+  }
+
+  .dcm-code__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dcm-space-3);
+    padding: var(--dcm-space-2) var(--dcm-space-4);
+    border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-muted);
+  }
+
+  .dcm-code__label {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-code__copy {
+    min-height: 28px;
+    padding: 0 var(--dcm-space-3);
+    border-radius: var(--dcm-radius-sm);
+    border: var(--dcm-border-width) solid var(--dcm-border-strong);
+    background-color: var(--dcm-bg-elevated);
+    color: var(--dcm-text);
+    font-size: var(--dcm-text-xs);
+    font-weight: var(--dcm-weight-medium);
+    cursor: pointer;
+    transition: background-color var(--dcm-dur-fast) var(--dcm-ease-standard);
+  }
+
+  .dcm-code__copy:hover {
+    background-color: var(--dcm-accent-subtle);
+    color: var(--dcm-accent);
+    border-color: var(--dcm-accent);
+  }
+
+  .dcm-code__pre {
+    margin: 0;
+    padding: var(--dcm-space-4);
+    overflow-x: auto;
+    max-width: 100%;
+    font-family: var(--dcm-font-mono);
+    font-size: var(--dcm-text-sm);
+    line-height: 1.55;
+    color: var(--dcm-text);
+  }
+</style>

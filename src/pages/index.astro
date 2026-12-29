@@ -1,0 +1,103 @@
+---
+import '../styles/tokens.css';
+import '../styles/reset.css';
+import '../styles/base.css';
+import { BASE_PATH, withBase } from '../i18n/routing';
+
+const zhUrl = withBase('/zh-cn/');
+const enUrl = withBase('/en/');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DSH Config Manager — Redirecting…</title>
+    <meta name="description" content="Choose your language for DSH Config Manager official documentation (English / 简体中文)." />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="alternate" hreflang="zh-CN" href={`https://xiajiajun516.github.io${zhUrl}`} />
+    <link rel="alternate" hreflang="en" href={`https://xiajiajun516.github.io${enUrl}`} />
+    <link rel="alternate" hreflang="x-default" href={`https://xiajiajun516.github.io${enUrl}`} />
+    <script is:inline define:vars={{ BASE_PATH }}>
+      (function () {
+        var target = 'en';
+        try {
+          var saved = localStorage.getItem('dcm-lang');
+          if (saved === 'zh-cn' || saved === 'en') {
+            target = saved;
+          } else {
+            var langs = navigator.languages && navigator.languages.length
+              ? navigator.languages
+              : [navigator.language || 'en'];
+            for (var i = 0; i < langs.length; i++) {
+              var l = String(langs[i] || '').toLowerCase();
+              if (l === 'zh' || l.indexOf('zh-') === 0) { target = 'zh-cn'; break; }
+              if (l === 'en' || l.indexOf('en-') === 0) { target = 'en'; break; }
+            }
+          }
+        } catch (_) {}
+        window.location.replace(BASE_PATH + '/' + target + '/');
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="dcm-redirect">
+      <div class="dcm-redirect__card">
+        <img src={withBase('/images/brand-icon.svg')} alt="" width="40" height="40" aria-hidden="true" />
+        <h1>DSH Config Manager</h1>
+        <p>Select language / 选择语言</p>
+        <div class="dcm-redirect__actions">
+          <a href={zhUrl} class="dcm-redirect__btn">简体中文</a>
+          <a href={enUrl} class="dcm-redirect__btn">English</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
+
+<style>
+  .dcm-redirect {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: var(--dcm-space-6);
+  }
+
+  .dcm-redirect__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--dcm-space-4);
+    padding: var(--dcm-space-8);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-xl);
+    background-color: var(--dcm-bg-elevated);
+    text-align: center;
+  }
+
+  .dcm-redirect__card p {
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-redirect__actions {
+    display: flex;
+    gap: var(--dcm-space-3);
+  }
+
+  .dcm-redirect__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--dcm-space-5);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border-strong);
+    color: var(--dcm-text);
+    font-weight: var(--dcm-weight-semibold);
+  }
+
+  .dcm-redirect__btn:hover {
+    border-color: var(--dcm-accent);
+    color: var(--dcm-accent);
+  }
+</style>

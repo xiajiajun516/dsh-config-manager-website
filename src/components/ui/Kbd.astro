@@ -1,0 +1,23 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<kbd class={['dcm-kbd', className].filter(Boolean).join(' ')}><slot /></kbd>
+
+<style>
+  .dcm-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: var(--dcm-radius-sm);
+    border: var(--dcm-border-width) solid var(--dcm-border-strong);
+    background-color: var(--dcm-bg-subtle);
+    color: var(--dcm-text-muted);
+    font-family: var(--dcm-font-mono);
+    font-size: var(--dcm-text-xs);
+    line-height: 1.2;
+  }
+</style>

@@ -1,0 +1,155 @@
+---
+interface TabItem {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  id: string;
+  items: TabItem[];
+  defaultTab?: string;
+  ariaLabel?: string;
+}
+
+const { id, items, defaultTab, ariaLabel } = Astro.props;
+const activeId = defaultTab ?? items[0]?.id ?? '';
+const renderedPanels = await Promise.all(
+  items.map(async (item) => ({
+    ...item,
+    html: (await Astro.slots.render(item.id)) ?? '',
+  }))
+);
+---
+
+<div class="dcm-tabs" data-tabs={id}>
+  <div class="dcm-tabs__list" role="tablist" aria-label={ariaLabel}>
+    {items.map((item) => {
+      const selected = item.id === activeId;
+      return (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab-${item.id}`}
+          aria-selected={selected ? 'true' : 'false'}
+          aria-controls={`${id}-panel-${item.id}`}
+          tabindex={selected ? 0 : -1}
+          class="dcm-tabs__tab"
+          data-tab-target={item.id}
+        >
+          {item.label}
+        </button>
+      );
+    })}
+  </div>
+  {renderedPanels.map((panel) => {
+    const selected = panel.id === activeId;
+    return (
+      <div
+        role="tabpanel"
+        id={`${id}-panel-${panel.id}`}
+        aria-labelledby={`${id}-tab-${panel.id}`}
+        hidden={!selected}
+        class="dcm-tabs__panel"
+        data-tab-panel={panel.id}
+        set:html={panel.html}
+      />
+    );
+  })}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+
+    function activate(tab: HTMLButtonElement, focus = false) {
+      const target = tab.dataset.tabTarget;
+      tabs.forEach((t) => {
+        const isOn = t === tab;
+        t.setAttribute('aria-selected', isOn ? 'true' : 'false');
+        t.tabIndex = isOn ? 0 : -1;
+      });
+      panels.forEach((p) => {
+        p.hidden = p.dataset.tabPanel !== target;
+      });
+      if (focus) tab.focus();
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          activate(tabs[(idx + 1) % tabs.length]!, true);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          activate(tabs[(idx - 1 + tabs.length) % tabs.length]!, true);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          activate(tabs[0]!, true);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          activate(tabs[tabs.length - 1]!, true);
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+  .dcm-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-4);
+  }
+
+  .dcm-tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-1);
+    padding: var(--dcm-space-1);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-subtle);
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .dcm-tabs__tab {
+    min-height: 36px;
+    padding: 0 var(--dcm-space-4);
+    border-radius: var(--dcm-radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--dcm-text-secondary);
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-medium);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color var(--dcm-dur-fast) var(--dcm-ease-standard),
+      color var(--dcm-dur-fast) var(--dcm-ease-standard);
+  }
+
+  @media (max-width: 767px) {
+    .dcm-tabs__tab {
+      min-height: 44px;
+    }
+  }
+
+  .dcm-tabs__tab:hover {
+    color: var(--dcm-text);
+  }
+
+  .dcm-tabs__tab[aria-selected='true'] {
+    background-color: var(--dcm-bg-elevated);
+    color: var(--dcm-accent);
+    box-shadow: var(--dcm-shadow-sm);
+  }
+
+  .dcm-tabs__panel[hidden] {
+    display: none;
+  }
+</style>

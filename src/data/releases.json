@@ -1,0 +1,34 @@
+{
+  "status": "ok",
+  "fetchedAt": "2026-12-29T18:34:40.000Z",
+  "repo": "xiajiajun516/dsh-config-manager",
+  "releases": [
+    {
+      "tag": "v0.20.0",
+      "version": "0.20.0",
+      "name": "DSH Config Manager v0.20.0",
+      "publishedAt": "2026-12-29T14:56:12Z",
+      "prerelease": false,
+      "url": "https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.20.0",
+      "body": "Multi-host Git presets (GitCode, Gitee, GitLab, Bitbucket, CNB), private repository picker expansion, non-interactive token auth fix (#261), encrypted backup credential warning fix (#265), missing plugin dependency warning (#264), and DSH 0.4.0+ workspace export path fix (#260)."
+    },
+    {
+      "tag": "v0.19.3",
+      "version": "0.19.3",
+      "name": "DSH Config Manager v0.19.3",
+      "publishedAt": "2026-12-27T15:50:00Z",
+      "prerelease": false,
+      "url": "https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.19.3",
+      "body": "Aligns offline backup handling of symlinks, Windows junctions, and single-file declared plugin data areas with host exports."
+    },
+    {
+      "tag": "v0.19.2",
+      "version": "0.19.2",
+      "name": "DSH Config Manager v0.19.2",
+      "publishedAt": "2026-12-27T15:12:51Z",
+      "prerelease": false,
+      "url": "https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.19.2",
+      "body": "Offline backup & host restore parity, Sync Keep Local convergence fix (#247), deterministic local plugin tarballs, and push preview conflict warning banner."
+    }
+  ]
+}

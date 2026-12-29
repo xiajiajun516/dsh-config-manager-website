@@ -1,0 +1,117 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  size?: 'sm' | 'md' | 'lg' | 'full';
+  closeLabel: string;
+}
+
+const { id, title, size = 'md', closeLabel } = Astro.props;
+---
+
+<dialog id={id} class={`dcm-dialog dcm-dialog--${size}`} aria-labelledby={`${id}-title`} data-dialog>
+  <div class="dcm-dialog__inner">
+    <div class="dcm-dialog__head">
+      <h2 id={`${id}-title`} class="dcm-dialog__title">{title}</h2>
+      <button type="button" class="dcm-dialog__close" data-dialog-close aria-label={closeLabel}>
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+    <div class="dcm-dialog__body">
+      <slot />
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const lastTriggerMap = new WeakMap<HTMLDialogElement, HTMLElement>();
+
+  document.querySelectorAll<HTMLElement>('[data-dialog-open]').forEach((trigger) => {
+    if (trigger.dataset.dialogBound === '1') return;
+    trigger.dataset.dialogBound = '1';
+    trigger.addEventListener('click', () => {
+      const id = trigger.dataset.dialogOpen;
+      if (!id) return;
+      const dialog = document.getElementById(id) as HTMLDialogElement | null;
+      if (!dialog) return;
+      lastTriggerMap.set(dialog, trigger);
+      if (!dialog.open) dialog.showModal();
+    });
+  });
+
+  document.querySelectorAll<HTMLDialogElement>('[data-dialog]').forEach((dialog) => {
+    if (dialog.dataset.dialogBound === '1') return;
+    dialog.dataset.dialogBound = '1';
+    dialog.querySelectorAll<HTMLButtonElement>('[data-dialog-close]').forEach((btn) => {
+      btn.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      lastTriggerMap.get(dialog)?.focus();
+    });
+  });
+</script>
+
+<style>
+  .dcm-dialog {
+    padding: 0;
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-xl);
+    background-color: var(--dcm-bg-elevated);
+    color: var(--dcm-text);
+    box-shadow: var(--dcm-shadow-lg);
+    width: calc(100vw - var(--dcm-space-8));
+    max-height: calc(100vh - var(--dcm-space-12));
+    overflow: hidden;
+  }
+
+  .dcm-dialog::backdrop {
+    background-color: var(--dcm-backdrop);
+  }
+
+  .dcm-dialog--sm { max-width: 440px; }
+  .dcm-dialog--md { max-width: 640px; }
+  .dcm-dialog--lg { max-width: 960px; }
+  .dcm-dialog--full { max-width: 1120px; }
+
+  .dcm-dialog__inner {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--dcm-space-12));
+  }
+
+  .dcm-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dcm-space-4);
+    padding: var(--dcm-space-4) var(--dcm-space-5);
+    border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+  }
+
+  .dcm-dialog__title {
+    font-size: var(--dcm-text-lg);
+  }
+
+  .dcm-dialog__close {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid transparent;
+    background: transparent;
+    color: var(--dcm-text-secondary);
+    cursor: pointer;
+  }
+
+  .dcm-dialog__close:hover {
+    background-color: var(--dcm-bg-muted);
+    color: var(--dcm-text);
+  }
+
+  .dcm-dialog__body {
+    padding: var(--dcm-space-5);
+    overflow-y: auto;
+  }
+</style>

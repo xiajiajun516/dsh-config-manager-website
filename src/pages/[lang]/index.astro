@@ -1,0 +1,483 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/ui/Button.astro';
+import Card from '../../components/ui/Card.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Alert from '../../components/ui/Alert.astro';
+import Tabs from '../../components/ui/Tabs.astro';
+import CodeBlock from '../../components/ui/CodeBlock.astro';
+import StatsBar from '../../components/ui/StatsBar.astro';
+import AssetPicture from '../../components/ui/AssetPicture.astro';
+import { LOCALES, withBase, type Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+import { formatIsoDate, loadGitHubSnapshot } from '../../lib/github';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = useTranslations(lang);
+const github = loadGitHubSnapshot();
+const repoUrl = 'https://github.com/xiajiajun516/dsh-config-manager';
+const issueSuffix = lang === 'zh-cn' ? '.yml' : '.en.yml';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'DSH Config Manager',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Windows, macOS, Linux',
+  license: 'https://opensource.org/licenses/MIT',
+  url: `https://xiajiajun516.github.io${withBase(`/${lang}/`)}`,
+  codeRepository: repoUrl,
+  ...(github.latestRelease ? { softwareVersion: github.latestRelease.version } : {}),
+};
+
+const pillars = [
+  { title: t('pillars.secretTitle'), desc: t('pillars.secretDesc') },
+  { title: t('pillars.previewTitle'), desc: t('pillars.previewDesc') },
+  { title: t('pillars.rollbackTitle'), desc: t('pillars.rollbackDesc') },
+  { title: t('pillars.rescueTitle'), desc: t('pillars.rescueDesc') },
+];
+
+const features = [
+  {
+    title: t('features.f1Title'),
+    desc: t('features.f1Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'ok' as const,
+    href: withBase(`/${lang}/features/backup-restore/`),
+  },
+  {
+    title: t('features.f2Title'),
+    desc: t('features.f2Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'ok' as const,
+    href: withBase(`/${lang}/docs/quick-start/`),
+  },
+  {
+    title: t('features.f3Title'),
+    desc: t('features.f3Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'ok' as const,
+    href: withBase(`/${lang}/docs/quick-start/`),
+  },
+  {
+    title: t('features.f4Title'),
+    desc: t('features.f4Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'info' as const,
+    href: withBase(`/${lang}/developers/architecture-overview/`),
+  },
+  {
+    title: t('features.f5Title'),
+    desc: t('features.f5Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'ok' as const,
+    href: withBase(`/${lang}/features/backup-restore/`),
+  },
+  {
+    title: t('features.f6Title'),
+    desc: t('features.f6Desc'),
+    status: t('features.statusImplemented'),
+    badge: 'ok' as const,
+    href: withBase(`/${lang}/developers/architecture-overview/`),
+  },
+];
+
+const personas = [
+  { title: t('personas.userTitle'), desc: t('personas.userDesc'), cta: t('personas.userCta'), href: withBase(`/${lang}/docs/quick-start/`) },
+  { title: t('personas.powerTitle'), desc: t('personas.powerDesc'), cta: t('personas.powerCta'), href: withBase(`/${lang}/features/backup-restore/`) },
+  { title: t('personas.devTitle'), desc: t('personas.devDesc'), cta: t('personas.devCta'), href: withBase(`/${lang}/developers/architecture-overview/`) },
+  { title: t('personas.contribTitle'), desc: t('personas.contribDesc'), cta: t('personas.contribCta'), href: withBase(`/${lang}/#community`) },
+];
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${t('meta.siteName')} — ${t('meta.tagline')}`}
+  description={t('meta.defaultDesc')}
+  jsonLd={jsonLd}
+>
+  <div data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+    <!-- 1. Hero Section -->
+    <section class="dcm-hero">
+      <div class="container dcm-hero__grid">
+        <div class="dcm-hero__copy">
+          <Badge variant="info" size="sm">{t('hero.eyebrow')}</Badge>
+          <h1 class="dcm-hero__title">{t('hero.title')}</h1>
+          <p class="dcm-hero__subtitle">{t('hero.subtitle')}</p>
+
+          <div class="dcm-hero__ctas">
+            <Button href={withBase(`/${lang}/docs/quick-start/`)} variant="primary" size="lg">
+              {t('hero.ctaPrimary')}
+            </Button>
+            <Button href={repoUrl} external variant="secondary" size="lg">
+              {t('hero.ctaSecondary')} ↗
+            </Button>
+          </div>
+
+          <StatsBar lang={lang} data={github} />
+        </div>
+
+        <div class="dcm-hero__install">
+          <Tabs
+            id="hero-install"
+            ariaLabel={t('hero.installLabel')}
+            items={[
+              { id: 'ui', label: t('hero.installTabUi') },
+              { id: 'cli', label: t('hero.installTabCli') },
+              { id: 'rescue', label: t('hero.installTabRescue') },
+            ]}
+          >
+            <div slot="ui" class="dcm-install-panel">
+              <p class="dcm-install-panel__steps">{t('hero.installUiSteps')}</p>
+              <p class="dcm-install-panel__note">{t('hero.installUiNote')}</p>
+            </div>
+            <div slot="cli" class="dcm-install-panel">
+              <CodeBlock
+                code="dsh plugin --profile web add dsh-config-manager@latest"
+                lang="bash"
+                copyLabel={t('code.copy')}
+                copiedLabel={t('code.copied')}
+                failedLabel={t('code.copyFailed')}
+              />
+              <p class="dcm-install-panel__note">{t('hero.installCliNote')}</p>
+            </div>
+            <div slot="rescue" class="dcm-install-panel">
+              <CodeBlock
+                code="npm install -g dsh-config-manager@latest --omit=peer"
+                lang="bash"
+                copyLabel={t('code.copy')}
+                copiedLabel={t('code.copied')}
+                failedLabel={t('code.copyFailed')}
+              />
+              <p class="dcm-install-panel__note">{t('hero.installRescueNote')}</p>
+            </div>
+          </Tabs>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Safety Pillars -->
+    <section class="section section-subtle">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('pillars.heading')}</h2>
+          <p>{t('pillars.subtitle')}</p>
+        </div>
+        <div class="grid-4">
+          {pillars.map((p) => (
+            <Card variant="default" padding="md">
+              <h3 class="dcm-card-title">{p.title}</h3>
+              <p class="dcm-card-desc">{p.desc}</p>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Verified Core Capabilities -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('features.heading')}</h2>
+          <p>{t('features.subtitle')}</p>
+        </div>
+        <div class="grid-3">
+          {features.map((f) => (
+            <Card variant="interactive" href={f.href} padding="lg">
+              <Badge variant={f.badge}>{f.status}</Badge>
+              <h3 class="dcm-card-title">{f.title}</h3>
+              <p class="dcm-card-desc">{f.desc}</p>
+              <span class="dcm-card-link">{t('features.viewDetails')} →</span>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Real Product Showcase -->
+    <section class="section section-subtle" id="showcase">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('showcase.heading')}</h2>
+          <p>{t('showcase.subtitle')}</p>
+        </div>
+        <Tabs
+          id="real-showcase"
+          ariaLabel={t('showcase.heading')}
+          items={[
+            { id: 'overview', label: t('showcase.tabHome') },
+            { id: 'backups', label: t('showcase.tabLibrary') },
+            { id: 'sync', label: t('showcase.tabSync') },
+            { id: 'profiles', label: t('showcase.tabEnv') },
+          ]}
+        >
+          <div slot="overview">
+            <AssetPicture baseName="overview" alt={t('showcase.altHome')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
+          </div>
+          <div slot="backups">
+            <AssetPicture baseName="backups" alt={t('showcase.altLibrary')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
+          </div>
+          <div slot="sync">
+            <AssetPicture baseName="sync" alt={t('showcase.altSync')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
+          </div>
+          <div slot="profiles">
+            <AssetPicture baseName="profiles" alt={t('showcase.altEnv')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
+          </div>
+        </Tabs>
+
+        <div class="dcm-showcase-diagram">
+          <AssetPicture
+            baseName="how-it-works"
+            alt={t('showcase.diagramAlt')}
+            lang={lang}
+            kind="diagram"
+            caption={t('showcase.diagramCaption')}
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 4-Persona Pathways -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('personas.heading')}</h2>
+          <p>{t('personas.subtitle')}</p>
+        </div>
+        <div class="grid-4">
+          {personas.map((p) => (
+            <Card variant="interactive" href={p.href} padding="md">
+              <h3 class="dcm-card-title">{p.title}</h3>
+              <p class="dcm-card-desc">{p.desc}</p>
+              <span class="dcm-card-link">{p.cta} →</span>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Quick Start 3-Step Migration Flow -->
+    <section class="section section-subtle">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('quickstart.heading')}</h2>
+          <p>{t('quickstart.subtitle')}</p>
+        </div>
+        <div class="grid-3 dcm-steps">
+          <Card variant="default" padding="md">
+            <h3 class="dcm-card-title">{t('quickstart.step1Title')}</h3>
+            <p class="dcm-card-desc">{t('quickstart.step1Desc')}</p>
+          </Card>
+          <Card variant="default" padding="md">
+            <h3 class="dcm-card-title">{t('quickstart.step2Title')}</h3>
+            <p class="dcm-card-desc">{t('quickstart.step2Desc')}</p>
+          </Card>
+          <Card variant="default" padding="md">
+            <h3 class="dcm-card-title">{t('quickstart.step3Title')}</h3>
+            <p class="dcm-card-desc">{t('quickstart.step3Desc')}</p>
+          </Card>
+        </div>
+        <div class="dcm-flow-diagram">
+          <AssetPicture baseName="migration-flow" alt={t('quickstart.diagramAlt')} lang={lang} kind="diagram" />
+        </div>
+        <div class="dcm-center-cta">
+          <Button href={withBase(`/${lang}/docs/quick-start/`)} variant="primary" size="lg">
+            {t('quickstart.cta')}
+          </Button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Compatibility & Latest Release -->
+    <section class="section" id="compatibility">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('compat.heading')}</h2>
+        </div>
+        <div class="grid-4 tabular-nums">
+          <Card variant="subtle" padding="md">
+            <span class="dcm-meta-label">{t('compat.releaseLabel')}</span>
+            <strong class="dcm-meta-value mono">
+              {github.latestRelease ? github.latestRelease.tag : '—'}
+            </strong>
+            {github.latestRelease && (
+              <span class="dcm-meta-sub">{formatIsoDate(github.latestRelease.publishedAt, lang)}</span>
+            )}
+          </Card>
+          <Card variant="subtle" padding="md">
+            <span class="dcm-meta-label">{t('compat.dshLabel')}</span>
+            <strong class="dcm-meta-value mono">&gt;=0.1.0-rc.6 &lt;0.5.0-0</strong>
+          </Card>
+          <Card variant="subtle" padding="md">
+            <span class="dcm-meta-label">{t('compat.nodeLabel')}</span>
+            <strong class="dcm-meta-value mono">^22.19.0 || &gt;=24.0.0</strong>
+          </Card>
+          <Card variant="subtle" padding="md">
+            <span class="dcm-meta-label">{t('compat.licenseLabel')}</span>
+            <strong class="dcm-meta-value">{github.license}</strong>
+          </Card>
+        </div>
+        <div class="dcm-compat-note">
+          <Alert variant="info">{t('compat.note')}</Alert>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Community CTA (GitHub-Only) -->
+    <section class="section section-subtle" id="community">
+      <div class="container">
+        <div class="section-header">
+          <h2>{t('community.heading')}</h2>
+          <p>{t('community.subtitle')}</p>
+        </div>
+        <div class="grid-4">
+          <Card variant="interactive" href={repoUrl} external padding="md">
+            <h3 class="dcm-card-title">{t('community.repoTitle')} ↗</h3>
+            <p class="dcm-card-desc">{t('community.repoDesc')}</p>
+          </Card>
+          <Card variant="interactive" href={`${repoUrl}/issues/new?template=bug_report${issueSuffix}`} external padding="md">
+            <h3 class="dcm-card-title">{t('community.issuesTitle')} ↗</h3>
+            <p class="dcm-card-desc">{t('community.issuesDesc')}</p>
+          </Card>
+          <Card variant="interactive" href={`${repoUrl}/discussions`} external padding="md">
+            <h3 class="dcm-card-title">{t('community.discussionsTitle')} ↗</h3>
+            <p class="dcm-card-desc">{t('community.discussionsDesc')}</p>
+          </Card>
+          <Card variant="interactive" href={`${repoUrl}/security/advisories/new`} external padding="md">
+            <h3 class="dcm-card-title">{t('community.securityTitle')} ↗</h3>
+            <p class="dcm-card-desc">{t('community.securityDesc')}</p>
+          </Card>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .dcm-hero {
+    padding-block: clamp(48px, 7vw, 96px);
+  }
+
+  .dcm-hero__grid {
+    display: grid;
+    gap: var(--dcm-space-10);
+    grid-template-columns: 1fr;
+    align-items: center;
+  }
+
+  @media (min-width: 1024px) {
+    .dcm-hero__grid {
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+  }
+
+  .dcm-hero__copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-5);
+  }
+
+  .dcm-hero__title {
+    font-size: var(--dcm-text-display);
+    line-height: var(--dcm-leading-tight);
+    letter-spacing: -0.03em;
+  }
+
+  .dcm-hero__subtitle {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+    max-width: 56ch;
+  }
+
+  .dcm-hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dcm-space-3);
+  }
+
+  .dcm-hero__install {
+    padding: var(--dcm-space-5);
+    border-radius: var(--dcm-radius-xl);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-elevated);
+    box-shadow: var(--dcm-shadow-sm);
+  }
+
+  .dcm-install-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+  }
+
+  .dcm-install-panel__steps {
+    padding: var(--dcm-space-4);
+    border-radius: var(--dcm-radius-lg);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-subtle);
+    color: var(--dcm-text);
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-medium);
+  }
+
+  .dcm-install-panel__note {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-card-title {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text);
+  }
+
+  .dcm-card-desc {
+    font-size: var(--dcm-text-sm);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-card-link {
+    margin-top: auto;
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-accent);
+  }
+
+  .dcm-showcase-diagram {
+    margin-top: var(--dcm-space-8);
+  }
+
+  .dcm-steps {
+    margin-bottom: var(--dcm-space-8);
+  }
+
+  .dcm-flow-diagram {
+    margin-bottom: var(--dcm-space-8);
+  }
+
+  .dcm-center-cta {
+    display: flex;
+    justify-content: center;
+  }
+
+  .dcm-meta-label {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-meta-value {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text);
+  }
+
+  .dcm-meta-sub {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-compat-note {
+    margin-top: var(--dcm-space-5);
+  }
+</style>

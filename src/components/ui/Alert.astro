@@ -1,0 +1,54 @@
+---
+interface Props {
+  variant: 'info' | 'tip' | 'warning' | 'danger';
+  title?: string;
+}
+
+const { variant, title } = Astro.props;
+const role = variant === 'danger' ? 'alert' : 'note';
+---
+
+<div class={`dcm-alert dcm-alert--${variant}`} role={role}>
+  {title && <p class="dcm-alert__title">{title}</p>}
+  <div class="dcm-alert__body"><slot /></div>
+</div>
+
+<style>
+  .dcm-alert {
+    padding: var(--dcm-space-4);
+    border-radius: var(--dcm-radius-lg);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-left-width: 3px;
+    font-size: var(--dcm-text-sm);
+  }
+
+  .dcm-alert--info {
+    background-color: var(--dcm-info-bg);
+    border-left-color: var(--dcm-info);
+  }
+
+  .dcm-alert--tip {
+    background-color: var(--dcm-ok-bg);
+    border-left-color: var(--dcm-ok);
+  }
+
+  .dcm-alert--warning {
+    background-color: var(--dcm-warn-bg);
+    border-left-color: var(--dcm-warn);
+  }
+
+  .dcm-alert--danger {
+    background-color: var(--dcm-danger-bg);
+    border-left-color: var(--dcm-danger);
+  }
+
+  .dcm-alert__title {
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-text);
+    margin-bottom: var(--dcm-space-1);
+  }
+
+  .dcm-alert__body {
+    color: var(--dcm-text-secondary);
+  }
+</style>

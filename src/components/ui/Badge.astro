@@ -1,0 +1,65 @@
+---
+interface Props {
+  variant?: 'neutral' | 'ok' | 'info' | 'warn' | 'danger';
+  size?: 'sm' | 'md';
+  class?: string;
+}
+
+const { variant = 'neutral', size = 'sm', class: className = '' } = Astro.props;
+const classes = ['dcm-badge', `dcm-badge--${variant}`, `dcm-badge--${size}`, className].filter(Boolean).join(' ');
+---
+
+<span class={classes}><slot /></span>
+
+<style>
+  .dcm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--dcm-space-1);
+    width: fit-content;
+    border-radius: var(--dcm-radius-pill);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    font-weight: var(--dcm-weight-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .dcm-badge--sm {
+    padding: 3px var(--dcm-space-2);
+    font-size: var(--dcm-text-xs);
+  }
+
+  .dcm-badge--md {
+    padding: var(--dcm-space-1) var(--dcm-space-3);
+    font-size: var(--dcm-text-sm);
+  }
+
+  .dcm-badge--neutral {
+    background-color: var(--dcm-bg-muted);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-badge--ok {
+    background-color: var(--dcm-ok-bg);
+    color: var(--dcm-ok);
+    border-color: var(--dcm-ok-bg);
+  }
+
+  .dcm-badge--info {
+    background-color: var(--dcm-info-bg);
+    color: var(--dcm-info);
+    border-color: var(--dcm-info-bg);
+  }
+
+  .dcm-badge--warn {
+    background-color: var(--dcm-warn-bg);
+    color: var(--dcm-warn);
+    border-color: var(--dcm-warn-bg);
+  }
+
+  .dcm-badge--danger {
+    background-color: var(--dcm-danger-bg);
+    color: var(--dcm-danger);
+    border-color: var(--dcm-danger-bg);
+  }
+</style>

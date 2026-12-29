@@ -1,0 +1,81 @@
+---
+import '../styles/tokens.css';
+import '../styles/reset.css';
+import '../styles/base.css';
+import '../styles/prose.css';
+
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import SiteFooter from '../components/layout/SiteFooter.astro';
+import SearchModal from '../components/ui/SearchModal.astro';
+import { getAlternateUrls, withBase, type Locale } from '../i18n/routing';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown>;
+}
+
+const { lang, title, description, ogType = 'website', jsonLd } = Astro.props;
+const t = useTranslations(lang);
+const htmlLang = lang === 'zh-cn' ? 'zh-CN' : 'en';
+const siteOrigin = Astro.site?.toString() ?? 'https://xiajiajun516.github.io';
+const currentPath = Astro.url.pathname;
+const alt = getAlternateUrls(currentPath, siteOrigin);
+const ogImage = `${siteOrigin.replace(/\/$/, '')}${withBase('/images/brand-icon.svg')}`;
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={alt.canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={alt.zhCn} />
+    <link rel="alternate" hreflang="en" href={alt.en} />
+    <link rel="alternate" hreflang="x-default" href={alt.xDefault} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="DSH Config Manager" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={alt.canonical} />
+    <meta property="og:locale" content={lang === 'zh-cn' ? 'zh_CN' : 'en_US'} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+
+    <script is:inline>
+      (function () {
+        var pref = 'system';
+        try {
+          var stored = localStorage.getItem('dcm-theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'system') pref = stored;
+        } catch (_) {}
+        var effective = pref === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref;
+        document.documentElement.dataset.theme = effective;
+        document.documentElement.dataset.themePref = pref;
+      })();
+    </script>
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">{t('a11y.skipToContent')}</a>
+    <SiteHeader lang={lang} currentPath={currentPath} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <SiteFooter lang={lang} currentPath={currentPath} />
+    <SearchModal lang={lang} />
+  </body>
+</html>

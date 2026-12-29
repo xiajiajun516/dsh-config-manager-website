@@ -1,0 +1,179 @@
+---
+import Dialog from './Dialog.astro';
+import { BASE_PATH, type Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<Dialog id="search-modal" title={t('search.trigger')} size="md" closeLabel={t('search.close')}>
+  <div
+    class="dcm-search"
+    data-search-root
+    data-lang={lang}
+    data-base={BASE_PATH}
+    data-empty={t('search.empty')}
+    data-dev={t('search.devNotice')}
+    data-count-label={t('search.resultsCount')}
+  >
+    <label for="dcm-search-input" class="sr-only">{t('search.placeholder')}</label>
+    <input
+      id="dcm-search-input"
+      type="search"
+      class="dcm-search__input"
+      placeholder={t('search.placeholder')}
+      autocomplete="off"
+      data-search-input
+    />
+    <p class="dcm-search__status" aria-live="polite" data-search-status></p>
+    <ul class="dcm-search__results" role="listbox" data-search-results></ul>
+  </div>
+</Dialog>
+
+<script>
+  interface PagefindResult {
+    data: () => Promise<{ url: string; meta?: { title?: string }; excerpt?: string }>;
+  }
+  interface PagefindApi {
+    search: (query: string, opts?: { filters?: Record<string, string> }) => Promise<{ results: PagefindResult[] }>;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-search-root]');
+  const dialog = document.getElementById('search-modal') as HTMLDialogElement | null;
+  const input = root?.querySelector<HTMLInputElement>('[data-search-input]');
+  const statusEl = root?.querySelector<HTMLElement>('[data-search-status]');
+  const listEl = root?.querySelector<HTMLUListElement>('[data-search-results]');
+
+  let pf: PagefindApi | null = null;
+  let pfFailed = false;
+
+  async function ensurePagefind() {
+    if (pf || pfFailed || !root) return;
+    const base = root.dataset.base ?? '';
+    try {
+      const modUrl = `${base}/pagefind/pagefind.js`;
+      pf = (await import(/* @vite-ignore */ modUrl)) as PagefindApi;
+    } catch {
+      pfFailed = true;
+      if (statusEl) statusEl.textContent = root.dataset.dev ?? '';
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dialog && !dialog.open) {
+        dialog.showModal();
+        void ensurePagefind();
+        input?.focus();
+      }
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-dialog-open="search-modal"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      void ensurePagefind();
+      window.setTimeout(() => input?.focus(), 0);
+    });
+  });
+
+  input?.addEventListener('input', async () => {
+    if (!root || !listEl || !statusEl) return;
+    const query = input.value.trim();
+    listEl.innerHTML = '';
+    if (!query) {
+      statusEl.textContent = '';
+      return;
+    }
+    await ensurePagefind();
+    if (!pf) {
+      statusEl.textContent = root.dataset.dev ?? '';
+      return;
+    }
+    const lang = root.dataset.lang ?? 'en';
+    const res = await pf.search(query, { filters: { lang } });
+    const items = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
+    if (items.length === 0) {
+      statusEl.textContent = root.dataset.empty ?? '';
+      return;
+    }
+    statusEl.textContent = `${items.length} ${root.dataset.countLabel ?? ''}`;
+    for (const item of items) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.className = 'dcm-search__hit';
+      const title = document.createElement('strong');
+      title.textContent = item.meta?.title || item.url;
+      a.appendChild(title);
+      if (item.excerpt) {
+        const snippet = document.createElement('span');
+        snippet.textContent = item.excerpt.replace(/<[^>]+>/g, '');
+        a.appendChild(snippet);
+      }
+      li.appendChild(a);
+      listEl.appendChild(li);
+    }
+  });
+</script>
+
+<style>
+  .dcm-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+  }
+
+  .dcm-search__input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--dcm-space-4);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border-strong);
+    background-color: var(--dcm-bg);
+    color: var(--dcm-text);
+    font-size: var(--dcm-text-base);
+  }
+
+  .dcm-search__status {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+    min-height: 1.2em;
+  }
+
+  .dcm-search__results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-search :global(.dcm-search__hit) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--dcm-space-3);
+    border-radius: var(--dcm-radius-md);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    background-color: var(--dcm-bg-subtle);
+    color: var(--dcm-text);
+    text-decoration: none;
+  }
+
+  .dcm-search :global(.dcm-search__hit:hover) {
+    border-color: var(--dcm-accent);
+    background-color: var(--dcm-accent-subtle);
+  }
+
+  .dcm-search :global(.dcm-search__hit span) {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-secondary);
+  }
+</style>

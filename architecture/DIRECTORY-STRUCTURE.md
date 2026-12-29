@@ -22,26 +22,33 @@ dsh-config-manager-website/
 ├── docs/                           # Documentation governance standards
 │   ├── DOCUMENTATION-STANDARDS.md  # Writing, frontmatter, code, link & glossary rules
 │   ├── CONTENT-STRUCTURE.md        # Locked IA, nav, collections & slug map
+│   ├── BILINGUAL-CONTENT-MAP.md    # Complete 32-pair ZH/EN route & UI key map
 │   ├── TRANSLATION-POLICY.md       # Bilingual parity, missing & stale checks
 │   ├── CONTENT-REVIEW.md           # Factual review checklist & forbidden claims
 │   └── SOURCE-OF-TRUTH.md          # Upstream authoritative sources & precedence
 │
 ├── design/                         # Locked visual design system & UX rules
 │   ├── DESIGN-SYSTEM.md            # --dcm-* tokens (color, type, space, radius, motion)
+│   ├── DESIGN-IMPLEMENTATION.md    # Ready-to-implement CSS, Shiki, WCAG contrast & no-FOUC
+│   ├── INFORMATION-ARCHITECTURE.md # Homepage & page-type layout blueprints + asset plan
 │   ├── BRAND-GUIDELINES.md         # Naming, icon.svg, voice, screenshot honesty
 │   ├── UI-COMPONENTS.md            # Locked spec for 11 core UI components
+│   ├── COMPONENT-CONTRACTS.md      # TypeScript props, ARIA, keyboard & DOM contracts
 │   ├── UX-PRINCIPLES.md            # Personas, flows, restraint, degraded states
 │   ├── RESPONSIVE-RULES.md         # Breakpoints & zero-overflow invariants
 │   └── ACCESSIBILITY.md            # WCAG 2.1 AA baseline & keyboard rules
 │
 ├── architecture/                   # Website architecture & contracts
 │   ├── SYSTEM-ARCHITECTURE.md      # SSG, i18n, GitHub API, Pages, SEO, Pagefind
+│   ├── SITE-SITEMAP.md             # Full 66-route sitemap & SEO metadata contract
+│   ├── DATA-SYNC-ARCHITECTURE.md   # Scheduled GitHub API & release sync spec
 │   ├── DIRECTORY-STRUCTURE.md      # This file
 │   ├── TECHNOLOGY-DECISIONS.md     # Stack comparison matrix & locked deps
 │   └── INTEGRATION-CONTRACTS.md    # Upstream repo, GitHub API, npm & Pages contracts
 │
 ├── quality/                        # Quality, testing, security & release policies
 │   ├── QUALITY-STANDARDS.md        # CI gates & no-bypass policy
+│   ├── GOVERNANCE-STRESS-TEST.md   # 8-domain adversarial stress-test spec
 │   ├── TESTING-STRATEGY.md         # 5-layer verification strategy
 │   ├── SECURITY-POLICY.md          # Least-privilege CI, Dependabot, sanitization
 │   └── RELEASE-POLICY.md           # Deploy gating, release sync & rollback
@@ -55,15 +62,24 @@ dsh-config-manager-website/
 ├── audit/                          # Point-in-time audit & validation deliverables
 │   ├── governance-audit.md         # Phase 0 governance audit report
 │   ├── governance-validation.md    # Phase 0 validator run evidence
+│   ├── governance-stress-test-report.md # Phase 3 8-domain stress-test results
 │   ├── project-audit.md            # Phase 1 main repo audit
 │   ├── feature-matrix.md           # Phase 1 verified feature status matrix
 │   ├── documentation-audit.md      # Phase 1 main repo docs & drift audit
 │   └── technical-findings.md       # Phase 1 user journeys, compat & assets
 │
 ├── scripts/                        # Deterministic Node ESM automation scripts
-│   ├── check-governance.mjs        # Active Phase 0 governance & link validator
-│   ├── check-translations.mjs      # (Phase 4–5) Bilingual slug/key/hash guard
-│   ├── check-css-tokens.mjs        # (Phase 4–5) Zero raw hex/rgb guard
+│   ├── check-governance.mjs        # Active Phase 0+ governance & link validator
+│   ├── run-stress-test.mjs         # Active Phase 3 8-domain adversarial test harness
+│   ├── guards/                     # 8 standalone enforceable governance guards
+│   │   ├── check-design-tokens.mjs
+│   │   ├── check-bilingual-parity.mjs
+│   │   ├── check-content-standards.mjs
+│   │   ├── check-component-reuse.mjs
+│   │   ├── check-adr-constraints.mjs
+│   │   ├── check-main-repo-boundary.mjs
+│   │   ├── check-feature-truthfulness.mjs
+│   │   └── check-ci-gates.mjs
 │   ├── check-links.mjs             # (Phase 5) Built dist/ internal/external links
 │   └── sync-github-data.mjs        # (Phase 4–5) GitHub metadata & releases sync
 │

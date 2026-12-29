@@ -98,14 +98,33 @@ Every ADR MUST contain:
 ## ADR-005: Build-Time & Scheduled GitHub Metadata and Releases Sync Strategy
 
 - **Decision ID**: `ADR-005`
-- **Title**: Sync GitHub Stats and Releases at Build Time & Schedule into Committed/Generated JSON Snapshots
+- **Title**: Sync GitHub Stats and Releases at Build Time & Schedule into Validated JSON Snapshots (No npm Downloads)
 - **Date**: `2026-12-29`
-- **Status**: `Proposed`
-- **Context**: The website displays real repository stats (Stars, Forks, latest version/release date) and a Release Changelog sourced from `xiajiajun516/dsh-config-manager`. Calling GitHub REST API directly from every visitor's browser hits unauthenticated rate limits (60 req/hr/IP) and creates flaky client UI.
+- **Status**: `Accepted`
+- **Context**: The website displays real repository stats (Stars, Forks, Latest Version, Latest Release, Release Date) and a Release Changelog sourced from `xiajiajun516/dsh-config-manager`. Calling GitHub REST API directly from every visitor's browser hits unauthenticated rate limits (60 req/hr/IP) and creates flaky client UI. User confirmed on `2026-12-29` that npm download counts MUST NOT be displayed in Phase 1–6.
 - **Alternatives Considered**:
   1. **Pure browser-side live fetch**: Always fresh per visitor, but easily rate-limited, fails behind restrictive networks, and hurts static reliability.
-  2. **Build-time fetch only with committed JSON fallback**: Zero runtime client API calls, resilient when GitHub API is unreachable, deterministic HTML output for SEO and tests.
-- **Final Decision (Proposed)**: Use a build-time & scheduled GitHub Action script (`scripts/sync-github-data.mjs`) fetching `/repos/xiajiajun516/dsh-config-manager` and `/releases` using minimal-scope `GITHUB_TOKEN`, writing validated snapshots (`src/data/github.json`, `src/data/releases.json`). On network/rate-limit failure, preserve the last known valid snapshot (marking its `fetchedAt` timestamp) or render an explicit graceful degraded state — never fabricate numbers. Final sync cadence and whether optional npm download stats are included will be confirmed in Phase 2 after Phase 1 audit review.
-- **Rationale**: Protects visitors from API failures/rate limits, preserves static SEO output, keeps credentials strictly in CI, and respects the zero-fabrication rule.
-- **Impact Scope**: `scripts/sync-github-data.mjs`, `src/data/`, Changelog & Home stats components, `.github/workflows/`, `architecture/INTEGRATION-CONTRACTS.md`.
-- **Conditions for Re-evaluation**: Upon Phase 2 architecture finalization (moving `Proposed` → `Accepted`), or if GitHub Releases payload size grows large enough to require pagination/archiving strategies.
+  2. **Build-time + scheduled fetch into JSON snapshots (Selected)**: Zero runtime client API calls, resilient when GitHub API is unreachable, deterministic HTML output for SEO and tests.
+  3. **Include npm download statistics**: Deferred by user decision to avoid introducing another external metric dependency in Phase 1–6.
+- **Final Decision**: Run a daily scheduled GitHub Action (`0 2 * * *` UTC) plus manual `workflow_dispatch` (`.github/workflows/sync-releases.yml`) executing `scripts/sync-github-data.mjs`. Fetch **only** `GET /repos/xiajiajun516/dsh-config-manager` and `GET /repos/xiajiajun516/dsh-config-manager/releases?per_page=30` using least-privilege `GITHUB_TOKEN`, writing validated snapshots to `src/data/github.json` and `src/data/releases.json`. Explicitly exclude npm download counts in Phase 1–6. On rate-limit or network errors, preserve the last valid snapshot (retaining original `fetchedAt`) or emit `status: "unavailable"`. Sanitize rendered release note Markdown before HTML injection. Full specification lives in [`architecture/DATA-SYNC-ARCHITECTURE.md`](../architecture/DATA-SYNC-ARCHITECTURE.md).
+- **Rationale**: Protects visitors from API failures/rate limits, preserves static SEO output, keeps credentials strictly in CI, avoids unapproved npm metric scope, and upholds zero fabrication.
+- **Impact Scope**: `scripts/sync-github-data.mjs`, `src/data/`, Changelog & Home stats components, `.github/workflows/sync-releases.yml`, [`architecture/DATA-SYNC-ARCHITECTURE.md`](../architecture/DATA-SYNC-ARCHITECTURE.md), [`architecture/INTEGRATION-CONTRACTS.md`](../architecture/INTEGRATION-CONTRACTS.md).
+- **Conditions for Re-evaluation**: If the maintainer authorizes adding verified npm download statistics in a future phase, or if GitHub Releases exceed 30 entries requiring paginated archival.
+
+---
+
+## ADR-006: Executable Governance Guard Suite & Pre-Phase-4 Stress-Test Gate
+
+- **Decision ID**: `ADR-006`
+- **Title**: Enforce Core Governance Rules via 8 Standalone Guard Scripts and Adversarial Stress Testing Before Phase 4
+- **Date**: `2026-12-29`
+- **Status**: `Accepted`
+- **Context**: Existence checks (`check-governance.mjs`) confirm specifications exist and link cleanly, but cannot prove that governance rules actually catch violations (raw hex colors, missing translations, skipped headings, unregistered components, deleted ADRs, main-repo writes, fabricated claims, or bypassed CI checks). User requested a Governance Stress Test before entering Phase 4 formal website development.
+- **Alternatives Considered**:
+  1. **Prose-only checklists until Phase 5**: Faster to start coding, but allows silent drift during heavy Phase 4 page authoring.
+  2. **Monolithic single lint script**: Hard to test individual rules cleanly against adversarial fixtures.
+  3. **Modular zero-dependency guard scripts + adversarial stress-test harness (Selected)**: Each domain rule has its own standalone CLI script under `scripts/guards/`, directly usable both by `scripts/run-stress-test.mjs` (isolated temp fixtures) and by CI in Phase 4–5.
+- **Final Decision**: Implement 8 zero-dependency Node ESM guard scripts under `scripts/guards/` (`check-design-tokens.mjs`, `check-bilingual-parity.mjs`, `check-content-standards.mjs`, `check-component-reuse.mjs`, `check-adr-constraints.mjs`, `check-main-repo-boundary.mjs`, `check-feature-truthfulness.mjs`, `check-ci-gates.mjs`), plus an adversarial stress-test runner `scripts/run-stress-test.mjs` executing positive and negative fixtures across all 8 domains before Phase 4 begins. Non-automatable judgment rules remain explicitly documented for manual review in [`quality/GOVERNANCE-STRESS-TEST.md`](../quality/GOVERNANCE-STRESS-TEST.md).
+- **Rationale**: Proves every deterministic governance rule fails loudly on realistic violations before a single production page is written, minimizing rework and drift during Phase 4–6.
+- **Impact Scope**: `scripts/guards/`, `scripts/run-stress-test.mjs`, `quality/GOVERNANCE-STRESS-TEST.md`, `audit/governance-stress-test-report.md`, `quality/QUALITY-STANDARDS.md`, `.governance/DRIFT-PREVENTION.md`, `architecture/DIRECTORY-STRUCTURE.md`, `AGENTS.md`.
+- **Conditions for Re-evaluation**: If a guard script causes false positives on valid Astro/MDX patterns during Phase 4, refine the parser deterministically (never weaken or disable the rule silently).

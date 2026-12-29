@@ -27,21 +27,20 @@ Before committing or declaring a task complete, verify:
 
 ## 3. Rule → Enforcement Mapping Matrix
 
-| Governance Rule | Active Phase 0 Check | Planned Automated CI Check (Phase 2–5) | Manual Review Required? |
+| Governance Rule | Active Phase 0–3 Check | CI Check (Phase 4–5) | Manual Review Required? |
 | --- | --- | --- | --- |
 | Required governance files & non-stub depth | `scripts/check-governance.mjs` | Same (runs in every CI job) | Periodic quality audit |
 | Relative markdown links in governance docs | `scripts/check-governance.mjs` | Full internal + external link checker (`dist/` + markdown) | Verify external link intent |
-| `DESIGN-SYSTEM.md` token completeness | `scripts/check-governance.mjs` | CSS token guard banning raw hex/rgb outside `tokens.css` | Visual harmony & contrast review |
-| `UI-COMPONENTS.md` 11-component coverage | `scripts/check-governance.mjs` | Component import/export check + Playwright checks | Verify no duplicated UX patterns |
-| ADR statuses & 10-field integrity | `scripts/check-governance.mjs` | Same | Judge soundness of rationale |
-| Directory layout compliance | Manual checklist | Directory shape guard script | Confirm new module placement |
-| Content frontmatter & metadata schema | Spec defined | Astro Content Collections Zod schema build check | Verify accuracy of `sourceRef` |
-| Bilingual slug & UI key parity | Spec defined | `scripts/check-translations.mjs` | Idiomatic tone & glossary fidelity |
-| Stale translation detection | Spec defined | `sourceHash` / `lastVerified` drift check | Confirm semantic parity after edits |
-| Main repo read-only boundary | `git -C ../dsh-config-manager status --short` | Separate repo isolation (no write tokens to main repo) | Confirm zero unauthorized edits |
-| Feature & metric truthfulness | Phase 1 audit baseline | Upstream release sync diff + banned-placeholder scan | Cross-check claims vs code/tests |
-| Responsive layout & accessibility | Spec defined | Playwright viewport suite + `axe-core` scan | Keyboard feel & screen-reader sanity |
-| No secrets in repository | `.gitignore` | Secret scanning / Actions permission audit | Inspect workflow token scopes |
+| Design token violations (raw hex/rgb/hsl) | `scripts/guards/check-design-tokens.mjs` | Same on `src/` | Visual harmony & contrast feel |
+| Component reuse & unregistered UI primitives | `scripts/guards/check-component-reuse.mjs` | Same on `src/` | Verify no duplicated UX patterns |
+| ADR 10-field integrity & stack lock | `scripts/guards/check-adr-constraints.mjs` | Same + `package.json` check | Judge soundness of rationale |
+| Content frontmatter, naming, heading order, code fences | `scripts/guards/check-content-standards.mjs` | Same + Astro Zod schema | Verify accuracy of `sourceRef` |
+| Bilingual slug, `sourceHash` & UI key parity | `scripts/guards/check-bilingual-parity.mjs` | Same on `src/content/` + `src/i18n/ui.ts` | Idiomatic tone & glossary fidelity |
+| Main repo read-only boundary & forbidden write commands | `scripts/guards/check-main-repo-boundary.mjs` | Same on workflows/scripts | Confirm zero unauthorized edits |
+| Feature truthfulness (no Discord, no npm dm, no stale counts) | `scripts/guards/check-feature-truthfulness.mjs` | Same on `src/` | Cross-check nuanced claims vs code |
+| CI quality thresholds & no-bypass policy | `scripts/guards/check-ci-gates.mjs` | Same on `.github/workflows/` | Inspect permission scopes |
+| Responsive layout & accessibility | Stress-tested spec | Playwright viewport suite + `axe-core` scan | Keyboard feel & screen-reader sanity |
+| Screenshot privacy / secret exposure | Manual checklist | — | Visual inspection of every PNG |
 
 ## 4. Handling Detected Drift
 

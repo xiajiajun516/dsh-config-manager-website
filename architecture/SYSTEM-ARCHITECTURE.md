@@ -62,12 +62,14 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 - All navigation, button labels, aria-labels, search UI, footer text, and error messages originate in `src/i18n/ui.ts` (typed identically across both locales).
 - `src/i18n/routing.ts` centralizes `getLocaleFromPath()`, `switchLocalePath()`, and `withBase()`.
 
-## 6. Data Fetching & GitHub API Strategy (ADR-005 Proposed)
+## 6. Data Fetching & GitHub API Strategy (ADR-005 Accepted)
 
 - **No unauthenticated browser API polling**: Visitors never trigger live GitHub API calls on page load.
-- **Snapshot script**: `scripts/sync-github-data.mjs` fetches repository metadata (`stargazers_count`, `forks_count`, `latestRelease`) and paginated releases from `api.github.com` during CI scheduled runs or manual dispatch (using least-privilege `GITHUB_TOKEN`).
+- **Snapshot script**: `scripts/sync-github-data.mjs` fetches repository metadata (`stargazers_count`, `forks_count`, `latestRelease`) and published releases from `api.github.com` daily (`0 2 * * *` UTC) and on manual dispatch via `.github/workflows/sync-releases.yml` (using least-privilege `GITHUB_TOKEN`).
+- **Scope**: GitHub Stars, Forks, Latest Release, Latest Version, and Release Date only — **no npm download counts** in Phase 1–6.
 - **Output**: Writes deterministic JSON snapshots to `src/data/github.json` and `src/data/releases.json`, recording `fetchedAt` ISO timestamp and `source` status.
 - **Resilience**: On HTTP 403/429 rate limits or network failures, preserves the last valid snapshot (or marks data `unavailable` so UI hides missing counts gracefully). Never fabricates numbers.
+- **Detailed spec**: See [`DATA-SYNC-ARCHITECTURE.md`](DATA-SYNC-ARCHITECTURE.md) and [`SITE-SITEMAP.md`](SITE-SITEMAP.md).
 
 ## 7. Deployment Architecture
 

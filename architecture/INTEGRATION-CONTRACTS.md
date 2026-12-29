@@ -9,7 +9,7 @@
 - **Assets consumed**: Copied/optimized snapshots of verified visual assets (`icon.svg`, `assets/screenshot-{overview,backups,sync,profiles}-{en,zh}.png`, bilingual light/dark SVGs). Each copied asset records provenance in `audit/technical-findings.md` (and `public/images/PROVENANCE.md` in Phase 4).
 - **No direct cross-repo submodule**: Keeps website builds fast, self-contained, and decoupled from main-repo commit churn.
 
-## 2. GitHub REST API Contract (ADR-005 Proposed)
+## 2. GitHub REST API Contract (ADR-005 Accepted)
 
 Endpoints consumed strictly by CI/build script `scripts/sync-github-data.mjs` (never directly by visitor browsers):
 
@@ -50,14 +50,22 @@ Endpoints consumed strictly by CI/build script `scripts/sync-github-data.mjs` (n
   - If no prior snapshot exists, emit `{ "status": "unavailable", "fetchedAt": "<ISO>", ... }` so UI hides missing numeric fields cleanly instead of showing `0`, `NaN`, or fake numbers.
 - **Sanitization**: Render Release `body` markdown through a safe sanitizer/renderer — never inject raw untrusted HTML scripts into the DOM.
 
-## 3. npm Registry Contract (Optional / Conditional)
+## 3. npm Registry Contract (Deferred — Disabled in Phase 1–6)
 
-- Package URL: `https://www.npmjs.com/package/dsh-config-manager`
-- **Download counts policy**: Monthly/weekly download counts are **NOT** displayed by default unless explicitly enabled with a verified live npm API source (`https://api.npmjs.org/downloads/point/last-month/dsh-config-manager`), explicit attribution label, and graceful omission on failure. Never hardcode stale or fabricated download counts.
+- Package URL: `https://www.npmjs.com/package/dsh-config-manager` (linkable for installation context only).
+- **Download counts policy (confirmed `2026-12-29`)**: npm download counts MUST **NOT** be displayed or fetched in Phase 1–6. Only reliably fetched GitHub Stars, Forks, Latest Release, Latest Version, and release dates are shown. Any future npm download integration requires updating this contract and `ADR-005` per [`.governance/CHANGE-POLICY.md`](../.governance/CHANGE-POLICY.md).
 
-## 4. GitHub Pages Hosting Contract
+## 4. Community Links Contract (GitHub-Only)
 
+- Only verified GitHub community links are permitted: Repository, bilingual Issue templates, Discussions, Security Advisories, and Contributing.
+- **No Discord link**: Do NOT create, placeholder, or fabricate any Discord invite link (`discord.gg` / `discord.com/invite`). Enforced by `scripts/guards/check-feature-truthfulness.mjs`.
+
+## 5. GitHub Pages Hosting Contract (Authorized for Phase 6)
+
+- **Repository**: `https://github.com/xiajiajun516/dsh-config-manager-website` (Public, created in Phase 6).
 - **Production origin**: `https://xiajiajun516.github.io`
 - **Base path**: `/dsh-config-manager-website/`
+- **Main repo metadata**: Do **NOT** modify `xiajiajun516/dsh-config-manager` `homepageUrl`, workflows, or files.
+- **Domain**: Free GitHub Pages domain only — no custom domain purchase.
 - All internal links, favicon, OG images, stylesheets, scripts, Pagefind bundle paths, and `404.html` navigation links MUST resolve cleanly under `/dsh-config-manager-website/`.
 - Verify subpath integrity automatically during Phase 5 build & Playwright checks (serving `dist/` under `/dsh-config-manager-website/`).

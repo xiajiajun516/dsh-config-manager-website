@@ -83,7 +83,7 @@ dsh-config-manager-website/
 │   ├── check-links.mjs             # (Phase 5) Built dist/ internal/external links
 │   └── sync-github-data.mjs        # (Phase 4–5) GitHub metadata & releases sync
 │
-├── src/                            # (Phase 4) Astro 5 website source
+├── src/                            # (Phase 4) Astro 7 website source
 │   ├── content.config.ts           # Zod Content Collections schema
 │   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404)
 │   ├── layouts/                    # BaseLayout, DocsLayout, FeatureLayout

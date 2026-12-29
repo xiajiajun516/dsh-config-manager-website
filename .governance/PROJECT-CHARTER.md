@@ -56,7 +56,7 @@ Language behavior:
 
 ## 6. Technical Direction
 
-- **Static-first site generator**: Astro 5 with TypeScript (`strict`).
+- **Static-first site generator**: Astro 7 with TypeScript (`strict`, Node `^22.23.4 || >=24.0.0`).
 - **Content engine**: Astro Content Collections with Markdown/MDX and Zod schema validation.
 - **Styling**: Pure layered CSS custom properties (`--dcm-*`) with zero runtime CSS-in-JS framework lock-in.
 - **Search**: Pagefind static post-build indexing supporting both CJK and English.

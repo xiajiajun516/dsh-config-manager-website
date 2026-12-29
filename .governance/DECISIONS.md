@@ -26,21 +26,23 @@ Every ADR MUST contain:
 
 ---
 
-## ADR-001: Core Website Technology Stack (Astro 5 + Layered CSS Tokens + Pagefind)
+## ADR-001: Core Website Technology Stack (Astro 7 + Layered CSS Tokens + Pagefind)
 
 - **Decision ID**: `ADR-001`
-- **Title**: Adopt Astro 5 with TypeScript, Content Collections, Layered CSS Design Tokens, and Pagefind on GitHub Pages
-- **Date**: `2026-12-29`
+- **Title**: Adopt Astro 7 (Amended from Astro 5) with TypeScript, Content Collections, Layered CSS Design Tokens, and Pagefind on GitHub Pages
+- **Date**: `2026-12-29` *(amended `2026-12-29` in Phase 4D)*
 - **Status**: `Accepted`
-- **Context**: DSH Config Manager requires a bilingual (`zh-CN` / `en`) official site combining a custom product homepage, structured user documentation, a developer portal, changelog display, search, and community hub — hosted free on GitHub Pages with minimal runtime overhead and long-term maintainability.
+- **Context**: DSH Config Manager requires a bilingual (`zh-CN` / `en`) official site combining a custom product homepage, structured user documentation, a developer portal, changelog display, search, and community hub — hosted free on GitHub Pages with minimal runtime overhead and long-term maintainability. An isolated upgrade spike (`spike/astro-7-upgrade`, `6e2bbc0`) verified that moving from `astro@5.18.2` to `astro@7.5.4` eliminates 13 direct Astro advisories plus `sharp`, nested `zod@3.25.76`, `zod-to-ts`, and `esbuild` (`9 → 5` total, `critical: 1 → 0`, `high: 5 → 2`, `low: 1 → 0`), removes 83 net audited packages, and speeds builds up by ~45% with zero breaking page changes.
 - **Alternatives Considered**:
-  1. **Astro + Starlight**: Fast docs setup with built-in i18n/search, but opinionated docs theme restricts custom product landing-page art direction and imposes Starlight CSS variables that must be fought for full brand control.
-  2. **VitePress**: Excellent developer docs speed and Vue integration, but optimized around Vue SFCs and docs-first layout rather than a bespoke Product Website + Developer Portal + Hub.
-  3. **Docusaurus**: Mature docs ecosystem with versioning/i18n plugins, but heavier React runtime bundle, slower build times, and higher dependency maintenance churn.
-- **Final Decision**: Use **Astro 5** (static SSG), **TypeScript (`strict`)**, **Markdown/MDX Content Collections** with Zod schemas, **pure layered CSS custom properties (`--dcm-*`)**, **Pagefind** static bilingual search, and **GitHub Actions + GitHub Pages**. Full comparison matrix lives in [`architecture/TECHNOLOGY-DECISIONS.md`](../architecture/TECHNOLOGY-DECISIONS.md).
-- **Rationale**: Zero-JS-by-default output delivers top SEO and load speed; Content Collections give compile-time frontmatter safety; custom `--dcm-*` CSS gives total visual control without CSS framework lock-in; Pagefind handles CJK + English offline static search with zero external API keys; GitHub Pages hosts natively for free.
-- **Impact Scope**: `package.json`, `astro.config.*`, `tsconfig.json`, `src/`, `scripts/`, `.github/workflows/`, `architecture/SYSTEM-ARCHITECTURE.md`, `design/DESIGN-SYSTEM.md`.
-- **Conditions for Re-evaluation**: If the site requires server-side dynamic rendering, user accounts, or interactive web apps exceeding vanilla TS island ergonomics; or if Astro introduces breaking LTS constraints; or if Pagefind CJK search quality fails usability tests in Phase 5.
+  1. **Stay on Astro 5.18.2**: Keeps existing lockfile, but leaves 1 critical and 5 high advisories (including AVIF RCE, SSRF, and nested Zod v3) unresolved before Phase 6 deployment.
+  2. **Astro + Starlight**: Fast docs setup with built-in i18n/search, but opinionated docs theme restricts custom product landing-page art direction and imposes Starlight CSS variables that must be fought for full brand control.
+  3. **VitePress**: Excellent developer docs speed and Vue integration, but optimized around Vue SFCs and docs-first layout rather than a bespoke Product Website + Developer Portal + Hub.
+  4. **Docusaurus**: Mature docs ecosystem with versioning/i18n plugins, but heavier React runtime bundle, slower build times, and higher dependency maintenance churn.
+- **Final Decision**: Use **Astro 7 (`^7.5.4`, Vite 8 / Rolldown, Shiki 4)** (static SSG), **TypeScript (`strict`)**, **Markdown/MDX Content Collections** with `astro/zod` schemas, **pure layered CSS custom properties (`--dcm-*`)**, **Pagefind** static bilingual search, **Node.js `^22.23.4 || >=24.0.0`** (CI pinned to Node `24`), and **GitHub Actions + GitHub Pages**. Full comparison matrix lives in [`architecture/TECHNOLOGY-DECISIONS.md`](../architecture/TECHNOLOGY-DECISIONS.md) and upgrade verification in [`audit/astro-upgrade-evaluation.md`](../audit/astro-upgrade-evaluation.md).
+- **Rationale**: Zero-JS-by-default output delivers top SEO and load speed; Astro 7 removes critical/high toolchain advisories and drops `esbuild` in favor of Rolldown; Content Collections with `astro/zod` give compile-time frontmatter safety without deprecation warnings; custom `--dcm-*` CSS gives total visual control without CSS framework lock-in; Pagefind handles CJK + English offline static search with zero external API keys; GitHub Pages hosts natively for free.
+- **Impact Scope**: `package.json`, `package-lock.json`, `astro.config.*`, `tsconfig.json`, `src/content.config.ts`, `src/i18n/ui.ts`, `.github/workflows/`, `architecture/SYSTEM-ARCHITECTURE.md`, `architecture/TECHNOLOGY-DECISIONS.md`, `.governance/PROJECT-CHARTER.md`, `design/DESIGN-SYSTEM.md`.
+- **Conditions for Re-evaluation**: If the site requires server-side dynamic rendering, user accounts, or interactive web apps exceeding vanilla TS island ergonomics; if `svgo@4.1.0` transitive advisories remain unresolved prior to Phase 6; or if Pagefind CJK search quality fails usability tests in Phase 5.
+- **Revision Note (`2026-12-29`, Phase 4D)**: Upgraded from initial `astro@5.18.2` selection to `astro@7.5.4` via non-fast-forward merge of `spike/astro-7-upgrade` (`6e2bbc0`) after verifying 100% compatibility and migrating `src/content.config.ts` to `import { z } from 'astro/zod'`.
 
 ---
 

@@ -7,7 +7,7 @@
 
 Evaluated for DSH Config Manager's dual goal: **Product Website + Bilingual Documentation + Developer Portal + Community Hub**, hosted free on GitHub Pages.
 
-| Criterion | Option A: Astro 5 + Layered CSS Tokens + Pagefind (Selected) | Option B: Astro + Starlight | Option C: VitePress | Option D: Docusaurus |
+| Criterion | Option A: Astro 7 + Layered CSS Tokens + Pagefind (Selected) | Option B: Astro + Starlight | Option C: VitePress | Option D: Docusaurus |
 | --- | --- | --- | --- | --- |
 | **Development Complexity** | Low–Medium (clean Astro components + own small CSS system) | Low for docs; High when heavily customizing landing/hub | Low for docs; Medium–High for bespoke product landing | Medium (React + plugin config + swizzling) |
 | **Build Speed** | Very fast (static SSG, zero heavy SPA bundling) | Fast | Very fast (Vite) | Moderate–Slow (Webpack/Rspack + React hydration) |
@@ -21,7 +21,7 @@ Evaluated for DSH Config Manager's dual goal: **Product Website + Bilingual Docu
 
 ### Decision Summary (**ADR-001**)
 
-**Selected: Option A — Astro 5 + TypeScript (`strict`) + Markdown/MDX Content Collections + Pure Layered CSS Design Tokens (`--dcm-*`) + Pagefind + GitHub Actions/Pages.**
+**Selected: Option A — Astro 7 (`^7.5.4`, Vite 8 / Rolldown, Shiki 4) + TypeScript (`strict`) + Markdown/MDX Content Collections (`astro/zod`) + Pure Layered CSS Design Tokens (`--dcm-*`) + Pagefind + GitHub Actions/Pages.**
 
 Why Option A wins over Starlight/VitePress/Docusaurus:
 - Delivers a **genuine bespoke Product Website + Developer Portal + Community Hub** without fighting opinionated docs-theme CSS overrides.
@@ -32,9 +32,9 @@ Why Option A wins over Starlight/VitePress/Docusaurus:
 
 | Layer | Technology | Rationale |
 | --- | --- | --- |
-| Static Site Generator | `astro` (v5.x) | Best-in-class static HTML output, Content Collections, MDX, Shiki |
+| Static Site Generator | `astro` (`^7.5.4`, Vite 8 / Rolldown) | Best-in-class static HTML output, Content Collections, MDX, Shiki 4; amended from Astro 5 in Phase 4D (see [ADR-001](../.governance/DECISIONS.md)) |
 | Language | `typescript` (`strict`) | Compile-time safety for routes, i18n keys, data snapshots, scripts |
-| Content Format | Markdown / MDX + Zod | Human-readable, git-friendly, schema-validated frontmatter |
+| Content Format | Markdown / MDX + `astro/zod` | Human-readable, git-friendly, schema-validated frontmatter |
 | Styling | Pure Layered CSS (`--dcm-*`) | Zero framework lock-in, native Light/Dark tokens, easy automated guard |
 | Syntax Highlighting | Shiki (built into Astro) | Dual Light/Dark syntax themes with zero runtime JS |
 | Static Search | `pagefind` | Zero-cost static indexing with CJK (`zh-CN`) + English support |
@@ -43,7 +43,7 @@ Why Option A wins over Starlight/VitePress/Docusaurus:
 | Browser E2E & A11y | `@playwright/test` + `@axe-core/playwright` | Reliable real-browser responsive, flow, and WCAG AA verification |
 | Link Checking | Built-in Node script / `lychee` or `htmltest` (decided in Phase 5) | Verifies internal & external links in built `dist/` |
 | Hosting & CI/CD | GitHub Pages + GitHub Actions | Free, integrated with GitHub repo, least-privilege deployment |
-| Runtime Requirement | Node `>= 22.19.0` (CI pinned to Node `24`) | Aligned with main repository runtime environment |
+| Runtime Requirement | Node `^22.23.4 \|\| >=24.0.0` (CI pinned to Node `24`) | Required by `astro@7.5.4` (main plugin itself supports `^22.19.0 \|\| >=24.0.0`) |
 
 ## 3. Dependency Admission Policy
 

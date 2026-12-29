@@ -14,7 +14,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
             │                                      │
             └──────────────┬───────────────────────┘
                            ▼
-        Astro 5 SSG (TypeScript strict + Zod Content Collections)
+        Astro 7 SSG (TypeScript strict + astro/zod Content Collections)
         ├── Pure Layered CSS (--dcm-* tokens, Light/Dark/System)
         ├── Shiki dual-theme syntax highlighting
         ├── Sitemap + Canonical + hreflang + Open Graph + JSON-LD
@@ -29,7 +29,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 
 ## 2. Frontend Architecture
 
-- **Framework**: Astro 5 generating pure static HTML/CSS with zero client JavaScript by default.
+- **Framework**: Astro 7 (`^7.5.4`, Vite 8 / Rolldown, Shiki 4) generating pure static HTML/CSS with zero client JavaScript by default. Website build requires Node.js `^22.23.4 || >=24.0.0` (CI pinned to Node `24`).
 - **Interactive islands / scripts**: Minimal vanilla TypeScript modules bundled by Astro strictly for:
   1. Theme preference (`system | light | dark`, no-FOUC head script + dropdown control).
   2. Root language detection & manual locale persistence (`localStorage` key `dcm-lang`).
@@ -52,7 +52,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 ## 4. Content Management
 
 - Three Astro Content Collections defined in `src/content.config.ts`: `features`, `docs`, `developers`.
-- Strict Zod schema enforcing every required frontmatter field from [`docs/DOCUMENTATION-STANDARDS.md`](../docs/DOCUMENTATION-STANDARDS.md) §4 (`title`, `description`, `lang`, `section`, `order`, `status`, `lastVerified`, `sourceRef`, `sourceHash`).
+- Strict Zod schema (`import { z } from 'astro/zod'`) enforcing every required frontmatter field from [`docs/DOCUMENTATION-STANDARDS.md`](../docs/DOCUMENTATION-STANDARDS.md) §4 (`title`, `description`, `lang`, `section`, `order`, `status`, `lastVerified`, `sourceRef`, `sourceHash`).
 - Invalid frontmatter fails the build immediately.
 
 ## 5. Multi-Language Architecture (ADR-003)

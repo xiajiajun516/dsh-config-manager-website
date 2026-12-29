@@ -1,0 +1,36 @@
+# Security Policy — DSH Config Manager Website
+
+> Defines security hygiene for the website repository, CI/CD pipelines, external integrations, and vulnerability reporting.
+
+## 1. Repository & Secrets Hygiene
+
+- **Zero secrets in git**: Never commit GitHub PATs, npm tokens, API keys, cookies, or `.env` files.
+- `.gitignore` excludes `.env`, `.env.*`, temporary outputs, and local scratch files.
+- All CI workflows run solely with GitHub-provided short-lived `${{ secrets.GITHUB_TOKEN }}`.
+
+## 2. GitHub Actions Least Privilege
+
+- Declare explicit top-level `permissions: contents: read` on CI verification workflows.
+- Grant `pages: write` and `id-token: write` **only** to the dedicated deploy job in `deploy.yml`.
+- Grant `contents: write` **only** if a scheduled sync workflow commits snapshot updates directly (preferred alternative: open a PR or generate snapshots dynamically at build time without writing to `main`).
+- Pin third-party GitHub Actions to full commit SHAs where practical (matching the main repository's supply-chain practice).
+- Validate untrusted PR code in isolated jobs with read-only tokens; never expose write permissions to fork PRs.
+
+## 3. Supply-Chain & Dependency Security
+
+- Enable **Dependabot** (`.github/dependabot.yml`) for `npm` and `github-actions` ecosystems (Phase 5).
+- Run `npm audit --omit=dev` review on dependency changes and resolve high/critical vulnerabilities promptly.
+- Keep client-side third-party scripts at **zero**: no external analytics trackers, ad tags, unvetted CDN scripts, or runtime font trackers.
+
+## 4. Content & Rendering Safety
+
+- GitHub Release markdown (`body`) synced from upstream MUST be safely rendered/sanitized so malicious HTML or `<script>` payloads cannot execute in visitor browsers.
+- `localStorage` usage is strictly limited to non-sensitive UI preferences (`dcm-lang`, `dcm-theme`), always wrapped in `try/catch` to handle strict privacy modes safely.
+- External links opening in new tabs use `rel="noopener noreferrer"`.
+- Copy no real API keys, tokens, or private user filesystem paths into documentation examples or screenshots.
+
+## 5. Reporting a Vulnerability
+
+- **Plugin / CLI vulnerabilities** in `dsh-config-manager`: Report privately via the main repository's Security Advisory flow:
+  `https://github.com/xiajiajun516/dsh-config-manager/security/advisories/new` (see upstream `SECURITY.md`).
+- **Website vulnerabilities** (XSS, workflow injection, broken access): Report privately via GitHub Security Advisories on the website repository once published (never post PoC exploit details in public issues).

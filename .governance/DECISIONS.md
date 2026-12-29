@@ -1,0 +1,111 @@
+# Architecture & Governance Decisions (ADR Log)
+
+> **Append-only decision ledger.** Historical decisions MUST NOT be deleted to hide architectural changes. When a decision is replaced, mark its status as `Superseded` and point to the replacing ADR ID.
+> Use [`templates/ADR-TEMPLATE.md`](../templates/ADR-TEMPLATE.md) when adding new records.
+
+## ADR Rules
+
+### Required Fields (10)
+Every ADR MUST contain:
+1. **Decision ID** (`ADR-NNN`)
+2. **Title**
+3. **Date** (`YYYY-MM-DD`)
+4. **Status**
+5. **Context**
+6. **Alternatives Considered**
+7. **Final Decision**
+8. **Rationale**
+9. **Impact Scope**
+10. **Conditions for Re-evaluation**
+
+### Allowed Statuses
+- `Proposed` — Under evaluation or awaiting confirmation/audit inputs.
+- `Accepted` — Active and binding on all developers and Agents.
+- `Deprecated` — No longer recommended for new work; retained for historical context.
+- `Superseded` — Replaced by a newer `Accepted` ADR (must cite `Superseded by ADR-NNN`).
+
+---
+
+## ADR-001: Core Website Technology Stack (Astro 5 + Layered CSS Tokens + Pagefind)
+
+- **Decision ID**: `ADR-001`
+- **Title**: Adopt Astro 5 with TypeScript, Content Collections, Layered CSS Design Tokens, and Pagefind on GitHub Pages
+- **Date**: `2026-12-29`
+- **Status**: `Accepted`
+- **Context**: DSH Config Manager requires a bilingual (`zh-CN` / `en`) official site combining a custom product homepage, structured user documentation, a developer portal, changelog display, search, and community hub — hosted free on GitHub Pages with minimal runtime overhead and long-term maintainability.
+- **Alternatives Considered**:
+  1. **Astro + Starlight**: Fast docs setup with built-in i18n/search, but opinionated docs theme restricts custom product landing-page art direction and imposes Starlight CSS variables that must be fought for full brand control.
+  2. **VitePress**: Excellent developer docs speed and Vue integration, but optimized around Vue SFCs and docs-first layout rather than a bespoke Product Website + Developer Portal + Hub.
+  3. **Docusaurus**: Mature docs ecosystem with versioning/i18n plugins, but heavier React runtime bundle, slower build times, and higher dependency maintenance churn.
+- **Final Decision**: Use **Astro 5** (static SSG), **TypeScript (`strict`)**, **Markdown/MDX Content Collections** with Zod schemas, **pure layered CSS custom properties (`--dcm-*`)**, **Pagefind** static bilingual search, and **GitHub Actions + GitHub Pages**. Full comparison matrix lives in [`architecture/TECHNOLOGY-DECISIONS.md`](../architecture/TECHNOLOGY-DECISIONS.md).
+- **Rationale**: Zero-JS-by-default output delivers top SEO and load speed; Content Collections give compile-time frontmatter safety; custom `--dcm-*` CSS gives total visual control without CSS framework lock-in; Pagefind handles CJK + English offline static search with zero external API keys; GitHub Pages hosts natively for free.
+- **Impact Scope**: `package.json`, `astro.config.*`, `tsconfig.json`, `src/`, `scripts/`, `.github/workflows/`, `architecture/SYSTEM-ARCHITECTURE.md`, `design/DESIGN-SYSTEM.md`.
+- **Conditions for Re-evaluation**: If the site requires server-side dynamic rendering, user accounts, or interactive web apps exceeding vanilla TS island ergonomics; or if Astro introduces breaking LTS constraints; or if Pagefind CJK search quality fails usability tests in Phase 5.
+
+---
+
+## ADR-002: Independent Website Repository & Read-Only Main Repository Boundary
+
+- **Decision ID**: `ADR-002`
+- **Title**: Maintain the Website in Independent Repository `dsh-config-manager-website` with Main Repo Strictly Read-Only
+- **Date**: `2026-12-29`
+- **Status**: `Accepted`
+- **Context**: The main repository (`xiajiajun516/dsh-config-manager`) is an active DSH plugin & CLI with strict architecture, bundle, and release CI gates. Mixing website assets, dependencies, and deployment workflows into the main repository would slow CI, bloat clones/tarballs, and risk breaking plugin releases.
+- **Alternatives Considered**:
+  1. **Monorepo `/website` directory inside main repo**: Shares git history directly, but couples website PRs/dependencies/deploys to plugin CI, risks accidental main-repo edits, and complicates permission boundaries.
+  2. **GitHub Pages from `/docs` in main repo**: Zero extra repo, but tightly couples internal developer specs with public product marketing and lacks independent build/i18n pipelines.
+- **Final Decision**: Create and maintain a dedicated sibling repository `xiajiajun516/dsh-config-manager-website`. During website tasks, `xiajiajun516/dsh-config-manager` is **strictly read-only**.
+- **Rationale**: Isolates blast radius, preserves clean plugin CI/packaging, enables independent GitHub Pages deployment and Dependabot policies, and enforces clear ownership boundaries defined in [`.governance/PROJECT-CHARTER.md`](PROJECT-CHARTER.md).
+- **Impact Scope**: Repository layout, CI/CD, GitHub Pages base path (`/dsh-config-manager-website/`), upstream data sync contracts in [`architecture/INTEGRATION-CONTRACTS.md`](../architecture/INTEGRATION-CONTRACTS.md).
+- **Conditions for Re-evaluation**: Only if the maintainer explicitly decides to unify both repositories into a managed monorepo with separate CI filters and release pipelines.
+
+---
+
+## ADR-003: Bilingual URL Structure, Smart Root Redirect, and Persistent Preference
+
+- **Decision ID**: `ADR-003`
+- **Title**: Symmetric `/zh-cn/` and `/en/` URL Trees with Browser Detection at `/` and `localStorage` Override
+- **Date**: `2026-12-29`
+- **Status**: `Accepted`
+- **Context**: The site serves both Simplified Chinese (`zh-CN`) and English (`en`) audiences equally. Search engines need stable, crawlable, independent URLs with bidirectional `hreflang`; users expect automatic initial locale selection and reliable manual override that persists across visits.
+- **Alternatives Considered**:
+  1. **Unprefixed English + `/zh-cn/` prefix**: Shorter English URLs, but asymmetric routing complicates language-switching logic, `hreflang` generation, and translation parity validation.
+  2. **Client-side single-URL dictionary toggle**: Avoids duplicate HTML files, but breaks SEO indexing, deep links, and independent language sharing.
+- **Final Decision**: Use symmetric prefixed URLs (`/zh-cn/<route>` and `/en/<route>`). Serve a lightweight root page at `/` with immediate client-side browser language detection (`zh*` → `/zh-cn/`, all others → `/en/`), honoring saved manual preference (`localStorage` key `dcm-lang`, wrapped safely for private/blocked storage) plus a visible `<noscript>` fallback linking to both languages.
+- **Rationale**: Symmetric trees guarantee clean 1:1 pairing, deterministic `hreflang`, straightforward Pagefind locale scoping, and zero-backend GitHub Pages compatibility.
+- **Impact Scope**: `src/pages/`, `src/i18n/`, `src/content/`, SEO canonical/`hreflang` tags, translation checker scripts, E2E language tests.
+- **Conditions for Re-evaluation**: If a third language is added (requiring locale registry expansion) or if hosting moves to a CDN/edge server supporting HTTP `Accept-Language` server redirects.
+
+---
+
+## ADR-004: Locked `--dcm-*` Design Tokens & Zero-FOUC Theme Architecture
+
+- **Decision ID**: `ADR-004`
+- **Title**: Lock Website Visual Tokens (`--dcm-*`) with System-Default Light/Dark Switching and Automated Guard
+- **Date**: `2026-12-29`
+- **Status**: `Accepted`
+- **Context**: DSH Config Manager's plugin UI consumes host `--dsw-*` tokens inside an `800×800` modal, which do not exist on a standalone website. Without an explicit standalone token contract, visual drift, hardcoded colors, inconsistent contrast, and theme flicker quickly appear across pages.
+- **Alternatives Considered**:
+  1. **Tailwind CSS utility classes**: Fast prototyping, but requires strict config discipline and introduces an extra styling framework layer and build plugin.
+  2. **Ad-hoc per-component CSS values**: Lowest initial setup, but guarantees palette/spacing/typography drift across contributors and AI Agents.
+- **Final Decision**: Define a single locked CSS custom property token system (`--dcm-*`) in `src/styles/tokens.css`, mirroring [`design/DESIGN-SYSTEM.md`](../design/DESIGN-SYSTEM.md), with brand accents derived from `icon.svg` tuned for WCAG AA contrast. Default theme follows OS `prefers-color-scheme`, supports manual `light | dark | system` switching stored under `localStorage` key `dcm-theme`, applied via an inline `<head>` script before first paint. Enforce zero raw hex/rgb literals outside `tokens.css` via automated CSS token guard.
+- **Rationale**: Complete visual consistency, zero runtime framework overhead, zero FOUC, guaranteed Light/Dark parity, and straightforward automated enforcement.
+- **Impact Scope**: `design/DESIGN-SYSTEM.md`, `src/styles/`, all Astro layouts and UI components, automated CSS guard, E2E theme tests.
+- **Conditions for Re-evaluation**: If multi-brand theming or interactive visual theme customization becomes a charter goal, or if team preferences formally justify introducing Tailwind v4 consuming `--dcm-*` tokens.
+
+---
+
+## ADR-005: Build-Time & Scheduled GitHub Metadata and Releases Sync Strategy
+
+- **Decision ID**: `ADR-005`
+- **Title**: Sync GitHub Stats and Releases at Build Time & Schedule into Committed/Generated JSON Snapshots
+- **Date**: `2026-12-29`
+- **Status**: `Proposed`
+- **Context**: The website displays real repository stats (Stars, Forks, latest version/release date) and a Release Changelog sourced from `xiajiajun516/dsh-config-manager`. Calling GitHub REST API directly from every visitor's browser hits unauthenticated rate limits (60 req/hr/IP) and creates flaky client UI.
+- **Alternatives Considered**:
+  1. **Pure browser-side live fetch**: Always fresh per visitor, but easily rate-limited, fails behind restrictive networks, and hurts static reliability.
+  2. **Build-time fetch only with committed JSON fallback**: Zero runtime client API calls, resilient when GitHub API is unreachable, deterministic HTML output for SEO and tests.
+- **Final Decision (Proposed)**: Use a build-time & scheduled GitHub Action script (`scripts/sync-github-data.mjs`) fetching `/repos/xiajiajun516/dsh-config-manager` and `/releases` using minimal-scope `GITHUB_TOKEN`, writing validated snapshots (`src/data/github.json`, `src/data/releases.json`). On network/rate-limit failure, preserve the last known valid snapshot (marking its `fetchedAt` timestamp) or render an explicit graceful degraded state — never fabricate numbers. Final sync cadence and whether optional npm download stats are included will be confirmed in Phase 2 after Phase 1 audit review.
+- **Rationale**: Protects visitors from API failures/rate limits, preserves static SEO output, keeps credentials strictly in CI, and respects the zero-fabrication rule.
+- **Impact Scope**: `scripts/sync-github-data.mjs`, `src/data/`, Changelog & Home stats components, `.github/workflows/`, `architecture/INTEGRATION-CONTRACTS.md`.
+- **Conditions for Re-evaluation**: Upon Phase 2 architecture finalization (moving `Proposed` → `Accepted`), or if GitHub Releases payload size grows large enough to require pagination/archiving strategies.

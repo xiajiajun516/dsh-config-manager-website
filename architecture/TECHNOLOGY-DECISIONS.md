@@ -1,0 +1,56 @@
+# Technology Decisions & Stack Lock
+
+> Records the candidate comparison matrix, final locked stack, rationale, and dependency admission policy.
+> **Rule**: Replacing any core framework, styling architecture, search engine, or hosting platform without an `Accepted` ADR in [`.governance/DECISIONS.md`](../.governance/DECISIONS.md) is strictly prohibited.
+
+## 1. Candidate Evaluation Matrix
+
+Evaluated for DSH Config Manager's dual goal: **Product Website + Bilingual Documentation + Developer Portal + Community Hub**, hosted free on GitHub Pages.
+
+| Criterion | Option A: Astro 5 + Layered CSS Tokens + Pagefind (Selected) | Option B: Astro + Starlight | Option C: VitePress | Option D: Docusaurus |
+| --- | --- | --- | --- | --- |
+| **Development Complexity** | Low–Medium (clean Astro components + own small CSS system) | Low for docs; High when heavily customizing landing/hub | Low for docs; Medium–High for bespoke product landing | Medium (React + plugin config + swizzling) |
+| **Build Speed** | Very fast (static SSG, zero heavy SPA bundling) | Fast | Very fast (Vite) | Moderate–Slow (Webpack/Rspack + React hydration) |
+| **SEO** | Excellent (pure static HTML, full control over OG/`hreflang`/JSON-LD) | Excellent | Good (static + SPA hydration) | Good |
+| **Documentation Support** | Strong (Content Collections + Zod + MDX + Shiki) | Built-in out of the box | Built-in out of the box | Built-in + multi-version plugin |
+| **Bilingual Support (`zh-CN`/`en`)** | Explicit 1:1 symmetric routing + Zod + custom parity check | Built-in i18n | Built-in i18n | Built-in i18n (heavier locale folders) |
+| **Design System Freedom** | Complete (`--dcm-*` tokens with zero theme fighting) | Constrained by Starlight's `--sl-*` styling | Constrained by VitePress theme tokens | Constrained by Infima CSS overrides |
+| **GitHub Pages Deployment** | First-class (`@astrojs/sitemap`, `actions/deploy-pages`) | First-class | First-class | First-class |
+| **Client JS Weight** | Minimal (near-zero JS for docs, tiny vanilla TS islands) | Low | Medium (Vue runtime) | Heavy (React runtime + theme JS) |
+| **Long-Term Maintenance** | Very low (small surface, strict types, zero CSS-in-JS churn) | Low (tied to Starlight upgrades) | Low (tied to VitePress upgrades) | Medium (frequent plugin/React churn) |
+
+### Decision Summary (**ADR-001**)
+
+**Selected: Option A — Astro 5 + TypeScript (`strict`) + Markdown/MDX Content Collections + Pure Layered CSS Design Tokens (`--dcm-*`) + Pagefind + GitHub Actions/Pages.**
+
+Why Option A wins over Starlight/VitePress/Docusaurus:
+- Delivers a **genuine bespoke Product Website + Developer Portal + Community Hub** without fighting opinionated docs-theme CSS overrides.
+- Ships virtually zero client JavaScript for fast global loads and strong Core Web Vitals.
+- Keeps full design token ownership (`--dcm-*`) and deterministic static checks aligned with our Phase 0 governance rules.
+
+## 2. Locked Core Technology Stack
+
+| Layer | Technology | Rationale |
+| --- | --- | --- |
+| Static Site Generator | `astro` (v5.x) | Best-in-class static HTML output, Content Collections, MDX, Shiki |
+| Language | `typescript` (`strict`) | Compile-time safety for routes, i18n keys, data snapshots, scripts |
+| Content Format | Markdown / MDX + Zod | Human-readable, git-friendly, schema-validated frontmatter |
+| Styling | Pure Layered CSS (`--dcm-*`) | Zero framework lock-in, native Light/Dark tokens, easy automated guard |
+| Syntax Highlighting | Shiki (built into Astro) | Dual Light/Dark syntax themes with zero runtime JS |
+| Static Search | `pagefind` | Zero-cost static indexing with CJK (`zh-CN`) + English support |
+| SEO / Sitemap | `@astrojs/sitemap` | Native build-time sitemap honoring site & base path |
+| Unit Tests | `node:test` (Node 22/24 built-in) | Zero extra test framework dependency (matches main repo habit) |
+| Browser E2E & A11y | `@playwright/test` + `@axe-core/playwright` | Reliable real-browser responsive, flow, and WCAG AA verification |
+| Link Checking | Built-in Node script / `lychee` or `htmltest` (decided in Phase 5) | Verifies internal & external links in built `dist/` |
+| Hosting & CI/CD | GitHub Pages + GitHub Actions | Free, integrated with GitHub repo, least-privilege deployment |
+| Runtime Requirement | Node `>= 22.19.0` (CI pinned to Node `24`) | Aligned with main repository runtime environment |
+
+## 3. Dependency Admission Policy
+
+Before adding ANY new npm package to `package.json`:
+1. Confirm the requirement cannot be solved cleanly using Node built-ins, browser APIs, or existing dependencies.
+2. Check maintenance health, license compatibility (MIT/Apache-2.0/BSD/ISC), bundle impact, and security advisories.
+3. Classify the dependency:
+   - **Minor dev/tooling dependency** (e.g., linter plugin): justify in PR description.
+   - **Core runtime or build dependency** (affects output HTML/JS/CSS or architecture): requires an `Accepted` ADR in [`.governance/DECISIONS.md`](../.governance/DECISIONS.md).
+4. Pin versions deterministically via `package-lock.json` and install with `npm ci` in CI.

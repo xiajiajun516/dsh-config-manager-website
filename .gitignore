@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build & generated outputs
+dist/
+.astro/
+public/pagefind/
+.tmp/
+
+# Environment & secrets (never commit tokens or credentials)
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+playwright-report/
+test-results/
+coverage/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

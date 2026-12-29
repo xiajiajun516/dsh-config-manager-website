@@ -1,0 +1,109 @@
+# Directory Structure Specification
+
+> Defines the canonical directory layout and ownership boundaries for `dsh-config-manager-website`.
+> Do not create arbitrary top-level directories without updating this document per [`.governance/CHANGE-POLICY.md`](../.governance/CHANGE-POLICY.md).
+
+## 1. Canonical Tree
+
+```text
+dsh-config-manager-website/
+├── AGENTS.md                       # Unified entry point for developers & AI Agents
+├── README.md                       # Website repo overview, local dev, build & deploy guide
+├── .gitignore                      # Excludes node_modules, dist, .astro, pagefind, .env
+│
+├── .governance/                    # Phase 0 project governance rules & ADRs
+│   ├── PROJECT-CHARTER.md          # Locked charter, boundaries, languages, non-goals
+│   ├── PRINCIPLES.md               # 8 core principles (scope, enforcement, verification)
+│   ├── AGENT-RULES.md              # Agent operating rules & escalation procedure
+│   ├── CHANGE-POLICY.md            # 7-step specification modification process
+│   ├── DECISIONS.md                # Append-only ADR ledger (10 fields, 4 statuses)
+│   └── DRIFT-PREVENTION.md         # Pre/post-task checklists & rule-to-check matrix
+│
+├── docs/                           # Documentation governance standards
+│   ├── DOCUMENTATION-STANDARDS.md  # Writing, frontmatter, code, link & glossary rules
+│   ├── CONTENT-STRUCTURE.md        # Locked IA, nav, collections & slug map
+│   ├── TRANSLATION-POLICY.md       # Bilingual parity, missing & stale checks
+│   ├── CONTENT-REVIEW.md           # Factual review checklist & forbidden claims
+│   └── SOURCE-OF-TRUTH.md          # Upstream authoritative sources & precedence
+│
+├── design/                         # Locked visual design system & UX rules
+│   ├── DESIGN-SYSTEM.md            # --dcm-* tokens (color, type, space, radius, motion)
+│   ├── BRAND-GUIDELINES.md         # Naming, icon.svg, voice, screenshot honesty
+│   ├── UI-COMPONENTS.md            # Locked spec for 11 core UI components
+│   ├── UX-PRINCIPLES.md            # Personas, flows, restraint, degraded states
+│   ├── RESPONSIVE-RULES.md         # Breakpoints & zero-overflow invariants
+│   └── ACCESSIBILITY.md            # WCAG 2.1 AA baseline & keyboard rules
+│
+├── architecture/                   # Website architecture & contracts
+│   ├── SYSTEM-ARCHITECTURE.md      # SSG, i18n, GitHub API, Pages, SEO, Pagefind
+│   ├── DIRECTORY-STRUCTURE.md      # This file
+│   ├── TECHNOLOGY-DECISIONS.md     # Stack comparison matrix & locked deps
+│   └── INTEGRATION-CONTRACTS.md    # Upstream repo, GitHub API, npm & Pages contracts
+│
+├── quality/                        # Quality, testing, security & release policies
+│   ├── QUALITY-STANDARDS.md        # CI gates & no-bypass policy
+│   ├── TESTING-STRATEGY.md         # 5-layer verification strategy
+│   ├── SECURITY-POLICY.md          # Least-privilege CI, Dependabot, sanitization
+│   └── RELEASE-POLICY.md           # Deploy gating, release sync & rollback
+│
+├── templates/                      # Reusable authoring templates
+│   ├── PAGE-TEMPLATE.md            # Standard bilingual page template
+│   ├── FEATURE-TEMPLATE.md         # Standard feature doc template
+│   ├── ADR-TEMPLATE.md             # 10-field ADR template
+│   └── CHANGELOG-TEMPLATE.md       # Bilingual release note display template
+│
+├── audit/                          # Point-in-time audit & validation deliverables
+│   ├── governance-audit.md         # Phase 0 governance audit report
+│   ├── governance-validation.md    # Phase 0 validator run evidence
+│   ├── project-audit.md            # Phase 1 main repo audit
+│   ├── feature-matrix.md           # Phase 1 verified feature status matrix
+│   ├── documentation-audit.md      # Phase 1 main repo docs & drift audit
+│   └── technical-findings.md       # Phase 1 user journeys, compat & assets
+│
+├── scripts/                        # Deterministic Node ESM automation scripts
+│   ├── check-governance.mjs        # Active Phase 0 governance & link validator
+│   ├── check-translations.mjs      # (Phase 4–5) Bilingual slug/key/hash guard
+│   ├── check-css-tokens.mjs        # (Phase 4–5) Zero raw hex/rgb guard
+│   ├── check-links.mjs             # (Phase 5) Built dist/ internal/external links
+│   └── sync-github-data.mjs        # (Phase 4–5) GitHub metadata & releases sync
+│
+├── src/                            # (Phase 4) Astro 5 website source
+│   ├── content.config.ts           # Zod Content Collections schema
+│   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404)
+│   ├── layouts/                    # BaseLayout, DocsLayout, FeatureLayout
+│   ├── components/
+│   │   ├── ui/                     # Locked core primitives (Button, Card, Dialog, etc.)
+│   │   ├── layout/                 # SiteHeader, SiteFooter
+│   │   ├── docs/                   # DocsSidebar, TableOfContents
+│   │   └── sections/               # Homepage & hub sections
+│   ├── content/                    # Mirrored bilingual markdown/MDX collections
+│   │   ├── features/{zh-cn,en}/
+│   │   ├── docs/{zh-cn,en}/
+│   │   └── developers/{zh-cn,en}/
+│   ├── i18n/                       # ui.ts (typed dictionaries), routing.ts
+│   ├── styles/                     # tokens.css (--dcm-*), base.css, prose.css
+│   ├── data/                       # Validated github.json & releases.json snapshots
+│   └── lib/                        # Pure helpers (dates, formatting, base path)
+│
+├── public/                         # Static assets copied verbatim (favicon, robots.txt, images)
+├── tests/                          # Unit tests (node:test) & Playwright E2E/a11y tests
+├── .github/
+│   ├── workflows/                  # ci.yml, deploy.yml, sync-releases.yml
+│   └── dependabot.yml              # Dependency & Actions update checks
+└── package.json                    # (Phase 4) Scripts & pinned dependencies
+```
+
+## 2. Dependency Direction Rules
+
+Allowed import directions (acyclic):
+
+```text
+pages/ ──► layouts/ ──► components/{layout,docs,sections}/ ──► components/ui/
+  │           │                         │                            │
+  └───────────┴─────────────────────────┴────────────────────────────┴──► i18n/, lib/, data/
+styles/tokens.css ──► styles/base.css & component styles (never reversed)
+```
+
+- `components/ui/` MUST NOT import from `pages/`, `layouts/`, or `components/sections/`.
+- `src/content/` MUST NOT contain executable scripts or raw API calls.
+- Scripts under `scripts/` MUST stay zero-dependency or use only already-approved devDependencies.

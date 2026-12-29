@@ -65,11 +65,11 @@ Three-column responsive reading layout (`DocsLayout`):
 - Docs sidebar groups: **Getting Started** (`introduction`, `installation`, `quick-start`, `basic-usage`), **Core Guides** (`backup-guide`, `restore-guide`, `import-export-guide`, `migration-guide`, `sync-guide`, `offline-cli-guide`), **Safety & Help** (`security-guide`, `troubleshooting`, `faq`).
 - Developer sidebar groups: **Architecture** (`architecture-overview`, `project-structure`), **Getting Involved** (`development-setup`, `contributing`), **Specifications** (`contracts-and-formats`, `agent-tools`, `extensions-and-plugins`), **Quality & Release** (`testing-guide`, `release-process`).
 
-## 5. Changelog Page (`/<lang>/changelog/`)
+## 5. Changelog Index & Release Detail Pages (`/<lang>/changelog/`, `/<lang>/changelog/<tag>/`)
 
-- Page header + live latest-version `Badge` + sync timestamp (`Last synced: YYYY-MM-DD`).
-- Chronological `ReleaseCard` timeline rendered from `src/data/releases.json` (sanitized bilingual notes, `Latest` / `Pre-release` badges, `View on GitHub ↗` link).
-- Graceful fallback `Alert` if `status === "unavailable"` linking directly to GitHub Releases.
+- **Index (`/<lang>/changelog/`)**: page header + sync count/timestamp + latest-version context; compact chronological `ReleaseCard` summary timeline rendered from `src/data/releases.json` (version tag, publication date, localized summary, first four key updates, `Latest` / `Pre-release` badges, link to the full detail page and `View on GitHub ↗`).
+- **Release detail (`/<lang>/changelog/<tag>/`)**: one static page per release per locale (30 per locale at `2026-12-29`); breadcrumbs, H1 = release tag, full sanitized bilingual release body, `Latest` / `Pre-release` badges, GitHub Release link, newer/older release navigation and "Back to changelog"; inherits canonical/`hreflang`/Open Graph metadata and sitemap inclusion; Pagefind indexes the full body.
+- Graceful fallback `Alert` if `status === "unavailable"` linking directly to GitHub Releases. The legacy index URL `/<lang>/changelog/` is preserved and remains the changelog entry point.
 
 ## 6. Community Hub Page (`/<lang>/community/`)
 

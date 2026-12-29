@@ -40,6 +40,7 @@ Why Option A wins over Starlight/VitePress/Docusaurus:
 | Static Search | `pagefind` | Zero-cost static indexing with CJK (`zh-CN`) + English support |
 | SEO / Sitemap | `@astrojs/sitemap` | Native build-time sitemap honoring site & base path |
 | Unit Tests | `node:test` (Node 22/24 built-in) | Zero extra test framework dependency (matches main repo habit) |
+| Linting (G3) | `eslint` (`^10.17.0`), `@eslint/js` (`^10.0.1`), `typescript-eslint` (`^8.79.0`), `eslint-plugin-astro` (`^1.7.0`), `globals` (`^17.15.1`) | ESLint 10 flat config over TS/Astro/JS/MJS with zero warnings allowed; plugin 1.7.0 is the newest Astro plugin line compatible with the project Node engines (`^22.23.4 \|\| >=24.0.0`); ADR-009 |
 | Browser E2E & A11y | `@playwright/test` (`^1.66.1`) + `@axe-core/playwright` (`^4.14.1`), Chromium project | Real-browser responsive, flow, keyboard and WCAG 2.1 AA verification; dev-only dependencies locked by ADR-007 (`@axe-core/playwright` requires Node `>=22.12.0`, satisfied by project engines) |
 | Link Checking | `scripts/check-external-links.mjs` (Node fetch, concurrency 6, 2 retries) | Verifies external links in built `dist/` and rejects third-party subresources (active Phase 5, G8) |
 | Hosting & CI/CD | GitHub Pages + GitHub Actions | Free, integrated with GitHub repo, least-privilege deployment |
@@ -56,3 +57,5 @@ Before adding ANY new npm package to `package.json`:
 4. Pin versions deterministically via `package-lock.json` and install with `npm ci` in CI.
 
 Phase 5 approved dev-only additions (`2026-12-29`): `@playwright/test@^1.66.1` and `@axe-core/playwright@^4.14.1` were reviewed for Node compatibility, peer dependencies and audit impact (ADR-007). `npm audit` remained at the 5 pre-existing `svgo`-chain advisories; no runtime dependencies were added.
+
+Phase 5.1 approved dev-only additions (`2026-12-29`): `eslint@^10.17.0`, `@eslint/js@^10.0.1`, `typescript-eslint@^8.79.0`, `eslint-plugin-astro@^1.7.0` (pulls `astro-eslint-parser@1.4.0`) and `globals@^17.15.1` (ADR-009). The 2.x/3.x `eslint-plugin-astro` lines require Node `^22.22.3 || ^24.16.0 || >=26.3.0` and would raise the project's supported runtime range, so the 1.7.0 line (peer `eslint >=8.57.0`, Node `>=21.1.0`) was selected and verified with ESLint 10.17.0; `npm audit` remained at the same 5 pre-existing advisories.

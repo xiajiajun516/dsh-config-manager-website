@@ -135,7 +135,13 @@ test.describe('performance inventory and lab metrics', () => {
       }
     });
 
-    const routes = ['/en/', '/zh-cn/', '/en/docs/quick-start/', '/en/changelog/'];
+    const routes = [
+      '/en/',
+      '/zh-cn/',
+      '/en/docs/quick-start/',
+      '/en/changelog/',
+      '/en/changelog/v0.15.0/',
+    ];
     const measurements: Array<Record<string, unknown>> = [];
 
     for (const route of routes) {

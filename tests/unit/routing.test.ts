@@ -5,6 +5,7 @@ import {
   detectPreferredLocale,
   getAlternateUrls,
   getLocaleFromPath,
+  releaseDetailPath,
   stripBase,
   switchLocalePath,
   withBase,
@@ -54,5 +55,10 @@ describe('i18n routing helpers', () => {
     assert.equal(urls.zhCn, `https://xiajiajun516.github.io${BASE_PATH}/zh-cn/docs/quick-start/`);
     assert.equal(urls.en, `https://xiajiajun516.github.io${BASE_PATH}/en/docs/quick-start/`);
     assert.equal(urls.xDefault, urls.en);
+  });
+
+  it('builds localized release detail paths under the changelog tree', () => {
+    assert.equal(releaseDetailPath('en', 'v0.20.0'), `${BASE_PATH}/en/changelog/v0.20.0/`);
+    assert.equal(releaseDetailPath('zh-cn', 'v0.15.0'), `${BASE_PATH}/zh-cn/changelog/v0.15.0/`);
   });
 });

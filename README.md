@@ -23,18 +23,19 @@ npm run preview      # preview the production build
 | --- | --- |
 | `npm run check:governance` | Governance file, link, token, component and ADR integrity |
 | `npm run check:guards` | 8 deterministic governance guards |
-| `npm run check:stress` | Adversarial stress suite for all guards (38 cases) |
+| `npm run check:stress` | Adversarial stress suite for all guards (39 cases) |
+| `npm run lint` | G3 ESLint gate (`eslint . --max-warnings=0`; zero warnings allowed) |
 | `npm run typecheck` | `astro check && tsc --noEmit` |
 | `npm test` | Unit tests (`node:test`) for routing, GitHub data, search, theme, navigation |
 | `npm run test:e2e` | Build + Playwright E2E, responsive, axe-core WCAG 2.1 AA, keyboard and performance checks |
 | `npm run check:links` | Verifies external links in `dist/` and rejects third-party subresources |
 | `node scripts/check-dist-smoke.mjs` | Built output, SEO/OG, sitemap, robots, build-output security and subpath HTTP smoke check |
-| `npm run check:all` | Full local gate ladder (governance, guards, stress, typecheck, unit, build, smoke, links, browser tests) |
+| `npm run check:all` | Full local gate ladder (governance, guards, stress, lint, typecheck, unit, build, smoke, links, browser tests) |
 | `npm run sync:github` | Refresh `src/data/{github,releases}.json` from GitHub (first full sync requires manual review) |
 
 Browser test artifacts are written to `playwright-report/` (HTML, git-ignored) and `test-results/` (`results.json`, `phase5-assets.json`, `phase5-lab-metrics.json`, `external-links.json`).
 
-Current verified status and open findings are recorded in [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
+Current verified status and open findings are recorded in [`audit/phase-5.1-audit.md`](audit/phase-5.1-audit.md) and [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
 
 ## Project rules
 

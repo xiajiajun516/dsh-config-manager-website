@@ -110,7 +110,7 @@ GitHub Schedule (0 2 * * * UTC) / Manual workflow_dispatch
 
 ## 4. Release Body Sanitization Rules
 
-Before rendering `release.body` Markdown on `/<lang>/changelog/`:
+Before rendering `release.body` Markdown on `/<lang>/changelog/<tag>/` (and deriving index summaries for `/<lang>/changelog/`):
 1. Strip `<script>...</script>`, `<iframe>`, `<object>`, `<embed>`, `<style>` blocks completely.
 2. Strip inline event handler attributes (`on*=`).
 3. Reject/neutralize `javascript:`, `vbscript:`, and `data:text/html` links.

@@ -35,6 +35,11 @@ export interface ReleasesSnapshot {
   stale: boolean;
 }
 
+export interface ReleaseDigest {
+  summary: string;
+  highlights: string[];
+}
+
 const DEFAULT_REPO = 'xiajiajun516/dsh-config-manager';
 const DEFAULT_URL = 'https://github.com/xiajiajun516/dsh-config-manager';
 const MAX_AGE_DAYS = 7;
@@ -200,7 +205,7 @@ function renderInlineMarkdown(escaped: string): string {
   const codeSpans: string[] = [];
   let out = escaped.replace(/`([^`]+)`/g, (_m, code: string) => {
     const idx = codeSpans.push(`<code>${code}</code>`) - 1;
-    return `\u0000CODE${idx}\u0000`;
+    return `\uE000CODE${idx}\uE000`;
   });
 
   out = out.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
@@ -212,7 +217,7 @@ function renderInlineMarkdown(escaped: string): string {
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
-  return out.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codeSpans[Number(idx)] ?? '');
+  return out.replace(/\uE000CODE(\d+)\uE000/g, (_m, idx: string) => codeSpans[Number(idx)] ?? '');
 }
 
 /**
@@ -221,7 +226,7 @@ function renderInlineMarkdown(escaped: string): string {
  * 2) Escapes all remaining HTML characters so zero arbitrary tags can survive.
  * 3) Converts only safe Markdown constructs (headings, lists, code, bold, https links).
  */
-export function renderSafeReleaseMarkdown(raw: string): string {
+export function renderSafeReleaseMarkdown(raw: string, headingLevel: 2 | 3 | 4 = 3): string {
   const cleaned = sanitizeReleaseHtml(raw).replace(/\r\n/g, '\n').trim();
   if (!cleaned) return '';
 
@@ -295,7 +300,7 @@ export function renderSafeReleaseMarkdown(raw: string): string {
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
     if (headingMatch) {
       closeList();
-      html.push(`<h3>${renderInlineMarkdown(escapeHtml(headingMatch[1] ?? ''))}</h3>`);
+      html.push(`<h${headingLevel}>${renderInlineMarkdown(escapeHtml(headingMatch[1] ?? ''))}</h${headingLevel}>`);
       continue;
     }
 
@@ -319,6 +324,135 @@ export function renderSafeReleaseMarkdown(raw: string): string {
     html.push(`<pre><code>${escapeHtml(fenceLines.join('\n'))}</code></pre>`);
   }
   return html.join('\n');
+}
+
+const SUMMARY_MAX_CHARS = 240;
+const HIGHLIGHT_MAX_CHARS = 160;
+const HIGHLIGHT_LIMIT = 4;
+const CJK_RE = /[\u3400-\u9fff]/g;
+const LATIN_RE = /[A-Za-z]/g;
+
+function truncatePlainText(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  return `${text.slice(0, maxChars).trimEnd()}…`;
+}
+
+function markdownToPlainText(input: string): string {
+  return input
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pickLocalizedSummary(candidates: string[], lang: 'zh-cn' | 'en'): string {
+  if (candidates.length === 0) return '';
+  let best = candidates[0] ?? '';
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const candidate of candidates) {
+    const cjk = (candidate.match(CJK_RE) ?? []).length;
+    const latin = (candidate.match(LATIN_RE) ?? []).length;
+    const score = lang === 'en' ? latin - cjk * 2 : cjk * 2 - latin;
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+/**
+ * Derive a compact, index-safe digest for a Release without altering the full body.
+ * The summary is chosen from the leading blockquote paragraphs by locale; highlights
+ * come from the first bullet items (falling back to section headings).
+ */
+export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): ReleaseDigest {
+  const cleaned = sanitizeReleaseHtml(typeof rawBody === 'string' ? rawBody : '').replace(/\r\n/g, '\n');
+  if (!cleaned.trim()) return { summary: '', highlights: [] };
+
+  const lines = cleaned.split('\n');
+  const quoteParagraphs: string[] = [];
+  const paragraphs: string[] = [];
+  const bullets: string[] = [];
+  const headings: string[] = [];
+  let quoteLines: string[] = [];
+  let paragraphLines: string[] = [];
+  let inFence = false;
+
+  const flushQuote = () => {
+    if (quoteLines.length === 0) return;
+    const plain = markdownToPlainText(quoteLines.join(' '));
+    if (plain) quoteParagraphs.push(plain);
+    quoteLines = [];
+  };
+
+  const flushParagraph = () => {
+    if (paragraphLines.length === 0) return;
+    const plain = markdownToPlainText(paragraphLines.join(' '));
+    if (plain) paragraphs.push(plain);
+    paragraphLines = [];
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^```/.test(trimmed)) {
+      flushQuote();
+      flushParagraph();
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+
+    const quoteMatch = /^\s*>\s?(.*)$/.exec(line);
+    if (quoteMatch) {
+      flushParagraph();
+      const content = (quoteMatch[1] ?? '').trim();
+      if (content === '') flushQuote();
+      else quoteLines.push(content);
+      continue;
+    }
+    flushQuote();
+
+    if (!trimmed) {
+      flushParagraph();
+      continue;
+    }
+
+    const headingMatch = /^#{1,6}\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      flushParagraph();
+      const plain = markdownToPlainText(headingMatch[1] ?? '');
+      if (plain) headings.push(plain);
+      continue;
+    }
+
+    const bulletMatch = /^[-*]\s+(.+)$/.exec(trimmed);
+    if (bulletMatch) {
+      flushParagraph();
+      const plain = markdownToPlainText(bulletMatch[1] ?? '');
+      if (plain) bullets.push(plain);
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flushParagraph();
+      continue;
+    }
+    paragraphLines.push(trimmed);
+  }
+  flushQuote();
+  flushParagraph();
+
+  const summarySource = pickLocalizedSummary(quoteParagraphs, lang) || paragraphs[0] || '';
+  const highlightSource = bullets.length > 0 ? bullets : headings;
+  return {
+    summary: truncatePlainText(summarySource, SUMMARY_MAX_CHARS),
+    highlights: highlightSource.slice(0, HIGHLIGHT_LIMIT).map((item) => truncatePlainText(item, HIGHLIGHT_MAX_CHARS)),
+  };
 }
 
 export function formatIsoDate(iso: string, locale: 'zh-cn' | 'en'): string {

@@ -89,7 +89,7 @@ Need a UI element?
 | `LocaleSwitcher.astro` | `{ lang: 'zh-cn' \| 'en'; currentPath: string }` | Preserves exact paired path & saves `dcm-lang` |
 | `AssetPicture.astro` | `{ baseName: string; alt: string; lang?: 'zh-cn' \| 'en'; kind: 'screenshot' \| 'diagram'; lightbox?: boolean }` | Renders theme-aware `<picture>` (light/dark SVG or EN/ZH PNG) with optional `Dialog` zoom |
 | `StatsBar.astro` | `{ lang: 'zh-cn' \| 'en'; data: GitHubSnapshot }` | Displays Stars, Forks, Latest Version, MIT — gracefully hides `null` fields (**zero npm downloads**) |
-| `ReleaseCard.astro` | `{ lang: 'zh-cn' \| 'en'; release: ReleaseEntry; isLatest: boolean }` | Standardized Changelog card with sanitized body + `View on GitHub ↗` |
+| `ReleaseCard.astro` | `{ lang: 'zh-cn' \| 'en'; release: ReleaseEntry; isLatest?: boolean; mode?: 'summary' \| 'full'; detailHref?: string; asPage?: boolean }` | Changelog card: `summary` mode (index) shows localized summary + key updates + detail/GitHub links; `full` mode (detail page, `asPage` renders H1) renders the complete sanitized body; `View on GitHub ↗` always present |
 
 ## 4. Exact Allowlist for Automated Component Reuse Guard
 

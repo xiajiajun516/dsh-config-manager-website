@@ -1,6 +1,6 @@
 ---
 import Badge from './Badge.astro';
-import { formatIsoDate, renderSafeReleaseMarkdown, type ReleaseEntry } from '../../lib/github';
+import { formatIsoDate, renderSafeReleaseMarkdown, summarizeRelease, type ReleaseEntry } from '../../lib/github';
 import type { Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
 
@@ -8,17 +8,26 @@ interface Props {
   lang: Locale;
   release: ReleaseEntry;
   isLatest?: boolean;
+  mode?: 'summary' | 'full';
+  detailHref?: string;
+  asPage?: boolean;
 }
 
-const { lang, release, isLatest = false } = Astro.props;
+const { lang, release, isLatest = false, mode = 'full', detailHref, asPage = false } = Astro.props;
 const t = useTranslations(lang);
-const safeHtml = renderSafeReleaseMarkdown(release.body);
+const isSummary = mode === 'summary';
+const safeHtml = isSummary ? '' : renderSafeReleaseMarkdown(release.body, asPage ? 2 : 3);
+const digest = isSummary ? summarizeRelease(release.body, lang) : null;
 ---
 
-<article class="dcm-release">
+<article class:list={['dcm-release', { 'dcm-release--summary': isSummary, 'dcm-release--page': asPage }]}>
   <header class="dcm-release__head">
     <div class="dcm-release__title-row">
-      <h2 class="dcm-release__tag mono">{release.tag}</h2>
+      {asPage ? (
+        <h1 class="dcm-release__tag mono">{release.tag}</h1>
+      ) : (
+        <h2 class="dcm-release__tag mono">{release.tag}</h2>
+      )}
       {isLatest && <Badge variant="ok">{t('changelog.latest')}</Badge>}
       {release.prerelease && <Badge variant="warn">{t('changelog.prerelease')}</Badge>}
     </div>
@@ -27,9 +36,36 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     </p>
   </header>
 
-  {safeHtml && <div class="dcm-release__body prose" set:html={safeHtml} />}
+  {isSummary ? (
+    digest && (
+      <div class="dcm-release__digest">
+        {digest.summary && (
+          <p class="dcm-release__summary">
+            <span class="dcm-release__summary-label">{t('changelog.summary')}:</span> {digest.summary}
+          </p>
+        )}
+        {digest.highlights.length > 0 && (
+          <div class="dcm-release__highlights">
+            <h3 class="dcm-release__section-label">{t('changelog.highlights')}</h3>
+            <ul>
+              {digest.highlights.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )
+  ) : (
+    safeHtml && <div class="dcm-release__body prose" set:html={safeHtml} />
+  )}
 
   <footer class="dcm-release__foot">
+    {isSummary && detailHref && (
+      <a href={detailHref} class="dcm-release__link dcm-release__link--detail">
+        {t('changelog.readFull')} →
+      </a>
+    )}
     <a href={release.url} target="_blank" rel="noopener noreferrer" class="dcm-release__link">
       {t('changelog.viewOnGitHub')} ↗
     </a>
@@ -45,6 +81,10 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     border: var(--dcm-border-width) solid var(--dcm-border);
     border-radius: var(--dcm-radius-lg);
     background-color: var(--dcm-bg-elevated);
+  }
+
+  .dcm-release--summary {
+    gap: var(--dcm-space-3);
   }
 
   .dcm-release__head {
@@ -68,10 +108,51 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     margin: 0;
   }
 
+  .dcm-release--page .dcm-release__tag {
+    font-size: var(--dcm-text-3xl);
+    line-height: var(--dcm-leading-tight);
+  }
+
   .dcm-release__date {
     font-size: var(--dcm-text-xs);
     color: var(--dcm-text-muted);
     margin: 0;
+  }
+
+  .dcm-release__digest {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    font-size: var(--dcm-text-sm);
+    color: var(--dcm-text-secondary);
+    line-height: var(--dcm-leading-normal);
+  }
+
+  .dcm-release__summary {
+    margin: 0;
+    color: var(--dcm-text);
+  }
+
+  .dcm-release__summary-label {
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-text);
+  }
+
+  .dcm-release__section-label {
+    margin: 0 0 var(--dcm-space-1);
+    font-size: var(--dcm-text-xs);
+    font-weight: var(--dcm-weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-release__highlights ul {
+    margin: 0;
+    padding-left: var(--dcm-space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-1);
   }
 
   .dcm-release__body {
@@ -80,12 +161,24 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     line-height: var(--dcm-leading-normal);
   }
 
+  .dcm-release--page .dcm-release__body {
+    font-size: var(--dcm-text-base);
+  }
+
+  .dcm-release__body :global(h2),
   .dcm-release__body :global(h3) {
     font-size: var(--dcm-text-sm);
     font-weight: var(--dcm-weight-semibold);
     color: var(--dcm-text);
     margin-top: var(--dcm-space-3);
     margin-bottom: var(--dcm-space-1);
+  }
+
+  .dcm-release--page .dcm-release__body :global(h2),
+  .dcm-release--page .dcm-release__body :global(h3) {
+    font-size: var(--dcm-text-lg);
+    margin-top: var(--dcm-space-5);
+    margin-bottom: var(--dcm-space-2);
   }
 
   .dcm-release__body :global(blockquote) {
@@ -106,6 +199,7 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
   }
 
   .dcm-release__body :global(p:first-child),
+  .dcm-release__body :global(h2:first-child),
   .dcm-release__body :global(h3:first-child),
   .dcm-release__body :global(blockquote:first-child) {
     margin-top: 0;
@@ -116,9 +210,22 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     margin-bottom: 0;
   }
 
+  .dcm-release__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dcm-space-3) var(--dcm-space-5);
+  }
+
   .dcm-release__link {
     font-size: var(--dcm-text-sm);
     font-weight: var(--dcm-weight-semibold);
     color: var(--dcm-accent);
+  }
+
+  .dcm-release__link--detail {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
   }
 </style>

@@ -10,6 +10,7 @@ dsh-config-manager-website/
 ├── AGENTS.md                       # Unified entry point for developers & AI Agents
 ├── README.md                       # Website repo overview, local dev, build, test & deploy guide
 ├── playwright.config.ts            # Playwright E2E / responsive / a11y / performance configuration
+├── eslint.config.js                # ESLint 10 flat config (G3 lint gate: TS/Astro/JS/MJS)
 ├── .gitignore                      # Excludes node_modules, dist, .astro, pagefind, .env
 │
 ├── .governance/                    # Phase 0 project governance rules & ADRs
@@ -87,7 +88,7 @@ dsh-config-manager-website/
 │
 ├── src/                            # (Phase 4) Astro 7 website source
 │   ├── content.config.ts           # Zod Content Collections schema
-│   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404)
+│   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404; changelog/index + changelog/[tag])
 │   ├── layouts/                    # BaseLayout, DocsLayout
 │   ├── components/
 │   │   ├── ui/                     # Locked core primitives (Button, Card, Dialog, etc.)

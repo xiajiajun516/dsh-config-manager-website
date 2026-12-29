@@ -9,7 +9,7 @@
 | --- | --- | --- | --- | --- |
 | G1 | **Governance Check** (`node scripts/check-governance.mjs`) | Validates required governance files, non-stub depth, token specs, 11 UI components, ADR statuses, guard scripts, and governance relative links. | Any missing file, stub, missing rule section, or dead relative link. | **Phase 0+ (Active)** |
 | G2 | **Governance Stress Guards** (`scripts/guards/*.mjs`) | Runs all 8 modular guards (tokens, bilingual parity, content standards, component reuse, ADR constraints, main-repo boundary, feature truthfulness, CI gates). | Any rule violation in source, content, config, or workflows. | **Phase 3+ (Active)** |
-| G3 | **Lint / Format Check** | Enforces consistent TS/Astro/Markdown formatting and catches common errors. | Any lint error or formatting violation. | Phase 4–5 |
+| G3 | **Lint / Format Check** (`npm run lint` + Markdown structure guards) | ESLint 10 flat config (`@eslint/js` recommended, typescript-eslint recommended, eslint-plugin-astro flat recommended) over source, scripts, tests and configs with zero warnings allowed; Markdown structure (frontmatter, heading hierarchy, code fences) remains enforced by `check-content-standards` / `check-bilingual-parity` / `check-governance`. | Any lint error or warning, or any Markdown structure violation. | **Phase 5.1+ (Active)** |
 | G4 | **Type Check** (`astro check && tsc --noEmit`) | Verifies strict TypeScript across pages, layouts, components, i18n, and scripts. | Any TS or Astro diagnostic error. | Phase 4–5 |
 | G5 | **Content Validation** (Astro Content Collections Zod) | Verifies required frontmatter metadata, valid `lang`, `status`, dates, and unique slugs. | Any invalid/missing frontmatter field. | Phase 4–5 |
 | G6 | **Production Build + Pagefind** (`astro build && pagefind --site dist`) | Confirms full static site compiles and bilingual search index builds cleanly. | Build error or missing search index output. | Phase 4–5 |
@@ -27,11 +27,11 @@
 
 ## 3. CI Execution Order
 
-`G1 → G2 → G4 → G6 (includes G5) → G7 → G8 (smoke + check:links) → G9 (Playwright + axe) → Deploy GitHub Pages (main only)`
+`G1 → G2 → G3 (lint) → G4 → G6 (includes G5) → G7 → G8 (smoke + check:links) → G9 (Playwright + axe) → Deploy GitHub Pages (main only)`
 
 Deployment to GitHub Pages MUST depend on ALL required gates succeeding (`needs: verify-and-build`).
 
-> **Implementation status (`2026-12-29`, Phase 5)**: G1, G2, G4–G7 pass locally and in CI commands; G8 is implemented by `node scripts/check-dist-smoke.mjs` (internal/SEO/build-output) plus `npm run check:links` (external links/subresources); G9 is implemented by `npm run test:e2e` (Playwright Chromium + axe-core WCAG 2.1 AA + responsive + keyboard + performance). **G3 lint is not implemented** and is recorded as an open finding in [`audit/phase-5-audit.md`](../audit/phase-5-audit.md); it requires a separate tooling decision and is not silently waived. CI also enforces SHA-pinned GitHub Actions and job-scoped deploy permissions via `scripts/guards/check-ci-gates.mjs` (stress cases ST-37/ST-38).
+> **Implementation status (`2026-12-29`, Phase 5.1)**: G1–G9 are all implemented and run in CI/`check:all`. G3 is `npm run lint` — ESLint 10.17.0 with `@eslint/js` 10.0.1, typescript-eslint 8.79.0 and eslint-plugin-astro 1.7.0 (flat config in `eslint.config.js`; zero warnings allowed; ADR-009); Markdown prose formatting is intentionally not handled by a separate formatter — Markdown structure is enforced by the existing content/bilingual/governance guards. G8 is `scripts/check-dist-smoke.mjs` (internal/SEO/build-output) plus `npm run check:links`; G9 is `npm run test:e2e` (Playwright Chromium + axe-core WCAG 2.1 AA + responsive + keyboard + performance). CI requires the lint gate (`check-ci-gates.mjs`, stress case ST-39), pins every GitHub Action to a full commit SHA, and scopes deploy permissions to the deploy job (ST-37/ST-38).
 
 ## 4. Non-Automatable Standards
 

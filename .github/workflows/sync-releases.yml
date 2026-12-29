@@ -38,6 +38,7 @@ jobs:
       - name: Verify synced snapshots with tests, guards, build & smoke check
         run: |
           npm test
+          npm run lint
           node scripts/guards/check-feature-truthfulness.mjs --target src
           node scripts/guards/check-main-repo-boundary.mjs --target .
           npm run build

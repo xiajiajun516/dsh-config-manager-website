@@ -42,6 +42,7 @@ jobs:
           node scripts/guards/check-feature-truthfulness.mjs --target src
           node scripts/guards/check-ci-gates.mjs --workflows .github/workflows
           npm run check:stress
+          npm run lint
           npm run typecheck
           npm test
           npm run build

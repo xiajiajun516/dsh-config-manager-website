@@ -78,4 +78,22 @@ test.describe('Pagefind search', () => {
     await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#dcm-search-listbox li')).toHaveCount(0);
   });
+
+  test('release notes are searchable and resolve to release pages', async ({ page }) => {
+    await goto(page, '/en/');
+    await page.keyboard.press('Control+K');
+    const input = page.locator('#dcm-search-input');
+    await expect(input).toBeFocused();
+    await input.fill('wallpaper');
+    const results = page.locator('#dcm-search-listbox li[role="option"]');
+    await expect(results.first()).toBeVisible({ timeout: 20_000 });
+    const urls = await results.evaluateAll((els) =>
+      els.map((el) => (el as HTMLElement).dataset.url ?? '')
+    );
+    expect(urls.length).toBeGreaterThan(0);
+    expect(
+      urls.some((url) => new RegExp(`^${BASE_PATH}/en/changelog/v[^/]+/$`).test(url)),
+      `expected a release detail result, got: ${urls.join(', ')}`
+    ).toBe(true);
+  });
 });

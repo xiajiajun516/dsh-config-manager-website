@@ -53,7 +53,7 @@ for (const file of files) {
     }
   }
   if (/^ci\.(yml|yaml)$/i.test(file)) {
-    const required = ['check-governance', 'typecheck', 'build', 'test', 'check-bilingual-parity', 'check-design-tokens'];
+    const required = ['check-governance', 'lint', 'typecheck', 'build', 'test', 'check-bilingual-parity', 'check-design-tokens'];
     for (const gate of required) {
       if (!txt.includes(gate)) {
         violations.push(`${file}: CI workflow missing mandatory gate "${gate}"`);

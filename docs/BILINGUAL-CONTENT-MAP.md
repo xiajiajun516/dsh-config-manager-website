@@ -3,7 +3,9 @@
 > **Phase 2 Deliverable** · **Enforced by**: `scripts/guards/check-bilingual-parity.mjs` + TypeScript strict `Record<UiKey, string>`
 > Every public route exists 1:1 in Simplified Chinese (`zh-cn`) and English (`en`) using identical slugs, matching `sourceHash` (`v0.20.0`), and verified upstream `sourceRef` evidence.
 
-## 1. Complete 32-Pair Page Mapping
+## 1. Complete 62-Pair Page Mapping
+
+The 62 symmetric pairs consist of the 32 content/hub pairs below plus 30 Changelog release-detail pairs (`/<lang>/changelog/<tag>/`) generated from `src/data/releases.json`.
 
 ### 1.1 Hub & Special Pages (4 Pairs)
 
@@ -57,6 +59,12 @@
 | 80 | `testing-guide` | 测试与质量门禁 | Testing & Quality Gates | `implemented` | `package.json, .github/workflows/ci.yml` (906 test files: 901 TS + 5 `.mjs`) |
 | 90 | `release-process` | 发布与版本流程 | Release Process | `implemented` | `DEVELOPERS.md, .github/workflows/publish.yml` (OIDC + CHANGELOG gate) |
 
+### 1.5 Changelog Release Detail Pages (30 Pairs — generated from `src/data/releases.json`)
+
+Each release tag has a 1:1 localized pair at `zh-cn/changelog/<tag>/` ↔ `en/changelog/<tag>/` with the full sanitized release body, `hreflang` trio, canonical URL, Open Graph metadata and Pagefind indexing. The index pages `/<lang>/changelog/` link to all 30 details and show version, date, localized summary and key updates.
+
+Tags (newest first, synced `2026-12-29`): `v0.20.0`, `v0.19.3`, `v0.19.2`, `v0.19.1`, `v0.19.0`, `v0.18.1`, `v0.18.0`, `v0.17.0`, `v0.16.0`, `v0.15.0`, `v0.13.0`, `v0.12.0`, `v0.11.0`, `v0.10.0`, `v0.9.0`, `v0.8.2`, `v0.8.1`, `v0.8.0`, `v0.7.0`, `v0.6.0`, `v0.5.0`, `v0.4.3`, `v0.4.2`, `v0.4.1`, `v0.4.0`, `v0.3.1`, `v0.3.0`, `v0.2.4`, `v0.2.3`, `v0.2.2`.
+
 ## 2. Explicit Upstream Truth Corrections Reflected in Content
 
 - **Agent tools**: Document all **9** tools (`config_backup`, `config_list_snapshots`, `config_restore`, `config_sync_push`, `config_sync_pull`, `config_sync_preview`, `config_sync_apply`, `config_import_plan`, `config_import_apply`) — NOT README's stale "5 model tools".
@@ -77,7 +85,7 @@ Both `ui['zh-cn']` and `ui['en']` MUST export **identical flat key sets** (type-
 | `stats.*` | `stats.stars`, `stats.forks`, `stats.latestVersion`, `stats.latestRelease`, `stats.license`, `stats.updatedAt`, `stats.unavailable` | GitHub stats strip (no npm downloads) |
 | `features.*` | `features.heading`, `features.statusImplemented`, `features.statusPartial`, `features.statusPlanned`, `features.viewDetails` | Feature cards & status badges |
 | `docs.*` | `docs.sidebarTitle`, `docs.tocTitle`, `docs.prev`, `docs.next`, `docs.lastVerified`, `docs.sourceRef`, `docs.editNote` | Docs & Developer Portal chrome |
-| `changelog.*` | `changelog.title`, `changelog.latest`, `changelog.prerelease`, `changelog.publishedOn`, `changelog.viewOnGitHub`, `changelog.unavailable` | Synced releases page |
+| `changelog.*` | `changelog.title`, `changelog.latest`, `changelog.prerelease`, `changelog.publishedOn`, `changelog.viewOnGitHub`, `changelog.unavailable`, `changelog.summary`, `changelog.highlights`, `changelog.readFull`, `changelog.backToChangelog`, `changelog.newerRelease`, `changelog.olderRelease`, `changelog.releaseNav` | Synced releases index & per-release detail pages |
 | `community.*` | `community.title`, `community.repo`, `community.issues`, `community.uiBug`, `community.bugReport`, `community.featureRequest`, `community.discussions`, `community.security`, `community.contributing` | GitHub-only community cards |
 | `search.*` | `search.trigger`, `search.placeholder`, `search.empty`, `search.devNotice`, `search.close`, `search.resultsCount` | Pagefind search modal |
 | `theme.*` | `theme.label`, `theme.system`, `theme.light`, `theme.dark` | Theme switcher dropdown |

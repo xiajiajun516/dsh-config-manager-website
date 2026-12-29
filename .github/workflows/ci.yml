@@ -53,6 +53,9 @@ jobs:
       - name: Governance adversarial stress test
         run: npm run check:stress
 
+      - name: Lint (ESLint)
+        run: npm run lint
+
       - name: TypeScript & Astro diagnostics
         run: npm run typecheck
 

@@ -42,6 +42,11 @@ export function switchLocalePath(pathname: string, targetLocale: Locale): string
   return withBase(`/${parts.join('/')}/`);
 }
 
+/** Build the localized detail-page path for a GitHub Release tag. */
+export function releaseDetailPath(lang: Locale, tag: string): string {
+  return withBase(`/${lang}/changelog/${encodeURIComponent(tag)}/`);
+}
+
 /** Detect preferred locale from navigator.languages; zh* -> zh-cn, else en. */
 export function detectPreferredLocale(languages: readonly string[] | undefined): Locale {
   if (!languages || languages.length === 0) return DEFAULT_LOCALE;

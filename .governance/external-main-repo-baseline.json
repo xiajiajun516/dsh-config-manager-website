@@ -1,48 +1,17 @@
 {
-  "recordedAt": "2026-12-29T19:16:46.613Z",
+  "recordedAt": "2026-12-29T21:10:28.420Z",
   "mainRepo": "../dsh-config-manager",
-  "head": "bf9b81e25bd7e23cd8de2f74fc41e45e32624eab",
-  "reason": "Concurrent external Sync V1 removal session in main repository; observed strictly read-only by website agent.",
+  "head": "af1be8c0cbe5ad3c3b952b05a551dca9dcfe4c86",
+  "reason": "Concurrent external session working in the main repository during Phase 5.1 final verification; observed strictly read-only by the website agent.",
   "initialObservation": {
-    "observedAt": "2026-12-29T19:10:00Z",
-    "files": [
-      "scripts/run-tests.mjs",
-      "src/sync/coordinator/queue-recovery-multiprocess.test.ts",
-      "src/sync/engine/password-change-rebuild.test.ts",
-      "src/sync/providers/git-workdir-recovery.test.ts",
-      "tests/sync-v2-r09-no-blob-gc.test.ts"
-    ]
+    "observedAt": "2026-12-29T21:10:28.421Z",
+    "files": []
   },
-  "entries": [
-    {
-      "path": "scripts/check-layout.mjs",
-      "status": " M",
-      "diffSha256": "f0deea4e5986daafc1733a2fbc9c45aa4f31581fd2067c2ae661b50550a0dc79"
-    },
-    {
-      "path": "src/sync/engine/local-readers.test.ts",
-      "status": " M",
-      "diffSha256": "a62797fee59f9e7aa9869241e20109909410551ab12363f96347153e98c6af19"
-    },
-    {
-      "path": "src/sync/engine/local-readers.ts",
-      "status": " M",
-      "diffSha256": "e90c2bc679788ee240880c4e003f36faa46877af47c26d17c2a7874947e60d61"
-    },
-    {
-      "path": "src/sync/engine/snapshot-objects.test.ts",
-      "status": " M",
-      "diffSha256": "33a0c47c3a5e6bf8b4a299480c19ae27a0cbc6fd30e05317faf2ed7e1a45e23d"
-    },
-    {
-      "path": "src/sync/engine/snapshot-objects.ts",
-      "status": " M",
-      "diffSha256": "5d37d49ed419e657738dc9e25dc25350a3f5e3221dcbfb28e80f1861727a83e2"
-    },
-    {
-      "path": "src/sync/engine/local-snapshot-reader.ts",
-      "status": "??",
-      "diffSha256": "d3c272ac77030604864a95b62b076e6168d3d5c7d61340557c0424307d2fe06f"
-    }
-  ]
+  "previousBaseline": {
+    "recordedAt": "2026-12-29T19:16:46.613Z",
+    "head": "bf9b81e25bd7e23cd8de2f74fc41e45e32624eab",
+    "reason": "Concurrent external Sync V1 removal session in main repository; observed strictly read-only by website agent.",
+    "note": "All 6 Phase 4D baseline entries were resolved/committed externally before this observation."
+  },
+  "entries": []
 }

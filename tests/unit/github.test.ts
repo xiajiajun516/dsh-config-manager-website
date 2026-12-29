@@ -6,6 +6,7 @@ import {
   loadReleasesSnapshot,
   renderSafeReleaseMarkdown,
   sanitizeReleaseHtml,
+  summarizeRelease,
   validateGitHubSnapshot,
   validateReleasesSnapshot,
 } from '../../src/lib/github.ts';
@@ -89,6 +90,7 @@ describe('GitHub snapshot validation & safety', () => {
     assert.ok(html.includes('rel="noopener noreferrer"'));
     assert.ok(html.includes('&lt;bundle.zip&gt;'));
     assert.equal(/<script|<img|onerror=|javascript:/i.test(html), false);
+    assert.ok(renderSafeReleaseMarkdown('## Section title', 2).includes('<h2>Section title</h2>'));
   });
 
   it('renders GitHub-style blockquotes without leaking raw markers', () => {
@@ -131,5 +133,73 @@ describe('GitHub snapshot validation & safety', () => {
     const firstStable = snap.releases.find((release) => !release.prerelease);
     const github = loadGitHubSnapshot();
     assert.equal(github.latestRelease?.tag, firstStable?.tag);
+  });
+
+  it('selects the localized summary paragraph and extracts bullet highlights', () => {
+    const body = [
+      '> **中文摘要**：支持 Gitee 与 GitCode。',
+      '>',
+      '> **Theme**: Adds Gitee and GitCode presets.',
+      '',
+      '### 新增 · Added',
+      '',
+      '- 支持 **Gitee** 与 `GitCode` 预设',
+      '- 修复凭据提示',
+      '- 第三项',
+      '- 第四项',
+      '- 第五项不会出现在索引',
+      '',
+      '```md',
+      '- 代码块中的列表项应被忽略',
+      '```',
+    ].join('\n');
+
+    const en = summarizeRelease(body, 'en');
+    assert.equal(en.summary, 'Theme: Adds Gitee and GitCode presets.');
+    assert.equal(en.highlights.length, 4);
+    assert.equal(en.highlights[0], '支持 Gitee 与 GitCode 预设');
+    assert.equal(en.highlights[3], '第四项');
+    assert.equal(en.highlights.includes('第五项不会出现在索引'), false);
+
+    const zh = summarizeRelease(body, 'zh-cn');
+    assert.equal(zh.summary, '中文摘要：支持 Gitee 与 GitCode。');
+  });
+
+  it('falls back to paragraphs/headings and truncates long summaries and highlights', () => {
+    const longParagraph = 'word '.repeat(80).trim();
+    const body = [
+      '## First heading',
+      '',
+      longParagraph,
+      '',
+      '## Second heading',
+      '',
+      `- ${'bullet '.repeat(40)}`,
+    ].join('\n');
+    const digest = summarizeRelease(body, 'en');
+    assert.ok(digest.summary.startsWith('word word'));
+    assert.ok(digest.summary.endsWith('…'));
+    assert.ok(digest.summary.length <= 241);
+    assert.equal(digest.highlights.length, 1);
+    assert.ok(digest.highlights[0]!.endsWith('…'));
+    assert.ok(digest.highlights[0]!.length <= 161);
+
+    const headingsOnly = summarizeRelease('## Alpha\n\nBody text.\n\n## Beta', 'en');
+    assert.equal(headingsOnly.summary, 'Body text.');
+    assert.deepEqual(headingsOnly.highlights, ['Alpha', 'Beta']);
+
+    assert.deepEqual(summarizeRelease('', 'en'), { summary: '', highlights: [] });
+    assert.deepEqual(summarizeRelease('<script>alert(1)</script>', 'en'), { summary: '', highlights: [] });
+  });
+
+  it('extracts a localized summary and highlights for every synced release', () => {
+    const snapshot = loadReleasesSnapshot();
+    for (const release of snapshot.releases) {
+      const en = summarizeRelease(release.body, 'en');
+      const zh = summarizeRelease(release.body, 'zh-cn');
+      assert.ok(en.summary.length > 0, `${release.tag} needs an English summary`);
+      assert.ok(zh.summary.length > 0, `${release.tag} needs a Chinese summary`);
+      assert.ok(zh.highlights.length > 0, `${release.tag} needs highlight items`);
+    }
   });
 });

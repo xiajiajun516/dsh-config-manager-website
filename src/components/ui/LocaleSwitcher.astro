@@ -32,7 +32,9 @@ const visibleLabel = target === 'zh-cn' ? '中文' : 'EN';
       if (choice === 'zh-cn' || choice === 'en') {
         try {
           localStorage.setItem('dcm-lang', choice);
-        } catch {}
+        } catch {
+          /* localStorage may be unavailable in privacy-restricted browsers */
+        }
       }
     });
   });

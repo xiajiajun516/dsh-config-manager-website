@@ -35,8 +35,9 @@ Before executing **any** task (planning, writing copy, editing UI, updating docs
 | --- | --- | --- |
 | Phase 0+ (Active) | `node scripts/check-governance.mjs` | Validates governance file presence, non-stub depth, required sections, token definitions, 11 UI components, ADR statuses, guard scripts, and relative markdown links. |
 | Phase 3+ (Active) | `node scripts/run-stress-test.mjs` | Adversarial Governance Stress Test verifying all 8 guard scripts in `scripts/guards/` fail on violations and pass on compliant fixtures + live repo checks. |
+| Phase 5.1+ (Active) | `npm run lint` | G3 lint gate: ESLint 10 flat config (`@eslint/js`, typescript-eslint, eslint-plugin-astro) over source, scripts, tests and configs with zero warnings allowed; runs in CI and deploy verification. |
 | Phase 5+ (Active) | `npm run test:e2e` / `npm run check:links` | Playwright Chromium E2E, responsive, keyboard, axe-core WCAG 2.1 AA and lab performance checks; external link/subresource verification. Reports in `playwright-report/` and `test-results/`. |
-| Phase 5+ (Active) | `npm run check:all` | Full local gate ladder: governance, guards, stress, typecheck, unit tests, build + Pagefind, dist smoke, external links, browser tests. G3 lint remains an open finding (see [`audit/phase-5-audit.md`](audit/phase-5-audit.md)). |
+| Phase 5.1+ (Active) | `npm run check:all` | Full local gate ladder: governance, guards, stress, lint, typecheck, unit tests, build + Pagefind, dist smoke, external links, browser tests. |
 
 ## 4. Document Map
 

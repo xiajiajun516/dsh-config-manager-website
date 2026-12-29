@@ -219,7 +219,7 @@ try {
   runGuard('ST-33', 'CI Gates', 'CI workflow missing mandatory gates rejected', 'check-ci-gates.mjs', ['--workflows', d8MissGate], false, 'missing mandatory gate');
 
   const d8Clean = path.join(tmpBase, 'd8-clean');
-  write(path.join(d8Clean, 'ci.yml'), 'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - run: node scripts/check-governance.mjs\n      - run: node scripts/guards/check-design-tokens.mjs\n      - run: node scripts/guards/check-bilingual-parity.mjs\n      - run: npm run typecheck\n      - run: npm run build\n      - run: npm test\n');
+  write(path.join(d8Clean, 'ci.yml'), 'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - run: node scripts/check-governance.mjs\n      - run: node scripts/guards/check-design-tokens.mjs\n      - run: node scripts/guards/check-bilingual-parity.mjs\n      - run: npm run lint\n      - run: npm run typecheck\n      - run: npm run build\n      - run: npm test\n');
   write(path.join(d8Clean, 'deploy.yml'), 'jobs:\n  deploy:\n    needs: verify\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n');
   runGuard('ST-34', 'CI Gates', 'Compliant least-privilege CI + gated deploy workflow', 'check-ci-gates.mjs', ['--workflows', d8Clean], true);
 
@@ -233,6 +233,13 @@ try {
     'permissions:\n  contents: read\n  pages: write\n  id-token: write\njobs:\n  deploy:\n    needs: verify\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n'
   );
   runGuard('ST-38', 'CI Gates', 'Workflow-level pages/id-token write rejected (must be job-scoped)', 'check-ci-gates.mjs', ['--workflows', d8TopPerm], false, 'least privilege');
+
+  const d8NoLint = path.join(tmpBase, 'd8-no-lint');
+  write(
+    path.join(d8NoLint, 'ci.yml'),
+    'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - run: node scripts/check-governance.mjs\n      - run: node scripts/guards/check-design-tokens.mjs\n      - run: node scripts/guards/check-bilingual-parity.mjs\n      - run: npm run typecheck\n      - run: npm run build\n      - run: npm test\n'
+  );
+  runGuard('ST-39', 'CI Gates', 'CI workflow missing mandatory lint (G3) gate rejected', 'check-ci-gates.mjs', ['--workflows', d8NoLint], false, 'lint');
 } finally {
   fs.rmSync(tmpBase, { recursive: true, force: true });
 }

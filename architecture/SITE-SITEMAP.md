@@ -12,7 +12,8 @@
 | `features/` Collection | 6 | 12 | — | **12** |
 | `docs/` Collection | 13 | 26 | — | **26** |
 | `developers/` Collection | 9 | 18 | — | **18** |
-| **Total HTML Routes** | **32** | **64** | **2** | **66** |
+| Changelog release details (generated from `src/data/releases.json`) | 30 | 60 | — | **60** |
+| **Total HTML Routes** | **62** | **124** | **2** | **126** |
 
 Machine endpoints generated at build time:
 - `/dsh-config-manager-website/sitemap-index.xml` (`@astrojs/sitemap`)
@@ -32,7 +33,10 @@ Machine endpoints generated at build time:
 | Home | `/zh-cn/` | `/en/` | Hub | `1.0` |
 | Features Index | `/zh-cn/features/` | `/en/features/` | Hub | `0.9` |
 | Changelog | `/zh-cn/changelog/` | `/en/changelog/` | Synced Releases | `0.8` |
+| Changelog release detail | `/zh-cn/changelog/<tag>/` | `/en/changelog/<tag>/` | Full release notes (30 tags per locale) | `0.5` |
 | Community | `/zh-cn/community/` | `/en/community/` | GitHub-Only Hub | `0.7` |
+
+Changelog release detail pages are generated statically from `src/data/releases.json` (ADR-008): `src/pages/[lang]/changelog/[tag].astro` renders one page per release tag per locale using the tag verbatim in the path (for example `/en/changelog/v0.20.0/`). The index at `/<lang>/changelog/` remains the canonical chronological entry point and links to every detail page; index pages show version, publication date, a localized summary and key updates, while detail pages carry the complete sanitized release body, canonical/`hreflang`/Open Graph metadata, and Pagefind indexing (`data-pagefind-body`).
 
 ### 2.2 Features Collection (`src/content/features/{zh-cn,en}/`)
 

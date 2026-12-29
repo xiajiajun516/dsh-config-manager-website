@@ -18,6 +18,8 @@ const RESPONSIVE_PAGES = [
   '/en/developers/architecture-overview/',
   '/en/changelog/',
   '/zh-cn/changelog/',
+  '/en/changelog/v0.20.0/',
+  '/zh-cn/changelog/v0.15.0/',
   '/en/community/',
 ];
 

@@ -63,12 +63,14 @@ const ogImageAlt = lang === 'zh-cn'
 
     <script is:inline>
       (function () {
-        var pref = 'system';
+        let pref = 'system';
         try {
-          var stored = localStorage.getItem('dcm-theme');
+          const stored = localStorage.getItem('dcm-theme');
           if (stored === 'light' || stored === 'dark' || stored === 'system') pref = stored;
-        } catch (_) {}
-        var effective = pref === 'system'
+        } catch (_) {
+          /* localStorage may be unavailable in privacy-restricted browsers */
+        }
+        const effective = pref === 'system'
           ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
           : pref;
         document.documentElement.dataset.theme = effective;

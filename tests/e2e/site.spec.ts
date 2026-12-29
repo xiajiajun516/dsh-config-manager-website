@@ -70,21 +70,38 @@ test.describe('site routes, navigation and changelog', () => {
     await expect(page.locator('h1')).toBeVisible();
   });
 
-  test('changelog renders full release bodies and safe external links', async ({ page }) => {
+  test('changelog index lists releases with summaries, highlights and detail links', async ({ page }) => {
     const problems = trackPageProblems(page);
     await goto(page, '/en/changelog/');
     await expect(page.locator('h1')).toBeVisible();
     const cards = page.locator('.dcm-release');
     const count = await cards.count();
-    expect(count).toBeGreaterThanOrEqual(30);
+    expect(count).toBe(30);
 
     const firstTag = (await cards.first().locator('.dcm-release__tag').innerText()).trim();
     expect(firstTag).toMatch(/^v\d+\.\d+\.\d+/);
-    const firstBody = await cards.first().locator('.dcm-release__body').innerText();
-    expect(firstBody.length).toBeGreaterThan(1000);
-    expect(firstBody).toContain('Added');
+    const firstCard = cards.first();
+    await expect(firstCard.locator('.dcm-release__summary')).toBeVisible();
+    const summary = await firstCard.locator('.dcm-release__summary').innerText();
+    expect(summary).toContain('Summary');
+    expect(summary.length).toBeGreaterThan(60);
+    await expect(firstCard.locator('.dcm-release__highlights li').first()).toBeVisible();
+    expect(await firstCard.locator('.dcm-release__highlights li').count()).toBeGreaterThan(0);
 
-    const links = cards.locator('.dcm-release__foot a');
+    // The index must stay compact: full release bodies live on detail pages only.
+    await expect(page.locator('.dcm-release__body')).toHaveCount(0);
+
+    const detailLinks = cards.locator('.dcm-release__link--detail');
+    expect(await detailLinks.count()).toBe(count);
+    const detailHrefs = await detailLinks.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('href') ?? '')
+    );
+    for (const href of detailHrefs) {
+      expect(href).toMatch(new RegExp(`^${BASE_PATH}/en/changelog/v[^/]+/$`));
+    }
+    expect(new Set(detailHrefs).size).toBe(count);
+
+    const links = cards.locator('.dcm-release__foot a[target="_blank"]');
     expect(await links.count()).toBe(count);
     for (let i = 0; i < count; i++) {
       const link = links.nth(i);
@@ -93,8 +110,67 @@ test.describe('site routes, navigation and changelog', () => {
       expect(await link.getAttribute('target')).toBe('_blank');
       expect(await link.getAttribute('rel')).toContain('noopener');
     }
+    expect(problems.errors).toEqual([]);
+  });
 
-    const bodyLinks = cards.first().locator('.dcm-release__body a');
+  test('every release has a localized detail page with the full body', async ({ page, request }) => {
+    for (const locale of ['en', 'zh-cn']) {
+      await goto(page, `/${locale}/changelog/`);
+      const links = page.locator('.dcm-release__link--detail');
+      const count = await links.count();
+      expect(count, `${locale} changelog detail links`).toBe(30);
+      const hrefs = await links.evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+      expect(new Set(hrefs).size).toBe(30);
+      for (const href of hrefs) {
+        const response = await request.get(href);
+        expect(response.status(), `GET ${href}`).toBe(200);
+        const html = await response.text();
+        const tag = decodeURIComponent(href.split('/').filter(Boolean).pop() ?? '');
+        expect(html).toContain('dcm-release__tag');
+        expect(html).toContain(`>${tag}</h1>`);
+        expect(html).toContain('dcm-release__body');
+        expect(html).toContain('dcm-release-nav');
+        expect(html).toContain(`/dsh-config-manager-website/${locale}/changelog/${tag}/`);
+      }
+    }
+  });
+
+  test('release detail page shows full notes, SEO metadata and navigation', async ({ page }) => {
+    const problems = trackPageProblems(page);
+    await goto(page, '/en/changelog/v0.20.0/');
+    await expect(page.locator('h1')).toHaveText('v0.20.0');
+    const body = page.locator('.dcm-release__body');
+    await expect(body).toBeVisible();
+    const bodyText = await body.innerText();
+    expect(bodyText.length).toBeGreaterThan(1000);
+    expect(bodyText).toContain('Added');
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/dsh-config-manager-website\/en\/changelog\/v0\.20\.0\/$/
+    );
+    await expect(page.locator('link[hreflang="zh-CN"]')).toHaveAttribute(
+      'href',
+      /\/dsh-config-manager-website\/zh-cn\/changelog\/v0\.20\.0\/$/
+    );
+    await expect(page.locator('link[hreflang="en"]')).toHaveAttribute(
+      'href',
+      /\/dsh-config-manager-website\/en\/changelog\/v0\.20\.0\/$/
+    );
+    await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute(
+      'href',
+      /\/dsh-config-manager-website\/en\/changelog\/v0\.20\.0\/$/
+    );
+    await expect(page.locator('.dcm-breadcrumbs a[href$="/en/changelog/"]')).toBeVisible();
+
+    const releaseLink = page.locator('.dcm-release__foot a[target="_blank"]');
+    await expect(releaseLink).toHaveAttribute(
+      'href',
+      'https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.20.0'
+    );
+    await expect(releaseLink).toHaveAttribute('rel', /noopener/);
+
+    const bodyLinks = body.locator('a');
     const bodyLinkCount = await bodyLinks.count();
     expect(bodyLinkCount).toBeGreaterThan(0);
     for (let i = 0; i < bodyLinkCount; i++) {
@@ -102,15 +178,36 @@ test.describe('site routes, navigation and changelog', () => {
       expect(href).toMatch(/^https:\/\//);
       expect(await bodyLinks.nth(i).getAttribute('rel')).toContain('noopener');
     }
+
+    const nav = page.locator('nav[aria-label="Release navigation"]');
+    await expect(nav).toBeVisible();
+    await expect(nav.locator('a[href$="/en/changelog/"]')).toHaveAttribute(
+      'href',
+      `${BASE_PATH}/en/changelog/`
+    );
+    await expect(nav.locator('a[href$="/en/changelog/v0.19.3/"]')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 
-  test('Chinese changelog includes localized release content', async ({ page }) => {
+  test('Chinese changelog index and detail include localized release content', async ({ page }) => {
     await goto(page, '/zh-cn/changelog/');
     const firstCard = page.locator('.dcm-release').first();
     await expect(firstCard.locator('.dcm-release__tag')).toHaveText(/^v\d+\.\d+\.\d+/);
-    const body = await firstCard.locator('.dcm-release__body').innerText();
+    const tag = (await firstCard.locator('.dcm-release__tag').innerText()).trim();
+    await expect(firstCard.locator('.dcm-release__summary')).toContainText('摘要');
+    await expect(firstCard.locator('.dcm-release__highlights')).toContainText('主要更新');
+    const detailHref = await firstCard.locator('.dcm-release__link--detail').getAttribute('href');
+    expect(detailHref).toBe(`${BASE_PATH}/zh-cn/changelog/${tag}/`);
+
+    await page.goto(detailHref!);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await expect(page.locator('h1')).toHaveText(tag);
+    const body = await page.locator('.dcm-release__body').innerText();
     expect(body.length).toBeGreaterThan(1000);
     expect(body).toContain('新增');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://xiajiajun516.github.io${BASE_PATH}/zh-cn/changelog/${tag}/`
+    );
   });
 });

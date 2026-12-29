@@ -21,22 +21,24 @@ const enUrl = withBase('/en/');
     <link rel="alternate" hreflang="x-default" href={`https://xiajiajun516.github.io${enUrl}`} />
     <script is:inline define:vars={{ BASE_PATH }}>
       (function () {
-        var target = 'en';
+        let target = 'en';
         try {
-          var saved = localStorage.getItem('dcm-lang');
+          const saved = localStorage.getItem('dcm-lang');
           if (saved === 'zh-cn' || saved === 'en') {
             target = saved;
           } else {
-            var langs = navigator.languages && navigator.languages.length
+            const langs = navigator.languages && navigator.languages.length
               ? navigator.languages
               : [navigator.language || 'en'];
-            for (var i = 0; i < langs.length; i++) {
-              var l = String(langs[i] || '').toLowerCase();
+            for (let i = 0; i < langs.length; i++) {
+              const l = String(langs[i] || '').toLowerCase();
               if (l === 'zh' || l.indexOf('zh-') === 0) { target = 'zh-cn'; break; }
               if (l === 'en' || l.indexOf('en-') === 0) { target = 'en'; break; }
             }
           }
-        } catch (_) {}
+        } catch (_) {
+          /* localStorage may be unavailable in privacy-restricted browsers */
+        }
         window.location.replace(BASE_PATH + '/' + target + '/');
       })();
     </script>

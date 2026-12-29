@@ -39,7 +39,8 @@ Standalone Astro page routes (non-collection, using shared layouts and `src/i18n
 - `src/pages/index.astro` — Root language detector & redirector (`/`).
 - `src/pages/[lang]/index.astro` — Homepage.
 - `src/pages/[lang]/features/index.astro` — Features overview index.
-- `src/pages/[lang]/changelog.astro` — GitHub Releases Changelog page.
+- `src/pages/[lang]/changelog/index.astro` — Changelog release index (`/<lang>/changelog/`): every release with version, date, summary, key updates and links to its detail page.
+- `src/pages/[lang]/changelog/[tag].astro` — Per-release static detail page (`/<lang>/changelog/<tag>/`, 30 per locale generated from `src/data/releases.json`, full sanitized body).
 - `src/pages/[lang]/community.astro` — Community Hub page.
 - `src/pages/404.astro` — Bilingual-friendly 404 page respecting base path.
 
@@ -86,5 +87,6 @@ Standalone Astro page routes (non-collection, using shared layouts and `src/i18n
 ## 4. Verification Rules
 
 - Every route in `features/`, `docs/`, and `developers/` must exist in **both** `zh-cn/` and `en/`.
+- Every release in `src/data/releases.json` must have a detail page in **both** `zh-cn/` and `en/` under `/<lang>/changelog/<tag>/`, and the Changelog index must link to it in both locales.
 - Orphan markdown files outside the three collections or approved governance directories are prohibited.
 - Enforced by Astro Content Collections config + `scripts/guards/check-bilingual-parity.mjs`.

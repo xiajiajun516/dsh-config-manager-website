@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Dynamic built-output integrity, SEO, Open Graph & local subpath HTTP smoke check.
- * Walks EVERY HTML file in dist/, verifies exact 66-page Sitemap target, SEO tags,
+ * Walks EVERY HTML file in dist/, verifies exact expected page/Sitemap targets, SEO tags,
  * hreflang trio, canonical URLs, og-cover.png (1200x630 PNG IHDR), JSON-LD,
- * forbidden strings, sitemap-0.xml (64 localized URLs), local href/src resolution,
+ * forbidden strings, sitemap localized URLs, release detail pages, local href/src resolution,
  * Pagefind bilingual index, and HTTP 200 subpath smoke routes.
  */
 import fs from 'node:fs';
@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const BASE = '/dsh-config-manager-website';
-const EXPECTED_HTML_PAGES = 66;
-const EXPECTED_SITEMAP_LOCALIZED_URLS = 64;
+const EXPECTED_HTML_PAGES = 126;
+const EXPECTED_SITEMAP_LOCALIZED_URLS = 124;
 
 function walkHtml(dir, base = dir) {
   const out = [];
@@ -221,6 +221,37 @@ if (fs.existsSync(robotsPath)) {
   errors.push('robots.txt: missing file');
 }
 
+// Release detail pages: every synced release must have an EN and zh-CN detail page
+// (full body) and a link from the corresponding changelog index.
+const releasesSnapshotPath = path.join(ROOT, 'src', 'data', 'releases.json');
+const releasesSnapshot = JSON.parse(fs.readFileSync(releasesSnapshotPath, 'utf8'));
+const releaseEntries = Array.isArray(releasesSnapshot.releases) ? releasesSnapshot.releases : [];
+if (releaseEntries.length === 0) errors.push('releases.json: no releases found');
+const htmlFileSet = new Set(htmlFiles);
+for (const release of releaseEntries) {
+  const tag = String(release.tag ?? '');
+  if (!tag) {
+    errors.push('releases.json: release entry without tag');
+    continue;
+  }
+  for (const locale of ['en', 'zh-cn']) {
+    const rel = `${locale}/changelog/${tag}/index.html`;
+    if (!htmlFileSet.has(rel)) {
+      errors.push(`missing release detail page: ${rel}`);
+      continue;
+    }
+    const detailHtml = fs.readFileSync(path.join(DIST, rel), 'utf8');
+    if (!detailHtml.includes('dcm-release__body')) errors.push(`${rel}: missing full release body container`);
+    if (!detailHtml.includes('dcm-release__tag') || !detailHtml.includes(`>${tag}</h1>`)) {
+      errors.push(`${rel}: missing release page H1 for ${tag}`);
+    }
+    const indexHtml = fs.readFileSync(path.join(DIST, locale, 'changelog', 'index.html'), 'utf8');
+    if (!indexHtml.includes(`/dsh-config-manager-website/${locale}/changelog/${encodeURIComponent(tag)}/`)) {
+      errors.push(`${locale}/changelog/index.html: missing link to release detail ${tag}`);
+    }
+  }
+}
+
 function walkAll(dir, base = dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -286,6 +317,8 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/en/features/migration/`,
     `${BASE}/zh-cn/developers/agent-tools/`,
     `${BASE}/en/developers/contracts-and-formats/`,
+    `${BASE}/en/changelog/v0.20.0/`,
+    `${BASE}/zh-cn/changelog/v0.15.0/`,
     `${BASE}/images/og-cover.png`,
     `${BASE}/pagefind/pagefind.js`,
     `${BASE}/sitemap-index.xml`,

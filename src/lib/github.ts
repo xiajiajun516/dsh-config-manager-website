@@ -1,4 +1,5 @@
 import rawGitHub from '../data/github.json' with { type: 'json' };
+import rawReleases from '../data/releases.json' with { type: 'json' };
 
 export interface ReleaseSummary {
   tag: string;
@@ -181,6 +182,112 @@ export function sanitizeReleaseHtml(input: string): string {
 
 export function loadGitHubSnapshot(): GitHubSnapshot {
   return validateGitHubSnapshot(rawGitHub);
+}
+
+export function loadReleasesSnapshot(): ReleasesSnapshot {
+  return validateReleasesSnapshot(rawReleases);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderInlineMarkdown(escaped: string): string {
+  const codeSpans: string[] = [];
+  let out = escaped.replace(/`([^`]+)`/g, (_m, code: string) => {
+    const idx = codeSpans.push(`<code>${code}</code>`) - 1;
+    return `\u0000CODE${idx}\u0000`;
+  });
+
+  out = out.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
+  out = out.replace(/\[([^\]]+)\]\((?:javascript|vbscript|data):[^)]*\)/gi, '$1');
+  out = out.replace(/(^|[\s(])(https:\/\/[^\s)<]+)/g, (_m, prefix: string, url: string) => {
+    return `${prefix}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+  });
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  return out.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codeSpans[Number(idx)] ?? '');
+}
+
+/**
+ * Safely render GitHub Release Markdown to HTML:
+ * 1) Strips unsafe HTML/event handlers/dangerous protocols.
+ * 2) Escapes all remaining HTML characters so zero arbitrary tags can survive.
+ * 3) Converts only safe Markdown constructs (headings, lists, code, bold, https links).
+ */
+export function renderSafeReleaseMarkdown(raw: string): string {
+  const cleaned = sanitizeReleaseHtml(raw).replace(/\r\n/g, '\n').trim();
+  if (!cleaned) return '';
+
+  const lines = cleaned.split('\n');
+  const html: string[] = [];
+  let inList = false;
+  let inFence = false;
+  let fenceLines: string[] = [];
+
+  const closeList = () => {
+    if (inList) {
+      html.push('</ul>');
+      inList = false;
+    }
+  };
+
+  for (const line of lines) {
+    if (/^```/.test(line.trim())) {
+      closeList();
+      if (!inFence) {
+        inFence = true;
+        fenceLines = [];
+      } else {
+        html.push(`<pre><code>${escapeHtml(fenceLines.join('\n'))}</code></pre>`);
+        inFence = false;
+      }
+      continue;
+    }
+
+    if (inFence) {
+      fenceLines.push(line);
+      continue;
+    }
+
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+    if (headingMatch) {
+      closeList();
+      html.push(`<h4>${renderInlineMarkdown(escapeHtml(headingMatch[1] ?? ''))}</h4>`);
+      continue;
+    }
+
+    const listMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (listMatch) {
+      if (!inList) {
+        html.push('<ul>');
+        inList = true;
+      }
+      html.push(`<li>${renderInlineMarkdown(escapeHtml(listMatch[1] ?? ''))}</li>`);
+      continue;
+    }
+
+    closeList();
+    html.push(`<p>${renderInlineMarkdown(escapeHtml(trimmed))}</p>`);
+  }
+
+  closeList();
+  if (inFence && fenceLines.length > 0) {
+    html.push(`<pre><code>${escapeHtml(fenceLines.join('\n'))}</code></pre>`);
+  }
+  return html.join('\n');
 }
 
 export function formatIsoDate(iso: string, locale: 'zh-cn' | 'en'): string {

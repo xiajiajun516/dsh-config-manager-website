@@ -1,0 +1,56 @@
+name: Sync GitHub Metadata & Releases
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync & Verify Snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout website repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Sync GitHub metadata and releases (read-only upstream GET)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-github-data.mjs
+
+      - name: Verify synced snapshots with tests, guards, build & smoke check
+        run: |
+          npm test
+          node scripts/guards/check-feature-truthfulness.mjs --target src
+          node scripts/guards/check-main-repo-boundary.mjs --target .
+          npm run build
+          node scripts/check-dist-smoke.mjs
+
+      - name: Commit updated snapshots if changed
+        run: |
+          if git diff --quiet -- src/data/github.json src/data/releases.json; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/github.json src/data/releases.json
+          git commit -m "chore(data): sync GitHub metadata and releases snapshot"
+          git push

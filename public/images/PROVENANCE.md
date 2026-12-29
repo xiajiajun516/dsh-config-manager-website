@@ -20,3 +20,4 @@ All 8 PNG screenshots (`overview`, `backups`, `sync`, `profiles` in both EN and 
 | `public/images/screenshots/profiles-{en,zh}.png` | `assets/screenshot-profiles-{en,zh}.png` |
 | `public/images/diagrams/{migration-flow,how-it-works,quick-start,import-preview}-{en,zh}-{light,dark}.svg` | `assets/*` (exact filenames) |
 | `public/images/community/{star-history,contributors}-{light,dark}.svg` | `assets/*` (exact filenames) |
+| `public/images/og-cover.png` | Generated locally via `scripts/generate-og-image.mjs` (1200×630 PNG from `icon.svg` geometry + brand tokens; zero hardcoded stats/versions) |

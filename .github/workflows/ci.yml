@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Governance, Typecheck, Test, Build & Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout website repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Governance integrity check
+        run: node scripts/check-governance.mjs
+
+      - name: Design tokens guard
+        run: node scripts/guards/check-design-tokens.mjs --target src
+
+      - name: Bilingual parity guard
+        run: node scripts/guards/check-bilingual-parity.mjs --content src/content --i18n src/i18n/ui.ts
+
+      - name: Remaining governance guards (content, components, ADR, boundary, truthfulness, CI)
+        run: |
+          node scripts/guards/check-content-standards.mjs --content src/content
+          node scripts/guards/check-component-reuse.mjs --target src
+          node scripts/guards/check-adr-constraints.mjs --decisions .governance/DECISIONS.md --pkg package.json
+          node scripts/guards/check-main-repo-boundary.mjs --target .
+          node scripts/guards/check-feature-truthfulness.mjs --target src
+          node scripts/guards/check-ci-gates.mjs --workflows .github/workflows
+
+      - name: Governance adversarial stress test
+        run: npm run check:stress
+
+      - name: TypeScript & Astro diagnostics
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build & Pagefind index
+        run: npm run build
+
+      - name: Built output integrity & subpath HTTP smoke check
+        run: node scripts/check-dist-smoke.mjs

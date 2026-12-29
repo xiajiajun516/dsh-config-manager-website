@@ -1,6 +1,6 @@
 ---
 import Badge from './Badge.astro';
-import { formatIsoDate, sanitizeReleaseHtml, type ReleaseEntry } from '../../lib/github';
+import { formatIsoDate, renderSafeReleaseMarkdown, type ReleaseEntry } from '../../lib/github';
 import type { Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
 
@@ -12,13 +12,13 @@ interface Props {
 
 const { lang, release, isLatest = false } = Astro.props;
 const t = useTranslations(lang);
-const safeBody = sanitizeReleaseHtml(release.body);
+const safeHtml = renderSafeReleaseMarkdown(release.body);
 ---
 
 <article class="dcm-release">
   <header class="dcm-release__head">
     <div class="dcm-release__title-row">
-      <h3 class="dcm-release__tag mono">{release.tag}</h3>
+      <h2 class="dcm-release__tag mono">{release.tag}</h2>
       {isLatest && <Badge variant="ok">{t('changelog.latest')}</Badge>}
       {release.prerelease && <Badge variant="warn">{t('changelog.prerelease')}</Badge>}
     </div>
@@ -27,7 +27,7 @@ const safeBody = sanitizeReleaseHtml(release.body);
     </p>
   </header>
 
-  {safeBody && <p class="dcm-release__body">{safeBody}</p>}
+  {safeHtml && <div class="dcm-release__body prose" set:html={safeHtml} />}
 
   <footer class="dcm-release__foot">
     <a href={release.url} target="_blank" rel="noopener noreferrer" class="dcm-release__link">
@@ -40,7 +40,7 @@ const safeBody = sanitizeReleaseHtml(release.body);
   .dcm-release {
     display: flex;
     flex-direction: column;
-    gap: var(--dcm-space-3);
+    gap: var(--dcm-space-4);
     padding: var(--dcm-space-6);
     border: var(--dcm-border-width) solid var(--dcm-border);
     border-radius: var(--dcm-radius-lg);
@@ -65,17 +65,37 @@ const safeBody = sanitizeReleaseHtml(release.body);
   .dcm-release__tag {
     font-size: var(--dcm-text-xl);
     color: var(--dcm-text);
+    margin: 0;
   }
 
   .dcm-release__date {
     font-size: var(--dcm-text-xs);
     color: var(--dcm-text-muted);
+    margin: 0;
   }
 
   .dcm-release__body {
     font-size: var(--dcm-text-sm);
     color: var(--dcm-text-secondary);
     line-height: var(--dcm-leading-normal);
+  }
+
+  .dcm-release__body :global(h4) {
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+    color: var(--dcm-text);
+    margin-top: var(--dcm-space-3);
+    margin-bottom: var(--dcm-space-1);
+  }
+
+  .dcm-release__body :global(p:first-child),
+  .dcm-release__body :global(h4:first-child) {
+    margin-top: 0;
+  }
+
+  .dcm-release__body :global(p:last-child),
+  .dcm-release__body :global(ul:last-child) {
+    margin-bottom: 0;
   }
 
   .dcm-release__link {

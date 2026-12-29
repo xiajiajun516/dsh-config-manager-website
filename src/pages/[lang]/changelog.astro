@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+import Alert from '../../components/ui/Alert.astro';
+import ReleaseCard from '../../components/ui/ReleaseCard.astro';
+import { LOCALES, type Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+import { formatIsoDate, loadReleasesSnapshot } from '../../lib/github';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = useTranslations(lang);
+const releasesData = loadReleasesSnapshot();
+const releasesUrl = 'https://github.com/xiajiajun516/dsh-config-manager/releases';
+const firstStableIndex = releasesData.releases.findIndex((r) => !r.prerelease);
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${t('changelog.title')} · ${t('meta.siteName')}`}
+  description={t('changelog.subtitle')}
+>
+  <div class="section" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+    <div class="container dcm-changelog">
+      <header class="dcm-changelog__head">
+        <Badge variant="info" size="sm">GitHub Releases</Badge>
+        <h1>{t('changelog.title')}</h1>
+        <p class="dcm-changelog__subtitle">{t('changelog.subtitle')}</p>
+
+        <div class="dcm-changelog__meta">
+          <span class="tabular-nums">
+            {t('changelog.totalCount')}: <strong>{releasesData.releases.length}</strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span class="tabular-nums">
+            {t('stats.updatedAt')}: {formatIsoDate(releasesData.fetchedAt, lang)}
+          </span>
+          {releasesData.stale && <Badge variant="warn" size="sm">{t('stats.staleBadge')}</Badge>}
+        </div>
+
+        <div class="dcm-changelog__actions">
+          <Button href={releasesUrl} external variant="secondary" size="md">
+            {t('changelog.viewOnGitHub')} ↗
+          </Button>
+        </div>
+      </header>
+
+      <Alert variant="info">{t('changelog.sourceNote')}</Alert>
+
+      {releasesData.status !== 'ok' || releasesData.releases.length === 0 ? (
+        <Alert variant="warning">{t('changelog.unavailable')}</Alert>
+      ) : (
+        <section class="dcm-changelog__list" aria-label={t('changelog.title')}>
+          {releasesData.releases.map((release, idx) => (
+            <ReleaseCard
+              lang={lang}
+              release={release}
+              isLatest={idx === firstStableIndex}
+            />
+          ))}
+        </section>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .dcm-changelog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-6);
+    max-width: 920px;
+  }
+
+  .dcm-changelog__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--dcm-space-3);
+  }
+
+  .dcm-changelog__subtitle {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+    max-width: 65ch;
+  }
+
+  .dcm-changelog__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dcm-space-2);
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+
+  .dcm-changelog__actions {
+    margin-top: var(--dcm-space-1);
+  }
+
+  .dcm-changelog__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-5);
+  }
+</style>

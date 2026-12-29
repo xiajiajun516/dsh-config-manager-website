@@ -24,7 +24,10 @@ const htmlLang = lang === 'zh-cn' ? 'zh-CN' : 'en';
 const siteOrigin = Astro.site?.toString() ?? 'https://xiajiajun516.github.io';
 const currentPath = Astro.url.pathname;
 const alt = getAlternateUrls(currentPath, siteOrigin);
-const ogImage = `${siteOrigin.replace(/\/$/, '')}${withBase('/images/brand-icon.svg')}`;
+const ogImage = `${siteOrigin.replace(/\/$/, '')}${withBase('/images/og-cover.png')}`;
+const ogImageAlt = lang === 'zh-cn'
+  ? 'DSH Config Manager — DeepSeek Harness 配置备份、迁移、同步与离线救援 CLI'
+  : 'DSH Config Manager — Backup, Migration, Remote Sync & Offline Rescue CLI for DSH';
 ---
 
 <!doctype html>
@@ -46,9 +49,13 @@ const ogImage = `${siteOrigin.replace(/\/$/, '')}${withBase('/images/brand-icon.
     <meta property="og:url" content={alt.canonical} />
     <meta property="og:locale" content={lang === 'zh-cn' ? 'zh_CN' : 'en_US'} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
 
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

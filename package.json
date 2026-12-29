@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
     "test": "node --test tests/unit/*.test.ts",
+    "sync:github": "node scripts/sync-github-data.mjs",
     "check:governance": "node scripts/check-governance.mjs",
     "check:tokens": "node scripts/guards/check-design-tokens.mjs --target src",
     "check:bilingual": "node scripts/guards/check-bilingual-parity.mjs --content src/content --i18n src/i18n/ui.ts",

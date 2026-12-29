@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Dynamic built-output integrity & local subpath HTTP smoke check.
- * Walks EVERY HTML file in dist/, verifies SEO tags, hreflang, canonical URLs,
- * JSON-LD, forbidden strings, resolves EVERY local href/src under BASE_PATH,
- * checks Pagefind bilingual index, and runs HTTP 200 smoke checks.
+ * Dynamic built-output integrity, SEO, Open Graph & local subpath HTTP smoke check.
+ * Walks EVERY HTML file in dist/, verifies exact 66-page Sitemap target, SEO tags,
+ * hreflang trio, canonical URLs, og-cover.png (1200x630 PNG IHDR), JSON-LD,
+ * forbidden strings, sitemap-0.xml (64 localized URLs), local href/src resolution,
+ * Pagefind bilingual index, and HTTP 200 subpath smoke routes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const BASE = '/dsh-config-manager-website';
+const EXPECTED_HTML_PAGES = 66;
+const EXPECTED_SITEMAP_LOCALIZED_URLS = 64;
 
 function walkHtml(dir, base = dir) {
   const out = [];
@@ -30,8 +33,10 @@ const requiredAssets = [
   'index.html',
   '404.html',
   'sitemap-index.xml',
+  'sitemap-0.xml',
   'robots.txt',
   'favicon.svg',
+  'images/og-cover.png',
   'pagefind/pagefind.js',
   'pagefind/pagefind-entry.json',
 ];
@@ -39,9 +44,36 @@ for (const rel of requiredAssets) {
   if (!fs.existsSync(path.join(DIST, rel))) errors.push(`MISSING FILE: ${rel}`);
 }
 
-const htmlFiles = walkHtml(DIST);
-let checkedRefs = 0;
+// Verify OG image PNG magic header and exact 1200x630 dimensions
+const ogPath = path.join(DIST, 'images', 'og-cover.png');
+if (fs.existsSync(ogPath)) {
+  const buf = fs.readFileSync(ogPath);
+  const isPng = buf.length >= 24 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const width = isPng ? buf.readUInt32BE(16) : 0;
+  const height = isPng ? buf.readUInt32BE(20) : 0;
+  if (!isPng || width !== 1200 || height !== 630) {
+    errors.push(`images/og-cover.png invalid dimensions/signature (png=${isPng}, ${width}x${height}, expected 1200x630)`);
+  }
+}
 
+// Verify sitemap-0.xml contains all 64 localized URLs (32 pairs x 2)
+let sitemapLocalizedCount = 0;
+const sitemap0Path = path.join(DIST, 'sitemap-0.xml');
+if (fs.existsSync(sitemap0Path)) {
+  const sm = fs.readFileSync(sitemap0Path, 'utf8');
+  const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  sitemapLocalizedCount = locs.filter((u) => /\/(zh-cn|en)\//.test(u)).length;
+  if (sitemapLocalizedCount !== EXPECTED_SITEMAP_LOCALIZED_URLS) {
+    errors.push(`sitemap-0.xml localized URL count mismatch (got ${sitemapLocalizedCount}, expected ${EXPECTED_SITEMAP_LOCALIZED_URLS})`);
+  }
+}
+
+const htmlFiles = walkHtml(DIST);
+if (htmlFiles.length !== EXPECTED_HTML_PAGES) {
+  errors.push(`dist HTML page count mismatch (got ${htmlFiles.length}, expected ${EXPECTED_HTML_PAGES})`);
+}
+
+let checkedRefs = 0;
 for (const rel of htmlFiles) {
   const html = fs.readFileSync(path.join(DIST, rel), 'utf8');
   if (!/<title>[^<]+<\/title>/.test(html)) errors.push(`${rel}: missing <title>`);
@@ -56,6 +88,12 @@ for (const rel of htmlFiles) {
       errors.push(`${rel}: missing hreflang trio`);
     }
     if (!/<html lang="(zh-CN|en)"/.test(html)) errors.push(`${rel}: missing <html lang>`);
+    if (!html.includes('og:image') || !html.includes('og-cover.png') || !html.includes('twitter:image')) {
+      errors.push(`${rel}: missing og:image / twitter:image pointing to og-cover.png`);
+    }
+    if (!html.includes('og:title') || !html.includes('og:description') || !html.includes('og:url') || !html.includes('og:locale')) {
+      errors.push(`${rel}: missing required Open Graph tags`);
+    }
   }
   if (rel === 'zh-cn/index.html' || rel === 'en/index.html') {
     if (!html.includes('application/ld+json') || !html.includes('SoftwareApplication')) {
@@ -73,6 +111,11 @@ for (const rel of htmlFiles) {
   if (rel === 'zh-cn/community/index.html' || rel === 'en/community/index.html') {
     if (!html.includes('star-history-light.svg') || !html.includes('contributors-light.svg')) {
       errors.push(`${rel}: missing real community charts`);
+    }
+  }
+  if (rel === 'zh-cn/changelog/index.html' || rel === 'en/changelog/index.html') {
+    if (!html.includes('dcm-release') || !html.includes('v0.20.0')) {
+      errors.push(`${rel}: missing ReleaseCard or v0.20.0 release`);
     }
   }
   if (/discord\.gg|discord\.com\/invite|img\.shields\.io\/npm\/dm|5 model tools/i.test(html)) {
@@ -128,6 +171,8 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/en/`,
     `${BASE}/zh-cn/features/`,
     `${BASE}/en/features/`,
+    `${BASE}/zh-cn/changelog/`,
+    `${BASE}/en/changelog/`,
     `${BASE}/zh-cn/community/`,
     `${BASE}/en/community/`,
     `${BASE}/zh-cn/docs/introduction/`,
@@ -136,8 +181,10 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/en/features/migration/`,
     `${BASE}/zh-cn/developers/agent-tools/`,
     `${BASE}/en/developers/contracts-and-formats/`,
+    `${BASE}/images/og-cover.png`,
     `${BASE}/pagefind/pagefind.js`,
     `${BASE}/sitemap-index.xml`,
+    `${BASE}/sitemap-0.xml`,
     `${BASE}/robots.txt`,
     `${BASE}/favicon.svg`,
   ];
@@ -148,11 +195,11 @@ server.listen(0, '127.0.0.1', async () => {
     else okHttp++;
   }
   server.close();
-  console.log('=== Dist Integrity & HTTP Smoke Check ===');
-  console.log(`HTML pages scanned: ${htmlFiles.length} | Local href/src refs verified: ${checkedRefs} | HTTP 200 routes: ${okHttp}/${routes.length} | Errors: ${errors.length}`);
+  console.log('=== Dist Integrity, SEO & HTTP Smoke Check ===');
+  console.log(`HTML pages: ${htmlFiles.length}/${EXPECTED_HTML_PAGES} | Sitemap localized URLs: ${sitemapLocalizedCount}/${EXPECTED_SITEMAP_LOCALIZED_URLS} | Local refs: ${checkedRefs} | HTTP 200: ${okHttp}/${routes.length} | Errors: ${errors.length}`);
   if (errors.length > 0) {
     console.error(errors.join('\n'));
     process.exit(1);
   }
-  console.log('[PASS] Built output and subpath HTTP smoke checks passed.');
+  console.log('[PASS] Built output, SEO/OG, sitemap, and subpath HTTP smoke checks passed.');
 });

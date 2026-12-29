@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isSnapshotStale,
+  loadReleasesSnapshot,
+  renderSafeReleaseMarkdown,
   sanitizeReleaseHtml,
   validateGitHubSnapshot,
   validateReleasesSnapshot,
@@ -62,5 +64,29 @@ describe('GitHub snapshot validation & safety', () => {
     assert.equal(clean.includes('onclick='), false);
     assert.equal(clean.includes('javascript:'), false);
     assert.equal(clean.includes('Fixed'), true);
+  });
+
+  it('loads verified releases snapshot and safely renders Markdown while blocking XSS', () => {
+    const snap = loadReleasesSnapshot();
+    assert.equal(snap.status, 'ok');
+    assert.ok(snap.releases.length >= 1);
+    assert.equal(snap.releases[0]?.tag, 'v0.20.0');
+
+    const md = [
+      '### Highlights',
+      '- Added **Git** presets with `multi-host` support',
+      '- See [release](https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.20.0)',
+      '- Blocked [evil](javascript:alert(1)) <script>alert(2)</script> <img src=x onerror=alert(3)>',
+      '```bash',
+      'dcm verify <bundle.zip>',
+      '```',
+    ].join('\n');
+    const html = renderSafeReleaseMarkdown(md);
+    assert.ok(html.includes('<h4>Highlights</h4>'));
+    assert.ok(html.includes('<strong>Git</strong>'));
+    assert.ok(html.includes('<code>multi-host</code>'));
+    assert.ok(html.includes('rel="noopener noreferrer"'));
+    assert.ok(html.includes('&lt;bundle.zip&gt;'));
+    assert.equal(/<script|<img|onerror=|javascript:/i.test(html), false);
   });
 });

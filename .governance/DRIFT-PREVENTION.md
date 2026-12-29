@@ -30,7 +30,7 @@ Before committing or declaring a task complete, verify:
 | Governance Rule | Active Phase 0–3 Check | CI Check (Phase 4–5) | Manual Review Required? |
 | --- | --- | --- | --- |
 | Required governance files & non-stub depth | `scripts/check-governance.mjs` | Same (runs in every CI job) | Periodic quality audit |
-| Relative markdown links in governance docs | `scripts/check-governance.mjs` | Full internal + external link checker (`dist/` + markdown) | Verify external link intent |
+| Relative markdown links in governance docs | `scripts/check-governance.mjs` | `scripts/check-governance.mjs` + `scripts/check-dist-smoke.mjs` + `scripts/check-external-links.mjs` | Verify external link intent |
 | Design token violations (raw hex/rgb/hsl) | `scripts/guards/check-design-tokens.mjs` | Same on `src/` | Visual harmony & contrast feel |
 | Component reuse & unregistered UI primitives | `scripts/guards/check-component-reuse.mjs` | Same on `src/` | Verify no duplicated UX patterns |
 | ADR 10-field integrity & stack lock | `scripts/guards/check-adr-constraints.mjs` | Same + `package.json` check | Judge soundness of rationale |
@@ -38,7 +38,7 @@ Before committing or declaring a task complete, verify:
 | Bilingual slug, `sourceHash` & UI key parity | `scripts/guards/check-bilingual-parity.mjs` | Same on `src/content/` + `src/i18n/ui.ts` | Idiomatic tone & glossary fidelity |
 | Main repo read-only boundary & forbidden write commands | `scripts/guards/check-main-repo-boundary.mjs` | Same on workflows/scripts | Confirm zero unauthorized edits |
 | Feature truthfulness (no Discord, no npm dm, no stale counts) | `scripts/guards/check-feature-truthfulness.mjs` | Same on `src/` | Cross-check nuanced claims vs code |
-| CI quality thresholds & no-bypass policy | `scripts/guards/check-ci-gates.mjs` | Same on `.github/workflows/` | Inspect permission scopes |
+| CI quality thresholds & no-bypass policy (incl. SHA pinning, job-scoped deploy permissions) | `scripts/guards/check-ci-gates.mjs` | Same on `.github/workflows/` | Inspect permission scopes |
 | Responsive layout & accessibility | Stress-tested spec | Playwright viewport suite + `axe-core` scan | Keyboard feel & screen-reader sanity |
 | Screenshot privacy / secret exposure | Manual checklist | — | Visual inspection of every PNG |
 

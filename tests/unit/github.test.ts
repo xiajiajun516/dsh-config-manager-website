@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isSnapshotStale,
+  loadGitHubSnapshot,
   loadReleasesSnapshot,
   renderSafeReleaseMarkdown,
   sanitizeReleaseHtml,
@@ -82,11 +83,53 @@ describe('GitHub snapshot validation & safety', () => {
       '```',
     ].join('\n');
     const html = renderSafeReleaseMarkdown(md);
-    assert.ok(html.includes('<h4>Highlights</h4>'));
+    assert.ok(html.includes('<h3>Highlights</h3>'));
     assert.ok(html.includes('<strong>Git</strong>'));
     assert.ok(html.includes('<code>multi-host</code>'));
     assert.ok(html.includes('rel="noopener noreferrer"'));
     assert.ok(html.includes('&lt;bundle.zip&gt;'));
     assert.equal(/<script|<img|onerror=|javascript:/i.test(html), false);
+  });
+
+  it('renders GitHub-style blockquotes without leaking raw markers', () => {
+    const md = [
+      '> **Summary**: quoted release intro',
+      '> continues on the next line',
+      '>',
+      '> Second quoted paragraph with `code`',
+      '',
+      'Regular paragraph.',
+    ].join('\n');
+    const html = renderSafeReleaseMarkdown(md);
+    assert.ok(html.includes('<blockquote>'));
+    assert.ok(html.includes('<strong>Summary</strong>'));
+    assert.ok(html.includes('quoted release intro'));
+    assert.ok(html.includes('<p>Second quoted paragraph with <code>code</code></p>'));
+    assert.ok(html.includes('<p>Regular paragraph.</p>'));
+    assert.equal(html.includes('&gt;'), false);
+    assert.equal(html.includes('> **'), false);
+  });
+
+  it('contains the full reviewed release archive with safe, ordered entries', () => {
+    const snap = loadReleasesSnapshot();
+    assert.equal(snap.status, 'ok');
+    assert.equal(snap.releases.length, 30);
+
+    const tags = snap.releases.map((release) => release.tag);
+    assert.equal(new Set(tags).size, tags.length, 'release tags must be unique');
+    for (let i = 1; i < snap.releases.length; i++) {
+      const previous = Date.parse(snap.releases[i - 1]!.publishedAt);
+      const current = Date.parse(snap.releases[i]!.publishedAt);
+      assert.ok(previous >= current, 'releases must be ordered newest first');
+    }
+    for (const release of snap.releases) {
+      assert.match(release.url, /^https:\/\/github\.com\/xiajiajun516\/dsh-config-manager\/releases\/tag\//);
+      assert.ok(release.body.length > 0, `${release.tag} should include its body`);
+      assert.equal(/<script|<iframe|javascript:|on\w+\s*=/i.test(release.body), false, `${release.tag} body must be sanitized`);
+    }
+
+    const firstStable = snap.releases.find((release) => !release.prerelease);
+    const github = loadGitHubSnapshot();
+    assert.equal(github.latestRelease?.tag, firstStable?.tag);
   });
 });

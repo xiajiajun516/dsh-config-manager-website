@@ -24,7 +24,7 @@
 
 ## 3. Missing Translation Detection
 
-Implemented via `scripts/check-translations.mjs` (Phase 4–5 CI gate):
+Implemented via `scripts/guards/check-bilingual-parity.mjs` (active CI guard):
 - Fails CI if any file in `src/content/<col>/zh-cn/` lacks an identical relative path in `src/content/<col>/en/`, or vice versa.
 - Fails CI if any key in `src/i18n/ui.ts` is missing or empty in either locale.
 - Fails CI if a page lacks required `title`, `description`, `lastVerified`, or `sourceHash` frontmatter fields.
@@ -32,7 +32,7 @@ Implemented via `scripts/check-translations.mjs` (Phase 4–5 CI gate):
 ## 4. Stale Translation Detection
 
 Each paired markdown file carries `sourceHash` (referencing the upstream release tag such as `v0.20.0` or a content sync hash) and `lastVerified` (`YYYY-MM-DD`):
-- `scripts/check-translations.mjs` compares `sourceHash` between each `zh-cn` file and its `en` counterpart.
+- `scripts/guards/check-bilingual-parity.mjs` compares `sourceHash` between each `zh-cn` file and its `en` counterpart.
 - Mismatched `sourceHash` values trigger a CI failure or explicit warning gate (error on release branches) so one language never quietly drifts ahead of the other.
 - When updating facts in one language, update its counterpart in the **same PR**.
 

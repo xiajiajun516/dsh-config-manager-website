@@ -37,7 +37,7 @@ Answers all 7 core product questions cleanly without filler slogans:
 ## 3. Features Index & Detail Pages (`/<lang>/features/...`)
 
 - **Index (`/features/`)**: Brief 1-line intro + 6 structured capability cards showing `Implemented` status badge (Sync card notes `Partial` v2 diff/restore UI transparently) + concise CLI/GUI entrypoint summary.
-- **Detail (`/features/<slug>/`)**: Uses `FeatureLayout`:
+- **Detail (`/features/<slug>/`)**: Uses `DocsLayout` (shared reading shell):
   1. Breadcrumbs + Status `Badge` + H1 (`title`) + lead description
   2. Overview
   3. Applicable Scenarios

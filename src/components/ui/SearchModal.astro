@@ -125,24 +125,27 @@ const t = useTranslations(lang);
         li.id = `dcm-search-opt-${idx}`;
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', idx === snap.activeIndex ? 'true' : 'false');
+        li.dataset.url = hit.url;
 
-        const a = document.createElement('a');
-        a.href = hit.url;
-        a.className = 'dcm-search__hit';
-        if (idx === snap.activeIndex) a.dataset.active = 'true';
+        const hitEl = document.createElement('div');
+        hitEl.className = 'dcm-search__hit';
+        if (idx === snap.activeIndex) hitEl.dataset.active = 'true';
 
         const title = document.createElement('strong');
         appendHighlighted(title, hit.title, snap.query);
-        a.appendChild(title);
+        hitEl.appendChild(title);
 
         if (hit.excerpt) {
           const snippet = document.createElement('span');
           appendHighlighted(snippet, hit.excerpt, snap.query);
-          a.appendChild(snippet);
+          hitEl.appendChild(snippet);
         }
 
-        a.addEventListener('click', () => dialog!.close());
-        li.appendChild(a);
+        li.appendChild(hitEl);
+        li.addEventListener('click', () => {
+          dialog!.close();
+          window.location.href = hit.url;
+        });
         listEl!.appendChild(li);
 
         if (idx === snap.activeIndex) {
@@ -208,6 +211,11 @@ const t = useTranslations(lang);
           dialog.close();
           window.location.href = hit.url;
         }
+      } else if (e.key === 'Escape') {
+        // Native type="search" inputs consume Escape to clear the query in
+        // Chromium, which would otherwise leave the dialog open.
+        e.preventDefault();
+        dialog!.close();
       }
     });
   }
@@ -258,6 +266,7 @@ const t = useTranslations(lang);
     background-color: var(--dcm-bg-subtle);
     color: var(--dcm-text);
     text-decoration: none;
+    cursor: pointer;
   }
 
   .dcm-search :global(.dcm-search__hit:hover),

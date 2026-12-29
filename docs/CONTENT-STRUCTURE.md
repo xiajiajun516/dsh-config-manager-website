@@ -87,4 +87,4 @@ Standalone Astro page routes (non-collection, using shared layouts and `src/i18n
 
 - Every route in `features/`, `docs/`, and `developers/` must exist in **both** `zh-cn/` and `en/`.
 - Orphan markdown files outside the three collections or approved governance directories are prohibited.
-- Enforced by Astro Content Collections config + `scripts/check-translations.mjs` (Phase 2–5).
+- Enforced by Astro Content Collections config + `scripts/guards/check-bilingual-parity.mjs`.

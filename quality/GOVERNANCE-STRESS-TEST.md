@@ -16,7 +16,7 @@ All 8 guards are zero-dependency Node ESM CLI scripts returning exit code `0` on
 | 5 | **ADR Decision Constraints** | `scripts/guards/check-adr-constraints.mjs` | Blocks missing required ADR fields (10 fields), invalid ADR statuses, deleted historical ADR IDs (gaps in `ADR-001..ADR-NNN`), and unapproved core stack packages in `package.json` (`next`, `nuxt`, `vitepress`, `docusaurus`, `tailwindcss`, `@astrojs/starlight`, `vue`, `svelte`, etc.). |
 | 6 | **Main Repository Read-Only Boundary** | `scripts/guards/check-main-repo-boundary.mjs` | Blocks dirty/modified git status in `../dsh-config-manager` (or any delta beyond a SHA-256-pinned `--baseline` external-session snapshot in `.governance/external-main-repo-baseline.json`) and blocks forbidden main-repo write commands (`gh repo edit`, `homepageUrl` mutation, `git push` to main repo, `rm -rf`) inside website scripts and workflows. |
 | 7 | **Feature Truthfulness** | `scripts/guards/check-feature-truthfulness.mjs` | Blocks `TODO`/`TBD`/`FIXME`/`lorem ipsum` placeholders, unverified Discord links (`discord.gg`, `discord.com/invite`), unapproved npm download badges/endpoints (`img.shields.io/npm/dm`, `api.npmjs.org/downloads`), stale upstream `"5 model tools"` / `"5 个模型工具"` drift, and claiming known `Planned` features (`schema v2`, `streaming sync`) as `implemented`/`shipped`. |
-| 8 | **CI Quality Thresholds** | `scripts/guards/check-ci-gates.mjs` | Blocks `continue-on-error: true` bypassing verification, blocks `permissions: write-all`, verifies CI workflows run required gates (governance, typecheck, build, test, translations, tokens), and verifies deploy workflows declare `needs:` depending on verification. |
+| 8 | **CI Quality Thresholds** | `scripts/guards/check-ci-gates.mjs` | Blocks `continue-on-error: true` bypassing verification, blocks `permissions: write-all`, verifies CI workflows run required gates (governance, typecheck, build, test, translations, tokens), verifies deploy workflows declare `needs:` depending on verification, rejects unpinned action references (must be a full 40-character commit SHA), and rejects workflow-level `pages: write` / `id-token: write` (must be scoped to the deploy job). |
 
 ## 2. Adversarial Stress-Test Execution
 
@@ -25,7 +25,7 @@ Executed via:
 node scripts/run-stress-test.mjs
 ```
 
-The harness generates isolated temporary fixtures (inside `os.tmpdir()`, deleted in `finally`) representing both **deliberate rule violations (must exit `1`)** and **compliant baseline fixtures (must exit `0`)** across all 8 domains, plus live checks against the actual website and read-only main repositories. Results are captured verbatim in [`audit/governance-stress-test-report.md`](../audit/governance-stress-test-report.md).
+The harness generates isolated temporary fixtures (inside `os.tmpdir()`, deleted in `finally`) representing both **deliberate rule violations (must exit `1`)** and **compliant baseline fixtures (must exit `0`)** across all 8 domains, plus live checks against the actual website and read-only main repositories. Phase 5 adds supply-chain cases ST-37 (unpinned action tag) and ST-38 (workflow-level Pages write permissions), bringing the suite to **38 cases**; Phase 5 results are recorded in [`audit/phase-5-audit.md`](../audit/phase-5-audit.md) (the Phase 3 record remains in [`audit/governance-stress-test-report.md`](../audit/governance-stress-test-report.md)).
 
 ## 3. Rules That Cannot Be Fully Automated (Manual Review Required)
 

@@ -40,6 +40,11 @@
   font-weight: var(--dcm-weight-semibold);
 }
 
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .prose :not(pre) > code {
   font-family: var(--dcm-font-mono);
   font-size: 0.875em;
@@ -47,6 +52,11 @@
   color: var(--dcm-text);
   padding: 2px 6px;
   border-radius: var(--dcm-radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.prose a {
+  overflow-wrap: anywhere;
 }
 
 .prose pre {
@@ -69,7 +79,10 @@
 }
 
 .prose table {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   font-size: var(--dcm-text-sm);
   font-variant-numeric: tabular-nums;

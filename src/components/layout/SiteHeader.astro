@@ -25,7 +25,7 @@ const navItems = [
 
 <header class="dcm-header">
   <div class="container dcm-header__inner">
-    <a href={withBase(`/${lang}/`)} class="dcm-brand">
+    <a href={withBase(`/${lang}/`)} class="dcm-brand" aria-label="DSH Config Manager">
       <img src={withBase('/images/brand-icon.svg')} alt="" width="28" height="28" aria-hidden="true" />
       <span>DSH Config Manager</span>
     </a>
@@ -46,10 +46,12 @@ const navItems = [
         type="button"
         class="dcm-search-btn"
         data-dialog-open="search-modal"
-        aria-label={t('search.trigger')}
+        aria-label={`${t('search.trigger')} ⌘K`}
+        aria-keyshortcuts="Control+K Meta+K"
       >
+        <span class="dcm-search-btn__icon" aria-hidden="true">⌕</span>
         <span class="dcm-search-btn__text">{t('search.trigger')}</span>
-        <span class="dcm-search-btn__kbd"><Kbd>⌘K</Kbd></span>
+        <span class="dcm-search-btn__kbd" aria-hidden="true"><Kbd>⌘K</Kbd></span>
       </button>
 
       <LocaleSwitcher lang={lang} currentPath={currentPath} />
@@ -127,6 +129,12 @@ const navItems = [
     text-decoration: none;
   }
 
+  @media (max-width: 480px) {
+    .dcm-brand span {
+      display: none;
+    }
+  }
+
   .dcm-nav {
     display: none;
     align-items: center;
@@ -196,8 +204,7 @@ const navItems = [
     }
   }
 
-  .dcm-search-btn::before {
-    content: '⌕';
+  .dcm-search-btn__icon {
     font-size: var(--dcm-text-base);
     line-height: 1;
   }

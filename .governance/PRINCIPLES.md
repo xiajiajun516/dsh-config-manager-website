@@ -42,7 +42,7 @@
 - **Statement**: Simplified Chinese (`zh-CN`) and English (`en`) are first-class peers with symmetric URL slugs, paired frontmatter metadata, and complete UI string coverage.
 - **Scope**: All pages, docs, developer guides, navigation items, UI chrome, search index, and SEO `hreflang` tags.
 - **Enforcement**: Same-PR bilingual requirement per [`docs/TRANSLATION-POLICY.md`](../docs/TRANSLATION-POLICY.md); Zod schema validation and translation checker.
-- **Verification**: Automated translation parity script (`scripts/check-translations.mjs`, Phase 4–5) failing on missing slugs, missing UI keys, or mismatched `sourceHash` flags.
+- **Verification**: Automated translation parity guard (`scripts/guards/check-bilingual-parity.mjs`, active) failing on missing slugs, missing UI keys, or mismatched `sourceHash` flags.
 
 ## P7. Automation-First Enforcement
 

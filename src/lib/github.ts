@@ -230,6 +230,9 @@ export function renderSafeReleaseMarkdown(raw: string): string {
   let inList = false;
   let inFence = false;
   let fenceLines: string[] = [];
+  let inQuote = false;
+  let quoteParagraphs: string[] = [];
+  let quoteLines: string[] = [];
 
   const closeList = () => {
     if (inList) {
@@ -238,9 +241,25 @@ export function renderSafeReleaseMarkdown(raw: string): string {
     }
   };
 
+  const flushQuoteParagraph = () => {
+    if (quoteLines.length > 0) {
+      quoteParagraphs.push(`<p>${renderInlineMarkdown(escapeHtml(quoteLines.join(' ')))}</p>`);
+      quoteLines = [];
+    }
+  };
+
+  const closeQuote = () => {
+    if (!inQuote) return;
+    flushQuoteParagraph();
+    html.push(`<blockquote>${quoteParagraphs.join('')}</blockquote>`);
+    quoteParagraphs = [];
+    inQuote = false;
+  };
+
   for (const line of lines) {
     if (/^```/.test(line.trim())) {
       closeList();
+      closeQuote();
       if (!inFence) {
         inFence = true;
         fenceLines = [];
@@ -256,6 +275,17 @@ export function renderSafeReleaseMarkdown(raw: string): string {
       continue;
     }
 
+    const quoteMatch = /^\s*>\s?(.*)$/.exec(line);
+    if (quoteMatch) {
+      closeList();
+      inQuote = true;
+      const content = (quoteMatch[1] ?? '').trim();
+      if (content === '') flushQuoteParagraph();
+      else quoteLines.push(content);
+      continue;
+    }
+    closeQuote();
+
     const trimmed = line.trim();
     if (!trimmed) {
       closeList();
@@ -265,7 +295,7 @@ export function renderSafeReleaseMarkdown(raw: string): string {
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
     if (headingMatch) {
       closeList();
-      html.push(`<h4>${renderInlineMarkdown(escapeHtml(headingMatch[1] ?? ''))}</h4>`);
+      html.push(`<h3>${renderInlineMarkdown(escapeHtml(headingMatch[1] ?? ''))}</h3>`);
       continue;
     }
 
@@ -284,6 +314,7 @@ export function renderSafeReleaseMarkdown(raw: string): string {
   }
 
   closeList();
+  closeQuote();
   if (inFence && fenceLines.length > 0) {
     html.push(`<pre><code>${escapeHtml(fenceLines.join('\n'))}</code></pre>`);
   }

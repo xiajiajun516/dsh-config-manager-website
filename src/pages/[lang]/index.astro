@@ -105,7 +105,9 @@ const personas = [
     <section class="dcm-hero">
       <div class="container dcm-hero__grid">
         <div class="dcm-hero__copy">
-          <Badge variant="info" size="sm">{t('hero.eyebrow')}</Badge>
+          <div class="dcm-hero__eyebrow">
+            <Badge variant="info" size="sm">{t('hero.eyebrow')}</Badge>
+          </div>
           <h1 class="dcm-hero__title">{t('hero.title')}</h1>
           <p class="dcm-hero__subtitle">{t('hero.subtitle')}</p>
 
@@ -379,6 +381,19 @@ const personas = [
     display: flex;
     flex-direction: column;
     gap: var(--dcm-space-5);
+    min-width: 0;
+  }
+
+  .dcm-hero__eyebrow {
+    max-width: 100%;
+  }
+
+  .dcm-hero__eyebrow :global(.dcm-badge) {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.35;
+    border-radius: var(--dcm-radius-md);
   }
 
   .dcm-hero__title {

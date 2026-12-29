@@ -80,7 +80,7 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     line-height: var(--dcm-leading-normal);
   }
 
-  .dcm-release__body :global(h4) {
+  .dcm-release__body :global(h3) {
     font-size: var(--dcm-text-sm);
     font-weight: var(--dcm-weight-semibold);
     color: var(--dcm-text);
@@ -88,8 +88,26 @@ const safeHtml = renderSafeReleaseMarkdown(release.body);
     margin-bottom: var(--dcm-space-1);
   }
 
+  .dcm-release__body :global(blockquote) {
+    margin: 0 0 var(--dcm-space-3);
+    padding: var(--dcm-space-2) var(--dcm-space-4);
+    border-left: 3px solid var(--dcm-border-strong);
+    border-radius: var(--dcm-radius-sm);
+    background-color: var(--dcm-bg-subtle);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-release__body :global(blockquote p) {
+    margin: 0;
+  }
+
+  .dcm-release__body :global(blockquote p + p) {
+    margin-top: var(--dcm-space-2);
+  }
+
   .dcm-release__body :global(p:first-child),
-  .dcm-release__body :global(h4:first-child) {
+  .dcm-release__body :global(h3:first-child),
+  .dcm-release__body :global(blockquote:first-child) {
     margin-top: 0;
   }
 

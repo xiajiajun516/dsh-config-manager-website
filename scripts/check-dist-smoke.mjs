@@ -134,6 +134,111 @@ for (const rel of htmlFiles) {
   }
 }
 
+// ---- Additional SEO, sitemap, robots & build-output security checks ----
+const SITE_ORIGIN = 'https://xiajiajun516.github.io';
+const SITE_BASE = `${SITE_ORIGIN}${BASE}/`;
+const titleOwners = new Map();
+const descriptionOwners = new Map();
+const localizedPageUrls = new Set();
+const localizedRe = /^(zh-cn|en)\/(.*)index\.html$/;
+
+for (const rel of htmlFiles) {
+  const html = fs.readFileSync(path.join(DIST, rel), 'utf8');
+  const localeMatch = localizedRe.exec(rel);
+  if (localeMatch) {
+    const locale = localeMatch[1];
+    const route = localeMatch[2] ?? '';
+    const zhUrl = `${SITE_BASE}zh-cn/${route}`;
+    const enUrl = `${SITE_BASE}en/${route}`;
+    const canonical = locale === 'zh-cn' ? zhUrl : enUrl;
+    localizedPageUrls.add(canonical);
+
+    const title = /<title>([^<]+)<\/title>/.exec(html)?.[1] ?? '';
+    const previousTitle = titleOwners.get(title);
+    if (previousTitle) errors.push(`${rel}: duplicate <title> "${title}" (also in ${previousTitle})`);
+    else titleOwners.set(title, rel);
+
+    const description = /<meta name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
+    const previousDescription = descriptionOwners.get(description);
+    if (previousDescription) errors.push(`${rel}: duplicate meta description (also in ${previousDescription})`);
+    else descriptionOwners.set(description, rel);
+
+    if (!html.includes(`<link rel="canonical" href="${canonical}"`)) {
+      errors.push(`${rel}: canonical URL mismatch (expected ${canonical})`);
+    }
+    if (!html.includes(`<link rel="alternate" hreflang="zh-CN" href="${zhUrl}"`)) {
+      errors.push(`${rel}: hreflang zh-CN mismatch (expected ${zhUrl})`);
+    }
+    if (!html.includes(`<link rel="alternate" hreflang="en" href="${enUrl}"`)) {
+      errors.push(`${rel}: hreflang en mismatch (expected ${enUrl})`);
+    }
+    if (!html.includes(`<link rel="alternate" hreflang="x-default" href="${enUrl}"`)) {
+      errors.push(`${rel}: hreflang x-default mismatch (expected ${enUrl})`);
+    }
+    if (!html.includes(`<meta property="og:url" content="${canonical}"`)) {
+      errors.push(`${rel}: og:url mismatch (expected ${canonical})`);
+    }
+    if (!html.includes(`<meta property="og:image" content="${SITE_BASE}images/og-cover.png"`)) {
+      errors.push(`${rel}: og:image must use the absolute og-cover.png URL`);
+    }
+    if (!html.includes(`<meta name="twitter:image" content="${SITE_BASE}images/og-cover.png"`)) {
+      errors.push(`${rel}: twitter:image must use the absolute og-cover.png URL`);
+    }
+    if (!html.includes('<meta name="twitter:card" content="summary_large_image"')) {
+      errors.push(`${rel}: missing twitter:card summary_large_image`);
+    }
+  }
+
+  if (/<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i.test(html)) errors.push(`${rel}: external script detected`);
+  if (/<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*\bhref\s*=\s*["']https?:\/\//i.test(html)) {
+    errors.push(`${rel}: external stylesheet detected`);
+  }
+  if (/<img\b[^>]*\bsrc\s*=\s*["']https?:\/\//i.test(html)) errors.push(`${rel}: external image detected`);
+  if (/<(iframe|object|embed)\b/i.test(html)) errors.push(`${rel}: embedded iframe/object/embed detected`);
+  if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) errors.push(`${rel}: inline event handler attribute detected`);
+  if (/(?:href|src)\s*=\s*["']\s*(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(html)) {
+    errors.push(`${rel}: dangerous URL scheme detected`);
+  }
+}
+
+const sitemapLocs = fs.existsSync(sitemap0Path)
+  ? [...fs.readFileSync(sitemap0Path, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+  : [];
+const sitemapLocalized = new Set(sitemapLocs.filter((url) => /\/(zh-cn|en)\//.test(url)));
+for (const url of localizedPageUrls) {
+  if (!sitemapLocalized.has(url)) errors.push(`sitemap missing localized page: ${url}`);
+}
+for (const url of sitemapLocalized) {
+  if (!localizedPageUrls.has(url)) errors.push(`sitemap lists unknown localized page: ${url}`);
+}
+
+const robotsPath = path.join(DIST, 'robots.txt');
+if (fs.existsSync(robotsPath)) {
+  const robots = fs.readFileSync(robotsPath, 'utf8');
+  if (!robots.includes(`Sitemap: ${SITE_BASE}sitemap-index.xml`)) errors.push('robots.txt: missing canonical Sitemap URL');
+  if (!/User-agent:\s*\*/i.test(robots)) errors.push('robots.txt: missing User-agent directive');
+} else {
+  errors.push('robots.txt: missing file');
+}
+
+function walkAll(dir, base = dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkAll(full, base, out);
+    else out.push(path.relative(base, full).split(path.sep).join('/'));
+  }
+  return out;
+}
+
+const allDistFiles = walkAll(DIST);
+for (const rel of allDistFiles) {
+  if (rel.endsWith('.map')) errors.push(`source map published in dist: ${rel}`);
+}
+for (const rel of allDistFiles.filter((file) => /\.(?:js|css|mjs)$/i.test(file))) {
+  const text = fs.readFileSync(path.join(DIST, rel), 'utf8');
+  if (text.includes('sourceMappingURL=')) errors.push(`${rel}: sourceMappingURL reference found`);
+}
+
 const pfEntryPath = path.join(DIST, 'pagefind', 'pagefind-entry.json');
 if (fs.existsSync(pfEntryPath)) {
   const pfEntry = JSON.parse(fs.readFileSync(pfEntryPath, 'utf8'));

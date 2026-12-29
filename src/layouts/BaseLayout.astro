@@ -79,10 +79,26 @@ const ogImageAlt = lang === 'zh-cn'
   <body>
     <a href="#main-content" class="skip-link">{t('a11y.skipToContent')}</a>
     <SiteHeader lang={lang} currentPath={currentPath} />
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
     <SiteFooter lang={lang} currentPath={currentPath} />
     <SearchModal lang={lang} />
+    <script>
+      const markScrollableRegions = () => {
+        document.querySelectorAll<HTMLElement>('.prose table, .table-scroll').forEach((el) => {
+          if (el.scrollWidth > el.clientWidth + 1 && !el.hasAttribute('tabindex')) {
+            el.setAttribute('tabindex', '0');
+          }
+        });
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', markScrollableRegions, { once: true });
+      } else {
+        markScrollableRegions();
+      }
+      window.addEventListener('load', markScrollableRegions, { once: true });
+      window.addEventListener('resize', markScrollableRegions, { passive: true });
+    </script>
   </body>
 </html>

@@ -99,3 +99,14 @@ Verified results on `spike/svgo-overrides-test`:
 2. **Before Phase 6 deployment**, choose one of:
    - **Option 1 (Preferred if released)**: Upgrade `astro` / `svgo` once `svg/svgo#2349` ships in a published `svgo` release.
    - **Option 2 (Verified ready today)**: Merge `spike/svgo-overrides-test` (`3dfb461`) to reach **0 Critical / 0 High / 0 Moderate / 0 Low** immediately, with a follow-up note to remove the scoped `overrides` block once `svgo` publishes its native `css-select@7` bump.
+
+---
+
+## 6. Phase 5 Addendum (`2026-12-29`)
+
+> **Maintainer decisions recorded**: `spike/svgo-overrides-test` stays unmerged until upstream `svgo` ships the fix (re-audit before Phase 6); Playwright + axe-core dev dependencies were approved after compatibility/security review.
+
+- **Dependencies added (dev-only, ADR-007)**: `@playwright/test@1.66.1` (Node `>=20`), `@axe-core/playwright@4.14.1` (Node `>=22.12.0`, peer `playwright-core >=1.0.0`), `playwright-core@1.66.1`, `axe-core@4.14.1`. `npm audit` before and after adding them is unchanged: **0 Critical / 2 High / 3 Moderate / 0 Low (5 total)**, all still traced to the single `astro@7.5.4 → svgo@4.1.0` chain; no new advisories are attributable to the test tooling. No runtime dependency was added or changed.
+- **SVGO spike branch**: `spike/svgo-overrides-test` (`3dfb461`) remains **unmerged** and untouched; it still holds the verified zero-audit override experiment. Upstream status at audit time: `svgo@4.1.0` is still the latest release (declares `css-select@^6.0.0`, `css-what@^7.0.0`); `svg/svgo#2349` is open; PR `svg/svgo#2357` (css-select v7 + css-what 8.1) is open and unmerged. Re-audit required before Phase 6.
+- **New security controls**: every GitHub Action is pinned to a full 40-character commit SHA; `pages: write` / `id-token: write` are scoped to the deploy job only; `check-ci-gates.mjs` enforces both with stress cases ST-37/ST-38; `.github/dependabot.yml` now covers weekly `npm` and `github-actions` updates (remote activation pending Phase 6).
+- **Residual risk statement**: the Phase 5 checks confirm that the vulnerable `svgo` chain is not invoked by the current website build path (the site does not enable `experimental.svgOptimizer` and serves static images from `public/`), but this is a reachability mitigation, not a dependency fix. Phase 6 must not start until the maintainer re-reviews the 2 High + 3 Moderate findings (upstream upgrade preferred, or an explicitly approved temporary override).

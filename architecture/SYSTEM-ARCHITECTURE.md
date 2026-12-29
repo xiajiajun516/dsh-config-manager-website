@@ -43,7 +43,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 | Layer | Directory | Responsibility | Forbidden |
 | --- | --- | --- | --- |
 | **Routes / Pages** | `src/pages/` | Bind URLs, query Content Collections/data snapshots, pass typed props to Layouts/Sections. | Inline CSS values, duplicated UI markup, raw API fetches. |
-| **Layouts** | `src/layouts/` | Page shells (`BaseLayout`, `DocsLayout`, `FeatureLayout`), HTML `<head>`, SEO tags, landmarks, header/footer assembly. | Hardcoded locale strings (use `src/i18n/ui.ts`). |
+| **Layouts** | `src/layouts/` | Page shells (`BaseLayout`, `DocsLayout` — feature and developer detail pages use `DocsLayout`), HTML `<head>`, SEO tags, landmarks, header/footer assembly. | Hardcoded locale strings (use `src/i18n/ui.ts`). |
 | **Sections** | `src/components/sections/` | Homepage/community/changelog composite blocks built exclusively from UI primitives. | Inventing custom button/card/alert styles. |
 | **UI Primitives** | `src/components/ui/` | Reusable locked primitives defined in [`design/UI-COMPONENTS.md`](../design/UI-COMPONENTS.md). | Page-specific copy or route coupling. |
 | **Content** | `src/content/` | Validated bilingual Markdown/MDX documents. | Raw HTML script tags or unverified claims. |
@@ -75,7 +75,8 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 
 - Hosting: **GitHub Pages** free tier (`https://xiajiajun516.github.io/dsh-config-manager-website/`).
 - Astro config: `site: 'https://xiajiajun516.github.io'`, `base: '/dsh-config-manager-website'`, `trailingSlash: 'always'`.
-- Deployed solely by `.github/workflows/deploy.yml` after all mandatory CI quality gates pass (never deploying broken builds).
+- Deployed solely by `.github/workflows/deploy-pages.yml` after the `verify-and-build` job (governance, guards, stress, typecheck, unit tests, build, smoke, external links, Playwright/axe tests) passes; the deploy job declares `needs: verify-and-build`.
+- Workflows pin every GitHub Action to a full 40-character commit SHA; `pages: write` and `id-token: write` are scoped to the `deploy` job only (`check-ci-gates.mjs`, stress cases ST-37/ST-38). No deployment has been executed yet (Phase 6).
 - Includes custom `404.html` with base-path-aware links back to `/zh-cn/` and `/en/`.
 
 ## 8. SEO Architecture
@@ -93,3 +94,12 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 - Only main content regions marked with `data-pagefind-body` are indexed (excluding header, footer, sidebar, and nav noise).
 - Pages tag `data-pagefind-filter="lang:zh-cn"` or `lang:en` so the search modal shows results strictly in the active language.
 - Supports both Chinese (CJK segmentation) and English full-text queries across titles, headings, and body copy with keyboard navigation (`⌘K` / `Ctrl+K`, Arrow keys, `Enter`, `Esc`).
+
+## 10. Testing & CI Automation (Phase 5)
+
+- **Unit (`npm test`)**: `node:test` under `tests/unit/` covers i18n routing, navigation, GitHub snapshot validation/sanitization, the GitHub sync script, the search controller and theme preference logic.
+- **Governance**: `node scripts/check-governance.mjs`, the 8 guards in `scripts/guards/`, and `scripts/run-stress-test.mjs` (38 adversarial/compliant cases in Phase 5).
+- **Built output & SEO**: `scripts/check-dist-smoke.mjs` validates all 66 HTML pages, the sitemap localized URL set, robots.txt, canonical/hreflang/OG/Twitter tags, title/description uniqueness, OG image dimensions, JSON-LD, local refs, HTTP 200 routes, absence of external resources/event-handler attributes/source maps in build output, and Pagefind languages.
+- **Browser (`npm run test:e2e`)**: Playwright 1.66.1 (Chromium) serves `dist/` under `/dsh-config-manager-website/` via `tests/e2e/serve-dist.mjs`; specs cover E2E flows, language/theme/search/keyboard behavior, the 375/768/1024/1440 responsive matrix, skip-link/focus/dialog keyboard checks, axe-core WCAG 2.1 AA scans in light/dark themes (zero critical/serious allowed), and lab performance/asset-budget checks. Reports are written to `playwright-report/` and `test-results/` (git-ignored).
+- **External links (`npm run check:links`)**: `scripts/check-external-links.mjs` checks every unique external link in `dist/` (180 links in Phase 5) and fails on broken links or third-party subresources.
+- **CI integration**: `ci.yml` and the `deploy-pages.yml` verification job run governance, guards, stress, typecheck, unit tests, build, smoke, external links and Playwright tests. `sync-releases.yml` runs the sync script, tests/guards/build/smoke, and commits only snapshot data changes.

@@ -40,8 +40,8 @@ Why Option A wins over Starlight/VitePress/Docusaurus:
 | Static Search | `pagefind` | Zero-cost static indexing with CJK (`zh-CN`) + English support |
 | SEO / Sitemap | `@astrojs/sitemap` | Native build-time sitemap honoring site & base path |
 | Unit Tests | `node:test` (Node 22/24 built-in) | Zero extra test framework dependency (matches main repo habit) |
-| Browser E2E & A11y | `@playwright/test` + `@axe-core/playwright` | Reliable real-browser responsive, flow, and WCAG AA verification |
-| Link Checking | Built-in Node script / `lychee` or `htmltest` (decided in Phase 5) | Verifies internal & external links in built `dist/` |
+| Browser E2E & A11y | `@playwright/test` (`^1.66.1`) + `@axe-core/playwright` (`^4.14.1`), Chromium project | Real-browser responsive, flow, keyboard and WCAG 2.1 AA verification; dev-only dependencies locked by ADR-007 (`@axe-core/playwright` requires Node `>=22.12.0`, satisfied by project engines) |
+| Link Checking | `scripts/check-external-links.mjs` (Node fetch, concurrency 6, 2 retries) | Verifies external links in built `dist/` and rejects third-party subresources (active Phase 5, G8) |
 | Hosting & CI/CD | GitHub Pages + GitHub Actions | Free, integrated with GitHub repo, least-privilege deployment |
 | Runtime Requirement | Node `^22.23.4 \|\| >=24.0.0` (CI pinned to Node `24`) | Required by `astro@7.5.4` (main plugin itself supports `^22.19.0 \|\| >=24.0.0`) |
 
@@ -54,3 +54,5 @@ Before adding ANY new npm package to `package.json`:
    - **Minor dev/tooling dependency** (e.g., linter plugin): justify in PR description.
    - **Core runtime or build dependency** (affects output HTML/JS/CSS or architecture): requires an `Accepted` ADR in [`.governance/DECISIONS.md`](../.governance/DECISIONS.md).
 4. Pin versions deterministically via `package-lock.json` and install with `npm ci` in CI.
+
+Phase 5 approved dev-only additions (`2026-12-29`): `@playwright/test@^1.66.1` and `@axe-core/playwright@^4.14.1` were reviewed for Node compatibility, peer dependencies and audit impact (ADR-007). `npm audit` remained at the 5 pre-existing `svgo`-chain advisories; no runtime dependencies were added.

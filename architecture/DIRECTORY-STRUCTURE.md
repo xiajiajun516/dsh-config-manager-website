@@ -8,7 +8,8 @@
 ```text
 dsh-config-manager-website/
 ├── AGENTS.md                       # Unified entry point for developers & AI Agents
-├── README.md                       # Website repo overview, local dev, build & deploy guide
+├── README.md                       # Website repo overview, local dev, build, test & deploy guide
+├── playwright.config.ts            # Playwright E2E / responsive / a11y / performance configuration
 ├── .gitignore                      # Excludes node_modules, dist, .astro, pagefind, .env
 │
 ├── .governance/                    # Phase 0 project governance rules & ADRs
@@ -80,18 +81,18 @@ dsh-config-manager-website/
 │   │   ├── check-main-repo-boundary.mjs
 │   │   ├── check-feature-truthfulness.mjs
 │   │   └── check-ci-gates.mjs
-│   ├── check-links.mjs             # (Phase 5) Built dist/ internal/external links
-│   └── sync-github-data.mjs        # (Phase 4–5) GitHub metadata & releases sync
+│   ├── check-dist-smoke.mjs        # Active built-output, SEO/OG, security & HTTP smoke check
+│   ├── check-external-links.mjs    # Active G8 external link & external resource checker
+│   └── sync-github-data.mjs        # Active GitHub metadata & releases sync
 │
 ├── src/                            # (Phase 4) Astro 7 website source
 │   ├── content.config.ts           # Zod Content Collections schema
 │   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404)
-│   ├── layouts/                    # BaseLayout, DocsLayout, FeatureLayout
+│   ├── layouts/                    # BaseLayout, DocsLayout
 │   ├── components/
 │   │   ├── ui/                     # Locked core primitives (Button, Card, Dialog, etc.)
 │   │   ├── layout/                 # SiteHeader, SiteFooter
-│   │   ├── docs/                   # DocsSidebar, TableOfContents
-│   │   └── sections/               # Homepage & hub sections
+│   │   └── docs/                   # DocsSidebar, TableOfContents (composite sections live in pages/ and reuse ui primitives)
 │   ├── content/                    # Mirrored bilingual markdown/MDX collections
 │   │   ├── features/{zh-cn,en}/
 │   │   ├── docs/{zh-cn,en}/
@@ -99,13 +100,13 @@ dsh-config-manager-website/
 │   ├── i18n/                       # ui.ts (typed dictionaries), routing.ts
 │   ├── styles/                     # tokens.css (--dcm-*), base.css, prose.css
 │   ├── data/                       # Validated github.json & releases.json snapshots
-│   └── lib/                        # Pure helpers (dates, formatting, base path)
+│   └── lib/                        # Pure helpers (github.ts, navigation.ts, search-controller.ts, theme.ts)
 │
 ├── public/                         # Static assets copied verbatim (favicon, robots.txt, images)
-├── tests/                          # Unit tests (node:test) & Playwright E2E/a11y tests
+├── tests/                          # unit/ (node:test) & e2e/ (Playwright + axe-core specs + serve-dist.mjs)
 ├── .github/
-│   ├── workflows/                  # ci.yml, deploy.yml, sync-releases.yml
-│   └── dependabot.yml              # Dependency & Actions update checks
+│   ├── workflows/                  # ci.yml, deploy-pages.yml, sync-releases.yml
+│   └── dependabot.yml              # Weekly npm + GitHub Actions update checks
 └── package.json                    # (Phase 4) Scripts & pinned dependencies
 ```
 
@@ -114,12 +115,12 @@ dsh-config-manager-website/
 Allowed import directions (acyclic):
 
 ```text
-pages/ ──► layouts/ ──► components/{layout,docs,sections}/ ──► components/ui/
+pages/ ──► layouts/ ──► components/{layout,docs}/ ──► components/ui/
   │           │                         │                            │
   └───────────┴─────────────────────────┴────────────────────────────┴──► i18n/, lib/, data/
 styles/tokens.css ──► styles/base.css & component styles (never reversed)
 ```
 
-- `components/ui/` MUST NOT import from `pages/`, `layouts/`, or `components/sections/`.
+- `components/ui/` MUST NOT import from `pages/` or `layouts/`.
 - `src/content/` MUST NOT contain executable scripts or raw API calls.
 - Scripts under `scripts/` MUST stay zero-dependency or use only already-approved devDependencies.

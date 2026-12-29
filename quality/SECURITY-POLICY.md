@@ -11,14 +11,14 @@
 ## 2. GitHub Actions Least Privilege
 
 - Declare explicit top-level `permissions: contents: read` on CI verification workflows.
-- Grant `pages: write` and `id-token: write` **only** to the dedicated deploy job in `deploy.yml`.
+- Grant `pages: write` and `id-token: write` **only** to the dedicated deploy job in `deploy-pages.yml` (never at workflow top level; enforced by `scripts/guards/check-ci-gates.mjs`).
 - Grant `contents: write` **only** if a scheduled sync workflow commits snapshot updates directly (preferred alternative: open a PR or generate snapshots dynamically at build time without writing to `main`).
-- Pin third-party GitHub Actions to full commit SHAs where practical (matching the main repository's supply-chain practice).
+- Pin every GitHub Action to a full 40-character commit SHA with a version comment (enforced by `scripts/guards/check-ci-gates.mjs`, stress cases ST-37/ST-38).
 - Validate untrusted PR code in isolated jobs with read-only tokens; never expose write permissions to fork PRs.
 
 ## 3. Supply-Chain & Dependency Security
 
-- Enable **Dependabot** (`.github/dependabot.yml`) for `npm` and `github-actions` ecosystems (Phase 5).
+- `.github/dependabot.yml` configures weekly updates for the `npm` and `github-actions` ecosystems; remote PR automation becomes active once the repository is published in Phase 6.
 - Run `npm audit --omit=dev` review on dependency changes and resolve high/critical vulnerabilities promptly.
 - Keep client-side third-party scripts at **zero**: no external analytics trackers, ad tags, unvetted CDN scripts, or runtime font trackers.
 

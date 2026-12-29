@@ -14,8 +14,8 @@
 | G5 | **Content Validation** (Astro Content Collections Zod) | Verifies required frontmatter metadata, valid `lang`, `status`, dates, and unique slugs. | Any invalid/missing frontmatter field. | Phase 4–5 |
 | G6 | **Production Build + Pagefind** (`astro build && pagefind --site dist`) | Confirms full static site compiles and bilingual search index builds cleanly. | Build error or missing search index output. | Phase 4–5 |
 | G7 | **Unit Tests** (`node --test tests/unit/*.test.ts`) | Verifies routing, language detection, base-path helper, GitHub snapshot fallback, and utility logic. | Any failing assertion. | Phase 4–5 |
-| G8 | **Link Check** | Validates every internal route, anchor, image asset, and critical external link in built `dist/`. | Any broken internal link, missing asset, or 404 external link (explicitly allowlisted only for rate-limited/auth-gated hosts). | Phase 5 |
-| G9 | **Accessibility & Responsive E2E** (Playwright + `axe-core`) | Verifies core user flows, theme switching, language switch/persistence, search, zero horizontal overflow (375/768/1024/1440), and WCAG 2.1 AA. | Any flow failure, horizontal overflow, or critical/serious `axe-core` violation. | Phase 5–6 |
+| G8 | **Link Check** | Validates every internal route, anchor, image asset, and critical external link in built `dist/`. | Any broken internal link, missing asset, or 404 external link (explicitly allowlisted only for rate-limited/auth-gated hosts). | **Phase 5+ (Active)** |
+| G9 | **Accessibility & Responsive E2E** (Playwright + `axe-core`) | Verifies core user flows, theme switching, language switch/persistence, search, keyboard operation, zero horizontal overflow (375/768/1024/1440), and WCAG 2.1 AA. | Any flow failure, horizontal overflow, or critical/serious `axe-core` violation. | **Phase 5+ (Active)** |
 
 ## 2. Rule ↔ Gate Traceability
 
@@ -27,9 +27,11 @@
 
 ## 3. CI Execution Order
 
-`G1 → G2 → G3 → G4 → G6 (includes G5) → G7 → G8 → G9 → Deploy GitHub Pages (main only)`
+`G1 → G2 → G4 → G6 (includes G5) → G7 → G8 (smoke + check:links) → G9 (Playwright + axe) → Deploy GitHub Pages (main only)`
 
-Deployment to GitHub Pages MUST depend on ALL required gates succeeding (`needs: verify`).
+Deployment to GitHub Pages MUST depend on ALL required gates succeeding (`needs: verify-and-build`).
+
+> **Implementation status (`2026-12-29`, Phase 5)**: G1, G2, G4–G7 pass locally and in CI commands; G8 is implemented by `node scripts/check-dist-smoke.mjs` (internal/SEO/build-output) plus `npm run check:links` (external links/subresources); G9 is implemented by `npm run test:e2e` (Playwright Chromium + axe-core WCAG 2.1 AA + responsive + keyboard + performance). **G3 lint is not implemented** and is recorded as an open finding in [`audit/phase-5-audit.md`](../audit/phase-5-audit.md); it requires a separate tooling decision and is not silently waived. CI also enforces SHA-pinned GitHub Actions and job-scoped deploy permissions via `scripts/guards/check-ci-gates.mjs` (stress cases ST-37/ST-38).
 
 ## 4. Non-Automatable Standards
 

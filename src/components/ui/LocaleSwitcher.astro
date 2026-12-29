@@ -11,16 +11,16 @@ const { lang, currentPath } = Astro.props;
 const target: Locale = lang === 'zh-cn' ? 'en' : 'zh-cn';
 const targetHref = switchLocalePath(currentPath, target);
 const t = useTranslations(lang);
-const label = target === 'zh-cn' ? t('lang.zhCn') : t('lang.en');
+const visibleLabel = target === 'zh-cn' ? '中文' : 'EN';
 ---
 
 <a
   href={targetHref}
   class="dcm-lang-switch"
   data-lang-choice={target}
-  aria-label={`${t('lang.switchLabel')}: ${label}`}
+  aria-label={`${t('lang.switchLabel')}: ${visibleLabel}`}
 >
-  {target === 'zh-cn' ? '中文' : 'EN'}
+  {visibleLabel}
 </a>
 
 <script>

@@ -211,7 +211,7 @@ try {
   runGuard('ST-31', 'CI Gates', 'permissions: write-all rejected', 'check-ci-gates.mjs', ['--workflows', d8Perm], false, 'write-all');
 
   const d8Ungated = path.join(tmpBase, 'd8-ungated');
-  write(path.join(d8Ungated, 'deploy.yml'), 'jobs:\n  deploy:\n    steps:\n      - uses: actions/deploy-pages@v4\n');
+  write(path.join(d8Ungated, 'deploy.yml'), 'jobs:\n  deploy:\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n');
   runGuard('ST-32', 'CI Gates', 'Ungated GitHub Pages deploy without needs: rejected', 'check-ci-gates.mjs', ['--workflows', d8Ungated], false, 'needs:');
 
   const d8MissGate = path.join(tmpBase, 'd8-miss-gate');
@@ -220,13 +220,24 @@ try {
 
   const d8Clean = path.join(tmpBase, 'd8-clean');
   write(path.join(d8Clean, 'ci.yml'), 'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - run: node scripts/check-governance.mjs\n      - run: node scripts/guards/check-design-tokens.mjs\n      - run: node scripts/guards/check-bilingual-parity.mjs\n      - run: npm run typecheck\n      - run: npm run build\n      - run: npm test\n');
-  write(path.join(d8Clean, 'deploy.yml'), 'jobs:\n  deploy:\n    needs: verify\n    steps:\n      - uses: actions/deploy-pages@v4\n');
+  write(path.join(d8Clean, 'deploy.yml'), 'jobs:\n  deploy:\n    needs: verify\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n');
   runGuard('ST-34', 'CI Gates', 'Compliant least-privilege CI + gated deploy workflow', 'check-ci-gates.mjs', ['--workflows', d8Clean], true);
+
+  const d8Unpinned = path.join(tmpBase, 'd8-unpinned');
+  write(path.join(d8Unpinned, 'ci.yml'), 'permissions:\n  contents: read\njobs:\n  verify:\n    steps:\n      - uses: actions/checkout@v4\n');
+  runGuard('ST-37', 'CI Gates', 'Unpinned action tag rejected (must use full commit SHA)', 'check-ci-gates.mjs', ['--workflows', d8Unpinned], false, 'commit SHA');
+
+  const d8TopPerm = path.join(tmpBase, 'd8-top-perm');
+  write(
+    path.join(d8TopPerm, 'deploy.yml'),
+    'permissions:\n  contents: read\n  pages: write\n  id-token: write\njobs:\n  deploy:\n    needs: verify\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n'
+  );
+  runGuard('ST-38', 'CI Gates', 'Workflow-level pages/id-token write rejected (must be job-scoped)', 'check-ci-gates.mjs', ['--workflows', d8TopPerm], false, 'least privilege');
 } finally {
   fs.rmSync(tmpBase, { recursive: true, force: true });
 }
 
-console.log('=== Governance Stress Test Report (8 Domains, 36 Cases) ===');
+console.log(`=== Governance Stress Test Report (8 Domains, ${results.length} Cases) ===`);
 let passed = 0;
 let failed = 0;
 for (const r of results) {

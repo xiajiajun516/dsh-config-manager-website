@@ -5,7 +5,7 @@
 ## 1. Continuous Deployment (GitHub Pages)
 
 - **Branch model**: `main` is the single deployable branch. Direct unverified pushes to `main` are discouraged once CI is active.
-- **Deploy gate**: `.github/workflows/deploy.yml` runs **only** after all quality gates in [`QUALITY-STANDARDS.md`](QUALITY-STANDARDS.md) pass (`needs: verify`).
+- **Deploy gate**: `.github/workflows/deploy-pages.yml` runs **only** after all quality gates in [`QUALITY-STANDARDS.md`](QUALITY-STANDARDS.md) pass (`needs: verify-and-build`), and grants `pages: write` / `id-token: write` only to the dedicated deploy job.
 - **No partial publishes**: A failed lint, typecheck, translation check, link check, build, or test MUST abort deployment and preserve the previous live GitHub Pages site.
 - **Post-deploy verification**: Phase 6 checks the live GitHub Pages URL (`https://xiajiajun516.github.io/dsh-config-manager-website/`), verifying HTTP 200 on `/`, `/zh-cn/`, `/en/`, static assets, and `404.html`.
 

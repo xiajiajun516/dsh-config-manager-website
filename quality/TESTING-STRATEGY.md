@@ -4,8 +4,8 @@
 
 ## Layer 1: Static Governance & Style Guards (Fast, Zero-Browser)
 - `scripts/check-governance.mjs` — verifies governance files, cross-links, tokens spec, 11 UI components, ADR statuses.
-- `scripts/check-css-tokens.mjs` (Phase 4–5) — bans raw hex/rgb values outside `src/styles/tokens.css`.
-- `scripts/check-translations.mjs` (Phase 4–5) — enforces 1:1 `zh-cn` ↔ `en` content files, frontmatter `sourceHash`, and UI key completeness.
+- `scripts/guards/check-design-tokens.mjs` — bans raw hex/rgb values outside `src/styles/tokens.css`.
+- `scripts/guards/check-bilingual-parity.mjs` — enforces 1:1 `zh-cn` ↔ `en` content files, frontmatter `sourceHash`, and UI key completeness.
 
 ## Layer 2: Compiler, Schema & Index Verification
 - `astro check` + `tsc --noEmit` — catches type errors, broken component props, invalid locale keys.
@@ -27,6 +27,8 @@ Target pure deterministic logic under `src/lib/`, `src/i18n/`, and `scripts/`:
   - Valid `<title>`, `<meta name="description">`, `<link rel="canonical">`, and bidirectional `hreflang` on every localized page.
   - Zero broken internal links, missing images, or wrong subpath prefixes.
   - External link verification (reporting real failures explicitly without faking success).
+- `scripts/check-dist-smoke.mjs` additionally validates canonical/hreflang/OG/Twitter URL accuracy, title/description uniqueness, `robots.txt`, sitemap↔page consistency, OG image dimensions, JSON-LD, HTTP 200 subpath routes, and build-output security (no external scripts/styles/images, no iframes/event-handler attributes/dangerous URL schemes/source maps).
+- `scripts/check-external-links.mjs` (`npm run check:links`) verifies every unique external link in `dist/` (redirects followed, 429/5xx retried twice) and fails on broken links or third-party subresources; JSON report at `test-results/external-links.json`.
 
 ## Layer 5: Playwright Browser E2E, Responsive & Accessibility
 Run against built `dist/` served under the **real GitHub Pages subpath** (`/dsh-config-manager-website/`):
@@ -37,3 +39,5 @@ Run against built `dist/` served under the **real GitHub Pages subpath** (`/dsh-
 5. **Responsive matrix**: `375×812` (Mobile), `768×1024` (Tablet), `1024×768` (Laptop), `1440×900` (Desktop) — assert `scrollWidth <= innerWidth` on all core pages.
 6. **Accessibility (`axe-core`)**: 0 critical / 0 serious WCAG 2.1 AA violations in both Light and Dark themes on core pages.
 7. **Console/network hygiene**: Zero uncaught JS exceptions, zero failed local asset requests (HTTP ≥ 400).
+
+**Phase 5 implementation (`2026-12-29`)**: `@playwright/test@^1.66.1` (Chromium project) + `@axe-core/playwright@^4.14.1`; configuration in `playwright.config.ts`; static subpath server in `tests/e2e/serve-dist.mjs`; specs under `tests/e2e/`: `site.spec.ts` (routes, header navigation, 404, full release bodies and release links), `language.spec.ts` (root detection, persistence, deep-route switching), `search.spec.ts` (English/Chinese results, keyboard navigation, Escape, empty state), `theme.spec.ts` (system follow, manual persistence, aria-checked), `responsive.spec.ts` (375/768/1024/1440 matrix, menus, dialogs, tables, code blocks, footer, touch targets), `a11y.spec.ts` (axe tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` in light/dark plus open search dialog; heading/alt/H1 structure), `keyboard.spec.ts` (skip link, theme menu arrows, focus trap, Tabs, copy button, mobile navigation and docs drawer), `performance.spec.ts` (asset inventory budgets, lab LCP/CLS/TTFB, zero third-party requests). Commands: `npm run test:e2e` (builds then runs), `npx playwright test` (runs against existing `dist/`). Artifacts: `playwright-report/` (HTML, git-ignored) and `test-results/` (`results.json`, `phase5-assets.json`, `phase5-lab-metrics.json`). Automated axe results are supplemented by scripted keyboard/focus checks and manual review; they are **not** a full WCAG 2.1 AA certification (no screen-reader or real-device testing).

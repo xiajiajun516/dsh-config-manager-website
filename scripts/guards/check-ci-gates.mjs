@@ -35,6 +35,23 @@ for (const file of files) {
   if (/deploy-pages/i.test(txt) && !/^\s+needs\s*:/m.test(txt)) {
     violations.push(`${file}: GitHub Pages deploy job must declare "needs:" gated behind verification`);
   }
+  for (const line of txt.split(/\r?\n/)) {
+    const usesMatch = /^\s*-?\s*uses\s*:\s*([^\s#]+)/.exec(line);
+    if (!usesMatch) continue;
+    const ref = usesMatch[1];
+    if (ref.startsWith('./')) continue;
+    if (!/^[^@\s]+@[0-9a-f]{40}$/i.test(ref)) {
+      violations.push(`${file}: action "${ref}" must be pinned to a full 40-character commit SHA`);
+    }
+  }
+  if (/deploy-pages/i.test(txt)) {
+    const topPermissions = /^permissions:\s*\n((?:[ \t]+[^\n]*\n?)*)/m.exec(txt);
+    if (topPermissions && /\b(?:pages|id-token)\s*:\s*write\b/i.test(topPermissions[1])) {
+      violations.push(
+        `${file}: "pages: write" and "id-token: write" must be scoped to the dedicated deploy job (least privilege)`
+      );
+    }
+  }
   if (/^ci\.(yml|yaml)$/i.test(file)) {
     const required = ['check-governance', 'typecheck', 'build', 'test', 'check-bilingual-parity', 'check-design-tokens'];
     for (const gate of required) {

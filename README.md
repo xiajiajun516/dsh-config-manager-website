@@ -35,7 +35,7 @@ npm run preview      # preview the production build
 
 Browser test artifacts are written to `playwright-report/` (HTML, git-ignored) and `test-results/` (`results.json`, `phase5-assets.json`, `phase5-lab-metrics.json`, `external-links.json`).
 
-Current verified status and open findings are recorded in [`audit/phase-5.2-audit.md`](audit/phase-5.2-audit.md), [`audit/phase-5.1-audit.md`](audit/phase-5.1-audit.md) and [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
+Current verified status and open findings are recorded in [`audit/phase-6-audit.md`](audit/phase-6-audit.md), [`audit/phase-5.2-audit.md`](audit/phase-5.2-audit.md), [`audit/phase-5.1-audit.md`](audit/phase-5.1-audit.md) and [`audit/phase-5-audit.md`](audit/phase-5-audit.md); the Phase 6 decision brief is [`audit/phase-6-deployment-decisions.md`](audit/phase-6-deployment-decisions.md) and the read-only takeover audit lives in [`audit/dsh-handover-audit.md`](audit/dsh-handover-audit.md).
 
 ## Project rules
 
@@ -57,7 +57,7 @@ Read [`AGENTS.md`](AGENTS.md) before making changes. Key boundaries:
 
 ## Deployment
 
-GitHub Pages deployment is defined in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) and runs only after the verification job (governance, guards, stress, lint, typecheck, unit tests, build, smoke, external links, Playwright/axe tests) succeeds. When the scheduled release sync commits changed snapshots, it dispatches this workflow explicitly, because a push made with `GITHUB_TOKEN` does not trigger push-based workflows (ADR-011).
+GitHub Pages deployment is defined in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) and runs only after the verification job (governance, guards, stress, lint, typecheck, unit tests, build, smoke, external links, Playwright/axe tests) succeeds. When the scheduled release sync commits changed snapshots, it dispatches this workflow explicitly, because a push made with `GITHUB_TOKEN` does not trigger push-based workflows. The `Protect main` ruleset blocks deletion and force-push; PRs run CI but are not mandatory for direct pushes on this user-owned repository (ADR-013).
 
 ## License
 

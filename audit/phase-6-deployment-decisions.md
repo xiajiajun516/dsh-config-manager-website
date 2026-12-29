@@ -5,6 +5,8 @@
 > **Baseline**: `main` @ `8731d2c` (clean working tree, no remote)
 > **Scope of this document**: decision record for the Phase 6 preparation step. This preparation produced only read-only verification and this file. No repository was created, nothing was pushed or deployed, `spike/svgo-overrides-test` remains unmerged, and the main repository was not modified.
 
+> **Outcome (`2026-12-30`)**: D2=B could not be applied on this user-owned repository (GitHub rejects the GitHub Actions app as a ruleset bypass actor, and required checks block the sync bot's push). After two further maintainer decisions the final policy is package C′: lightweight deletion/force-push protection with unattended sync and no mandatory PR check. See ADR-013 and [phase-6-audit.md](./phase-6-audit.md).
+
 ## 1. Verified state at decision time
 
 | Item | Observed (2026-12-29) | Evidence |

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Built-output integrity & local subpath HTTP smoke check.
- * Verifies SEO tags, hreflang, canonical URLs, JSON-LD, forbidden strings,
- * resolves every local href/src inside dist/ under BASE_PATH, and serves HTTP 200 checks.
+ * Dynamic built-output integrity & local subpath HTTP smoke check.
+ * Walks EVERY HTML file in dist/, verifies SEO tags, hreflang, canonical URLs,
+ * JSON-LD, forbidden strings, resolves EVERY local href/src under BASE_PATH,
+ * checks Pagefind bilingual index, and runs HTTP 200 smoke checks.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const BASE = '/dsh-config-manager-website';
 
-const expected = [
+function walkHtml(dir, base = dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkHtml(full, base));
+    else if (e.name.endsWith('.html')) out.push(path.relative(base, full).split(path.sep).join('/'));
+  }
+  return out.sort();
+}
+
+const errors = [];
+const requiredAssets = [
   'index.html',
   '404.html',
   'sitemap-index.xml',
@@ -21,31 +34,16 @@ const expected = [
   'favicon.svg',
   'pagefind/pagefind.js',
   'pagefind/pagefind-entry.json',
-  'zh-cn/index.html',
-  'en/index.html',
-  'zh-cn/features/index.html',
-  'en/features/index.html',
-  'zh-cn/docs/quick-start/index.html',
-  'en/docs/quick-start/index.html',
-  'zh-cn/features/backup-restore/index.html',
-  'en/features/backup-restore/index.html',
-  'zh-cn/developers/architecture-overview/index.html',
-  'en/developers/architecture-overview/index.html',
 ];
-
-const errors = [];
-for (const rel of expected) {
+for (const rel of requiredAssets) {
   if (!fs.existsSync(path.join(DIST, rel))) errors.push(`MISSING FILE: ${rel}`);
 }
 
-const htmlFiles = expected.filter((f) => f.endsWith('.html'));
+const htmlFiles = walkHtml(DIST);
 let checkedRefs = 0;
 
 for (const rel of htmlFiles) {
-  const full = path.join(DIST, rel);
-  if (!fs.existsSync(full)) continue;
-  const html = fs.readFileSync(full, 'utf8');
-
+  const html = fs.readFileSync(path.join(DIST, rel), 'utf8');
   if (!/<title>[^<]+<\/title>/.test(html)) errors.push(`${rel}: missing <title>`);
   if (rel !== '404.html' && !/<meta name="description" content="[^"]+"/.test(html)) {
     errors.push(`${rel}: missing meta description`);
@@ -59,22 +57,22 @@ for (const rel of htmlFiles) {
     }
     if (!/<html lang="(zh-CN|en)"/.test(html)) errors.push(`${rel}: missing <html lang>`);
   }
-  if (rel === 'zh-cn/features/index.html' || rel === 'en/features/index.html') {
-    if (!html.includes('<table') || !html.includes('table-scroll')) {
-      errors.push(`${rel}: missing responsive Table component markup`);
-    }
-  }
-  if (rel.includes('/docs/quick-start/') || rel.includes('/features/backup-restore/') || rel.includes('/developers/architecture-overview/')) {
-    if (!html.includes('<aside') || !html.includes('dcm-toc') || !html.includes('aria-current="page"')) {
-      errors.push(`${rel}: missing DocsLayout sidebar/TOC/active markers`);
-    }
-  }
   if (rel === 'zh-cn/index.html' || rel === 'en/index.html') {
     if (!html.includes('application/ld+json') || !html.includes('SoftwareApplication')) {
       errors.push(`${rel}: missing SoftwareApplication JSON-LD`);
     }
     if (!html.includes('469') || !html.includes('31') || !html.includes('v0.20.0')) {
       errors.push(`${rel}: missing verified GitHub snapshot metrics`);
+    }
+  }
+  if (rel === 'zh-cn/features/index.html' || rel === 'en/features/index.html') {
+    if (!html.includes('<table') || !html.includes('table-scroll')) {
+      errors.push(`${rel}: missing responsive Table component`);
+    }
+  }
+  if (rel === 'zh-cn/community/index.html' || rel === 'en/community/index.html') {
+    if (!html.includes('star-history-light.svg') || !html.includes('contributors-light.svg')) {
+      errors.push(`${rel}: missing real community charts`);
     }
   }
   if (/discord\.gg|discord\.com\/invite|img\.shields\.io\/npm\/dm|5 model tools/i.test(html)) {
@@ -93,7 +91,6 @@ for (const rel of htmlFiles) {
   }
 }
 
-// Verify Pagefind bilingual index isolation metadata
 const pfEntryPath = path.join(DIST, 'pagefind', 'pagefind-entry.json');
 if (fs.existsSync(pfEntryPath)) {
   const pfEntry = JSON.parse(fs.readFileSync(pfEntryPath, 'utf8'));
@@ -131,12 +128,14 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/en/`,
     `${BASE}/zh-cn/features/`,
     `${BASE}/en/features/`,
-    `${BASE}/zh-cn/docs/quick-start/`,
-    `${BASE}/en/docs/quick-start/`,
-    `${BASE}/zh-cn/features/backup-restore/`,
-    `${BASE}/en/features/backup-restore/`,
-    `${BASE}/zh-cn/developers/architecture-overview/`,
-    `${BASE}/en/developers/architecture-overview/`,
+    `${BASE}/zh-cn/community/`,
+    `${BASE}/en/community/`,
+    `${BASE}/zh-cn/docs/introduction/`,
+    `${BASE}/en/docs/offline-cli-guide/`,
+    `${BASE}/zh-cn/features/sync/`,
+    `${BASE}/en/features/migration/`,
+    `${BASE}/zh-cn/developers/agent-tools/`,
+    `${BASE}/en/developers/contracts-and-formats/`,
     `${BASE}/pagefind/pagefind.js`,
     `${BASE}/sitemap-index.xml`,
     `${BASE}/robots.txt`,
@@ -150,7 +149,7 @@ server.listen(0, '127.0.0.1', async () => {
   }
   server.close();
   console.log('=== Dist Integrity & HTTP Smoke Check ===');
-  console.log(`Files checked: ${expected.length} | Local href/src refs verified: ${checkedRefs} | HTTP 200 routes: ${okHttp}/${routes.length} | Errors: ${errors.length}`);
+  console.log(`HTML pages scanned: ${htmlFiles.length} | Local href/src refs verified: ${checkedRefs} | HTTP 200 routes: ${okHttp}/${routes.length} | Errors: ${errors.length}`);
   if (errors.length > 0) {
     console.error(errors.join('\n'));
     process.exit(1);

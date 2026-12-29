@@ -27,20 +27,23 @@ const repo = 'https://github.com/xiajiajun516/dsh-config-manager';
       <div>
         <h3 class="dcm-footer__heading">{t('footer.docs')}</h3>
         <ul>
+          <li><a href={withBase(`/${lang}/docs/introduction/`)}>{t('nav.docs')}</a></li>
           <li><a href={withBase(`/${lang}/docs/quick-start/`)}>{t('hero.ctaPrimary')}</a></li>
-          <li><a href={withBase(`/${lang}/#showcase`)}>{t('showcase.heading')}</a></li>
+          <li><a href={withBase(`/${lang}/docs/faq/`)}>FAQ</a></li>
         </ul>
       </div>
       <div>
         <h3 class="dcm-footer__heading">{t('footer.developers')}</h3>
         <ul>
           <li><a href={withBase(`/${lang}/developers/architecture-overview/`)}>{t('personas.devCta')}</a></li>
+          <li><a href={withBase(`/${lang}/developers/contributing/`)}>{t('community.contributingTitle')}</a></li>
           <li><a href={`${repo}/releases`} target="_blank" rel="noopener noreferrer">GitHub Releases ↗</a></li>
         </ul>
       </div>
       <div>
         <h3 class="dcm-footer__heading">{t('footer.community')}</h3>
         <ul>
+          <li><a href={withBase(`/${lang}/community/`)}>{t('nav.community')}</a></li>
           <li><a href={repo} target="_blank" rel="noopener noreferrer">{t('community.repoTitle')} ↗</a></li>
           <li><a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">{t('community.issuesTitle')} ↗</a></li>
           <li><a href={`${repo}/discussions`} target="_blank" rel="noopener noreferrer">{t('community.discussionsTitle')} ↗</a></li>

@@ -1,0 +1,175 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import Card from '../../components/ui/Card.astro';
+import Alert from '../../components/ui/Alert.astro';
+import Badge from '../../components/ui/Badge.astro';
+import { LOCALES, withBase, type Locale } from '../../i18n/routing';
+import { useTranslations } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = useTranslations(lang);
+const repo = 'https://github.com/xiajiajun516/dsh-config-manager';
+const suffix = lang === 'zh-cn' ? '.yml' : '.en.yml';
+
+const channels = [
+  { title: t('community.repoTitle'), desc: t('community.repoDesc'), href: repo, external: true },
+  { title: t('community.discussionsTitle'), desc: t('community.discussionsDesc'), href: `${repo}/discussions`, external: true },
+  { title: t('community.contributorsTitle'), desc: t('community.contributorsDesc'), href: `${repo}/graphs/contributors`, external: true },
+  { title: t('community.bugTitle'), desc: t('community.bugDesc'), href: `${repo}/issues/new?template=bug_report${suffix}`, external: true },
+  { title: t('community.uiBugTitle'), desc: t('community.uiBugDesc'), href: `${repo}/issues/new?template=ui_bug${suffix}`, external: true },
+  { title: t('community.featureReqTitle'), desc: t('community.featureReqDesc'), href: `${repo}/issues/new?template=feature_request${suffix}`, external: true },
+  { title: t('community.securityTitle'), desc: t('community.securityDesc'), href: `${repo}/security/advisories/new`, external: true },
+  { title: t('community.contributingTitle'), desc: t('community.contributingDesc'), href: withBase(`/${lang}/developers/contributing/`), external: false },
+];
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${t('nav.community')} · DSH Config Manager`}
+  description={t('community.subtitle')}
+>
+  <section class="container section dcm-community" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
+    <Breadcrumbs
+      ariaLabel={t('a11y.breadcrumb')}
+      items={[
+        { label: t('nav.home'), href: withBase(`/${lang}/`) },
+        { label: t('nav.community') },
+      ]}
+    />
+
+    <header class="dcm-community__head">
+      <Badge variant="info">GitHub</Badge>
+      <h1>{t('community.heading')}</h1>
+      <p>{t('community.subtitle')}</p>
+    </header>
+
+    <div class="grid-4">
+      {channels.map((ch) => (
+        <Card variant="interactive" href={ch.href} external={ch.external} padding="md">
+          <h2 class="dcm-community__card-title">{ch.title}{ch.external ? ' ↗' : ' →'}</h2>
+          <p class="dcm-community__card-desc">{ch.desc}</p>
+        </Card>
+      ))}
+    </div>
+
+    <Alert variant="warning">{t('community.redactWarning')}</Alert>
+
+    <section class="dcm-community__charts">
+      <div class="dcm-community__chart-card">
+        <div class="dcm-community__chart-head">
+          <h2>{t('community.starHistoryTitle')}</h2>
+          <a href={`${repo}/stargazers`} target="_blank" rel="noopener noreferrer">{t('community.viewLiveGraph')} ↗</a>
+        </div>
+        <img
+          src={withBase('/images/community/star-history-light.svg')}
+          alt={t('community.starHistoryAlt')}
+          class="theme-img-light"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          src={withBase('/images/community/star-history-dark.svg')}
+          alt={t('community.starHistoryAlt')}
+          class="theme-img-dark"
+          loading="lazy"
+          decoding="async"
+        />
+        <p class="dcm-community__meta">{t('community.starHistoryMeta')}</p>
+      </div>
+
+      <div class="dcm-community__chart-card">
+        <div class="dcm-community__chart-head">
+          <h2>{t('community.contributorsWallTitle')}</h2>
+          <a href={`${repo}/graphs/contributors`} target="_blank" rel="noopener noreferrer">{t('community.viewLiveGraph')} ↗</a>
+        </div>
+        <img
+          src={withBase('/images/community/contributors-light.svg')}
+          alt={t('community.contributorsWallAlt')}
+          class="theme-img-light"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          src={withBase('/images/community/contributors-dark.svg')}
+          alt={t('community.contributorsWallAlt')}
+          class="theme-img-dark"
+          loading="lazy"
+          decoding="async"
+        />
+        <p class="dcm-community__meta">{t('community.contributorsWallMeta')}</p>
+      </div>
+    </section>
+  </section>
+</BaseLayout>
+
+<style>
+  .dcm-community {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-8);
+  }
+
+  .dcm-community__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-3);
+    max-width: 68ch;
+  }
+
+  .dcm-community__head p {
+    font-size: var(--dcm-text-lg);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-community__card-title {
+    font-size: var(--dcm-text-lg);
+  }
+
+  .dcm-community__card-desc {
+    font-size: var(--dcm-text-sm);
+    color: var(--dcm-text-secondary);
+  }
+
+  .dcm-community__charts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-6);
+  }
+
+  .dcm-community__chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dcm-space-4);
+    padding: var(--dcm-space-6);
+    border: var(--dcm-border-width) solid var(--dcm-border);
+    border-radius: var(--dcm-radius-xl);
+    background-color: var(--dcm-bg-elevated);
+  }
+
+  .dcm-community__chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--dcm-space-2);
+  }
+
+  .dcm-community__chart-head h2 {
+    font-size: var(--dcm-text-xl);
+  }
+
+  .dcm-community__chart-head a {
+    font-size: var(--dcm-text-sm);
+    font-weight: var(--dcm-weight-semibold);
+  }
+
+  .dcm-community__meta {
+    font-size: var(--dcm-text-xs);
+    color: var(--dcm-text-muted);
+  }
+</style>

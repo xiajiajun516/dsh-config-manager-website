@@ -2,7 +2,6 @@
 import BaseLayout from './BaseLayout.astro';
 import Breadcrumbs from '../components/ui/Breadcrumbs.astro';
 import Badge from '../components/ui/Badge.astro';
-import Alert from '../components/ui/Alert.astro';
 import DocsSidebar from '../components/docs/DocsSidebar.astro';
 import TableOfContents from '../components/docs/TableOfContents.astro';
 import type { ContentSection, PrevNext, SidebarGroup } from '../lib/navigation';
@@ -89,10 +88,6 @@ const statusLabel = status === 'implemented'
         <slot />
       </div>
 
-      <div class="dcm-docs-article__note">
-        <Alert variant="info">{t('docs.verticalSliceNote')}</Alert>
-      </div>
-
       {(prevNext.prev || prevNext.next) && (
         <nav class="dcm-docs-pager" aria-label="Pagination">
           {prevNext.prev ? (
@@ -164,11 +159,6 @@ const statusLabel = status === 'implemented'
   .dcm-docs-article__lead {
     font-size: var(--dcm-text-lg);
     color: var(--dcm-text-secondary);
-  }
-
-  .dcm-docs-article__note {
-    max-width: var(--dcm-prose-max);
-    margin-top: var(--dcm-space-4);
   }
 
   .dcm-docs-pager {

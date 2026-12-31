@@ -1,18 +1,18 @@
 {
   "status": "ok",
-  "fetchedAt": "2026-12-29T23:05:36.168Z",
+  "fetchedAt": "2026-12-31T15:01:19.345Z",
   "repo": "xiajiajun516/dsh-config-manager",
   "url": "https://github.com/xiajiajun516/dsh-config-manager",
-  "stars": 469,
+  "stars": 474,
   "forks": 31,
   "license": "MIT",
   "defaultBranch": "main",
   "latestRelease": {
-    "tag": "v0.20.0",
-    "version": "0.20.0",
-    "name": "DSH Config Manager v0.20.0",
-    "publishedAt": "2026-12-29T14:56:12Z",
+    "tag": "v0.21.0",
+    "version": "0.21.0",
+    "name": "DSH Config Manager v0.21.0",
+    "publishedAt": "2026-12-31T14:42:14Z",
     "prerelease": false,
-    "url": "https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.20.0"
+    "url": "https://github.com/xiajiajun516/dsh-config-manager/releases/tag/v0.21.0"
   }
 }

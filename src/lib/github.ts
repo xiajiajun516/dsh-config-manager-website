@@ -332,6 +332,22 @@ const HIGHLIGHT_MAX_CHARS = 160;
 const HIGHLIGHT_LIMIT = 4;
 const CJK_RE = /[\u3400-\u9fff]/g;
 const LATIN_RE = /[A-Za-z]/g;
+const CJK_ANY_RE = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/u;
+const CJK_STRIP_RE = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+/gu;
+const ENGLISH_FALLBACK_SUMMARY = 'See the full release notes on GitHub.';
+
+function sanitizeEnglishText(text: string): string {
+  if (!CJK_ANY_RE.test(text)) return text;
+  const latinCount = (text.match(LATIN_RE) ?? []).length;
+  if (latinCount < 20) return '';
+  return text
+    .replace(CJK_STRIP_RE, ' ')
+    .replace(/\(\s*\)/g, '')
+    .replace(/（\s*）/g, '')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 
 function truncatePlainText(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text;
@@ -369,7 +385,8 @@ function pickLocalizedSummary(candidates: string[], lang: 'zh-cn' | 'en'): strin
 /**
  * Derive a compact, index-safe digest for a Release without altering the full body.
  * The summary is chosen from the leading blockquote paragraphs by locale; highlights
- * come from the first bullet items (falling back to section headings).
+ * come from the first bullet items (picking bilingual continuation lines per locale,
+ * and falling back to section headings).
  */
 export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): ReleaseDigest {
   const cleaned = sanitizeReleaseHtml(typeof rawBody === 'string' ? rawBody : '').replace(/\r\n/g, '\n');
@@ -382,6 +399,7 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
   const headings: string[] = [];
   let quoteLines: string[] = [];
   let paragraphLines: string[] = [];
+  let currentBulletSegments: string[] = [];
   let inFence = false;
 
   const flushQuote = () => {
@@ -398,11 +416,24 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
     paragraphLines = [];
   };
 
+  const flushBullet = () => {
+    if (currentBulletSegments.length === 0) return;
+    if (currentBulletSegments.length === 1) {
+      bullets.push(currentBulletSegments[0] ?? '');
+    } else {
+      const picked = pickLocalizedSummary(currentBulletSegments, lang);
+      const finalBullet = lang === 'en' ? sanitizeEnglishText(picked) || picked : picked;
+      if (finalBullet) bullets.push(finalBullet);
+    }
+    currentBulletSegments = [];
+  };
+
   for (const line of lines) {
     const trimmed = line.trim();
     if (/^```/.test(trimmed)) {
       flushQuote();
       flushParagraph();
+      flushBullet();
       inFence = !inFence;
       continue;
     }
@@ -411,6 +442,7 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
     const quoteMatch = /^\s*>\s?(.*)$/.exec(line);
     if (quoteMatch) {
       flushParagraph();
+      flushBullet();
       const content = (quoteMatch[1] ?? '').trim();
       if (content === '') flushQuote();
       else quoteLines.push(content);
@@ -420,12 +452,14 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
 
     if (!trimmed) {
       flushParagraph();
+      flushBullet();
       continue;
     }
 
     const headingMatch = /^#{1,6}\s+(.+)$/.exec(trimmed);
     if (headingMatch) {
       flushParagraph();
+      flushBullet();
       const plain = markdownToPlainText(headingMatch[1] ?? '');
       if (plain) headings.push(plain);
       continue;
@@ -434,21 +468,35 @@ export function summarizeRelease(rawBody: string, lang: 'zh-cn' | 'en' = 'en'): 
     const bulletMatch = /^[-*]\s+(.+)$/.exec(trimmed);
     if (bulletMatch) {
       flushParagraph();
+      flushBullet();
       const plain = markdownToPlainText(bulletMatch[1] ?? '');
-      if (plain) bullets.push(plain);
+      if (plain) currentBulletSegments.push(plain);
       continue;
     }
 
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       flushParagraph();
+      flushBullet();
       continue;
     }
+
+    if (currentBulletSegments.length > 0 && /^\s{2,}(.+)$/.test(line)) {
+      const plain = markdownToPlainText(trimmed);
+      if (plain) currentBulletSegments.push(plain);
+      continue;
+    }
+
+    flushBullet();
     paragraphLines.push(trimmed);
   }
   flushQuote();
   flushParagraph();
+  flushBullet();
 
-  const summarySource = pickLocalizedSummary(quoteParagraphs, lang) || paragraphs[0] || '';
+  let summarySource = pickLocalizedSummary(quoteParagraphs, lang) || pickLocalizedSummary(paragraphs, lang) || '';
+  if (lang === 'en' && summarySource && CJK_ANY_RE.test(summarySource)) {
+    summarySource = sanitizeEnglishText(summarySource) || ENGLISH_FALLBACK_SUMMARY;
+  }
   const highlightSource = bullets.length > 0 ? bullets : headings;
   return {
     summary: truncatePlainText(summarySource, SUMMARY_MAX_CHARS),

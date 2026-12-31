@@ -74,7 +74,7 @@ describe('GitHub snapshot validation & safety', () => {
     const snap = loadReleasesSnapshot();
     assert.equal(snap.status, 'ok');
     assert.ok(snap.releases.length >= 1);
-    assert.equal(snap.releases[0]?.tag, 'v0.20.0');
+    assert.match(snap.releases[0]?.tag ?? '', /^v\d+\.\d+\.\d+/);
 
     const md = [
       '### Highlights',
@@ -205,50 +205,80 @@ describe('GitHub snapshot validation & safety', () => {
     }
   });
 
-  it('provides curated bilingual digests for every synced release', () => {
+  it('validates curated bilingual digests and unattended fallback for synced releases', () => {
     const snapshot = loadReleasesSnapshot();
     const digests = loadReleaseDigests();
-    assert.deepEqual(
-      [...digests.keys()],
-      snapshot.releases.map((release) => release.tag),
-      'digest tags must match the synced release snapshot exactly, in order'
-    );
-    assert.equal(digests.size, 30);
+    assert.ok(digests.size >= 1, 'curated release digests must not be empty');
 
-    for (const release of snapshot.releases) {
-      const entry = digests.get(release.tag);
-      if (!entry) {
-        assert.fail(`${release.tag} needs a curated digest`);
-      }
+    for (const [tag, entry] of digests.entries()) {
       for (const lang of ['zh-cn', 'en'] as const) {
         const digest: { summary: string; highlights: string[] } =
           lang === 'zh-cn' ? entry['zh-cn'] : entry.en;
-        assert.ok(digest.summary.length >= 10, `${release.tag} ${lang} summary is too short`);
-        assert.ok(digest.summary.length <= 240, `${release.tag} ${lang} summary is too long`);
-        assert.ok(digest.highlights.length >= 1 && digest.highlights.length <= 4, `${release.tag} ${lang} highlight count`);
+        assert.ok(digest.summary.length >= 10, `${tag} ${lang} summary is too short`);
+        assert.ok(digest.summary.length <= 240, `${tag} ${lang} summary is too long`);
+        assert.ok(digest.highlights.length >= 1 && digest.highlights.length <= 4, `${tag} ${lang} highlight count`);
         for (const item of digest.highlights) {
-          assert.ok(item.length >= 10 && item.length <= 220, `${release.tag} ${lang} highlight length`);
+          assert.ok(item.length >= 10 && item.length <= 220, `${tag} ${lang} highlight length`);
         }
       }
-      assert.equal(entry.en.highlights.length, entry['zh-cn'].highlights.length, `${release.tag} highlight parity`);
+      assert.equal(entry.en.highlights.length, entry['zh-cn'].highlights.length, `${tag} highlight parity`);
       assert.equal(
         /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/u.test(
           [entry.en.summary, ...entry.en.highlights].join(' ')
         ),
         false,
-        `${release.tag} English digest must not contain Chinese or CJK punctuation`
+        `${tag} English digest must not contain Chinese or CJK punctuation`
       );
       assert.equal(
         /[\u3400-\u9fff]/.test([entry['zh-cn'].summary, ...entry['zh-cn'].highlights].join(' ')),
         true,
-        `${release.tag} Chinese digest should contain Chinese text`
+        `${tag} Chinese digest should contain Chinese text`
       );
-      assert.deepEqual(
-        getReleaseDigest(release.tag, 'en', release.body),
-        entry.en,
-        `${release.tag} English index digest must come from the curated locale data`
-      );
-      assert.deepEqual(getReleaseDigest(release.tag, 'zh-cn', release.body), entry['zh-cn']);
     }
+
+    for (const release of snapshot.releases) {
+      const entry = digests.get(release.tag);
+      const enDigest = getReleaseDigest(release.tag, 'en', release.body);
+      const zhDigest = getReleaseDigest(release.tag, 'zh-cn', release.body);
+      if (entry) {
+        assert.deepEqual(
+          enDigest,
+          entry.en,
+          `${release.tag} English index digest must come from the curated locale data`
+        );
+        assert.deepEqual(zhDigest, entry['zh-cn']);
+      }
+      assert.ok(enDigest.summary.length > 0, `${release.tag} needs an English summary`);
+      assert.equal(/[\u3400-\u9fff]/.test(enDigest.summary), false, `${release.tag} English summary must be CJK-free`);
+      assert.ok(zhDigest.summary.length > 0, `${release.tag} needs a Chinese summary`);
+    }
+  });
+
+  it('derives clean bilingual digests via fallback for uncurated future releases', () => {
+    const bilingualBody = [
+      '> **主题**：新增支持作者与 Discord 社区入口。',
+      '>',
+      '> **Theme**: Adds Support the Author and Discord community links.',
+      '',
+      '### 新增 · Added',
+      '',
+      '- **新增「支持作者」入口**：可以通过 GitHub Sponsors 或微信赞赏码自愿支持作者。',
+      '  **Added a "Support the author" entry**: support the project voluntarily via GitHub Sponsors or the WeChat 赞赏码.',
+    ].join('\n');
+
+    const en = getReleaseDigest('v0.99.0', 'en', bilingualBody);
+    assert.equal(en.summary, 'Theme: Adds Support the Author and Discord community links.');
+    assert.equal(en.highlights.length, 1);
+    assert.equal(/[\u3400-\u9fff]/.test(en.highlights[0] ?? ''), false);
+    assert.ok((en.highlights[0] ?? '').includes('WeChat'));
+
+    const zh = getReleaseDigest('v0.99.0', 'zh-cn', bilingualBody);
+    assert.equal(zh.summary, '主题：新增支持作者与 Discord 社区入口。');
+    assert.ok((zh.highlights[0] ?? '').includes('微信赞赏码'));
+
+    const zhOnlyBody = '> 仅中文的紧急修复版本。\n\n- 修复同步边界条件。';
+    const zhFallbackEn = getReleaseDigest('v0.99.1', 'en', zhOnlyBody);
+    assert.ok(zhFallbackEn.summary.length > 0);
+    assert.equal(/[\u3400-\u9fff]/.test(zhFallbackEn.summary), false);
   });
 });

@@ -1,6 +1,6 @@
 # Release Summary Localization & Maintenance
 
-> **Introduced**: Phase 5.2 (ADR-010) · **Owner**: website repository
+> **Introduced**: Phase 5.2 (`ADR-010`), amended by `ADR-017` (`2026-12-31`) · **Owner**: website repository
 > **Data files**: `src/data/release-summaries.json` (localized digests) and `src/data/releases.json` (unmodified upstream snapshot)
 
 ## 1. Separation of concerns
@@ -8,8 +8,8 @@
 | Layer | File | Owner / source | Rules |
 | --- | --- | --- | --- |
 | Raw upstream Release data | `src/data/releases.json` | `scripts/sync-github-data.mjs` from `GET /repos/xiajiajun516/dsh-config-manager/releases?per_page=30` (ADR-005) | Full sanitized Release bodies, tags, dates, GitHub links. Never hand-edited for summaries or translation. |
-| Site-localized digests | `src/data/release-summaries.json` | Website maintainers / agents | Curated `zh-cn` and `en` `summary` + `highlights` per Release tag. Used only for the Changelog **index** and localized meta descriptions; the full upstream body is never replaced. |
-| Full Release page | `src/pages/[lang]/changelog/[tag].astro` | Generated from `releases.json` | Renders the complete upstream body through the existing sanitizer; digests are not used for the detail body. |
+| Site-localized digests | `src/data/release-summaries.json` | Website maintainers / agents | Curated `zh-cn` and `en` `summary` + `highlights` per Release tag. Used for the Changelog index; uncurated new releases automatically fall back to hardened `summarizeRelease()` per `ADR-017`. |
+| Compact changelog page | `src/pages/[lang]/changelog/index.astro` | Generated from `releases.json` + `release-summaries.json` | Shows the latest release highlights plus the 11 most recent releases, linking out to GitHub Releases for full history (`ADR-015`). |
 
 The raw GitHub Release body is never modified by the website. The localized digests are editorial content owned by this repository and are derived from the upstream body without changing technical meaning.
 
@@ -32,7 +32,7 @@ The raw GitHub Release body is never modified by the website. The localized dige
 }
 ```
 
-- Entries are ordered newest-first and must match the tag list/order in `releases.json` exactly.
+- Entries are ordered newest-first; historical entries that roll off the 30-release window may remain retained, and newly synced tags not yet curated automatically fall back to `summarizeRelease()` (`ADR-017`).
 - Both `zh-cn` and `en` are required; each has one `summary` (10–240 characters) and 1–4 `highlights` (10–220 characters each), with equal highlight counts across locales.
 - English entries must contain natural technical English and **no Chinese characters or CJK punctuation**; Chinese entries are native Simplified Chinese. Both describe the same changes; wording may follow each language's conventions, facts must agree.
 - `reviewedAt` / `reviewNote` record the last manual review; update them whenever entries change.
@@ -44,19 +44,17 @@ The raw GitHub Release body is never modified by the website. The localized dige
 3. Do not publish unreviewed machine translation. Automated checks cannot judge translation quality; a manual review against the upstream body is mandatory and is recorded in `reviewedAt` and in the phase audit.
 4. Chinese and English pages must share the same releases, versions, publication dates and external links; only the digest wording is localized.
 
-## 4. Maintenance workflow when a new Release appears
+## 4. Maintenance workflow when a new Release appears (`ADR-017`)
 
-1. Run `npm run sync:github` (or let the scheduled workflow fetch) so `src/data/releases.json` includes the new tag; the raw body stays untouched.
-2. The verification tests (`tests/unit/github.test.ts`) fail until `src/data/release-summaries.json` contains the new tag in **both** locales (and no stale/extra tags). This intentionally blocks auto-publishing an untranslated Release: the sync workflow's `npm test` step fails before its commit step can push snapshots.
-3. Read the full upstream body; write a concise `en` summary/highlights; write the matching `zh-cn` digest; keep the same version, date and links.
-4. Review checklist: no leftover Chinese in English fields; no raw Markdown markers; no invented facts; terminology consistent; highlight counts equal; both locales updated.
-5. Update `reviewedAt`/`reviewNote`, run `npm run check:all`, then commit the snapshot and digest changes together.
+1. The scheduled or manual `sync-releases.yml` workflow fetches `src/data/releases.json` and `src/data/github.json`.
+2. **Unattended sync proceeds immediately**: if the new tag is not yet in `src/data/release-summaries.json`, `getReleaseDigest()` falls back to the hardened locale-aware `summarizeRelease()` extractor (picking bilingual continuation lines per locale and stripping/falling back any residual CJK from English output).
+3. Optional editorial polish: read the full upstream body, prepend a curated `zh-cn` + `en` entry in `src/data/release-summaries.json`, update `reviewedAt`/`reviewNote`, run `npm run check:all`, and commit.
 
 ## 5. Automated checks (implemented)
 
-- **Unit (`tests/unit/github.test.ts`)**: exact tag list/order parity with `releases.json` (30 releases); both locales present; summary/highlight length bounds; 1–4 highlights; equal highlight counts; **English summary/highlights contain no CJK ideographs or CJK/fullwidth punctuation**; Chinese digests contain Chinese; `getReleaseDigest()` returns the curated entry rather than the automatic fallback. `summarizeRelease()` remains unit-tested as the dev-time fallback for releases without a curated entry.
-- **E2E (`tests/e2e/site.spec.ts`)**: reads the rendered English Changelog index and asserts none of the 30 `.dcm-release__digest` blocks contain Chinese; compares the rendered tag list, `datetime` values and GitHub Release hrefs between the English and Chinese indexes for order parity; asserts Chinese digests contain Chinese; checks the detail page title and localized meta description (English description has no Chinese).
-- **CI**: `npm test` (unit) and `npx playwright test` (E2E) run in `ci.yml`, the `deploy-pages.yml` verification job and (unit tests) in the sync workflow. A missing or stale digest blocks CI/deploy; no automated rule bypass is configured.
+- **Unit (`tests/unit/github.test.ts`)**: validates every curated entry present in `release-summaries.json` (both locales present; summary/highlight length bounds; 1–4 highlights; equal highlight counts; **English summary/highlights contain no CJK ideographs or CJK/fullwidth punctuation**; Chinese digests contain Chinese); verifies every synced release produces a non-empty Chinese summary and a CJK-free English summary via curated digest or `summarizeRelease()` fallback; verifies multi-line bilingual bullets and Chinese-only bodies under fallback.
+- **E2E (`tests/e2e/site.spec.ts`)**: reads the rendered English Changelog index and asserts summaries contain no CJK characters; verifies English and Chinese tag sequences match and expandable highlights work.
+- **CI**: `npm test` (unit) and `npx playwright test` (E2E) run in `ci.yml` and the `deploy-pages.yml` verification job; `npm test` runs in the sync workflow. Curated digest corruption blocks CI/deploy; uncurated new tags deploy cleanly via fallback (`ADR-017`).
 
 ## 6. Known limits
 

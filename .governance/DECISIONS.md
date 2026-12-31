@@ -316,3 +316,21 @@ Every ADR MUST contain:
 - **Rationale**: Keeps the website truthful and synchronized with verified upstream community/funding channels without weakening truthfulness protections against fabricated invite URLs or altering the minimalist visual system.
 - **Impact Scope**: `.governance/DECISIONS.md`, `.governance/DRIFT-PREVENTION.md`, `docs/SOURCE-OF-TRUTH.md`, `docs/BILINGUAL-CONTENT-MAP.md`, `architecture/INTEGRATION-CONTRACTS.md`, `quality/GOVERNANCE-STRESS-TEST.md`, `public/images/PROVENANCE.md`, `public/images/support/wechat-tip-qr.png`, `scripts/guards/check-feature-truthfulness.mjs`, `scripts/run-stress-test.mjs`, `scripts/check-dist-smoke.mjs`, `src/pages/[lang]/community.astro`, `src/components/layout/SiteFooter.astro`, `src/styles/pages.css`, `src/styles/app.css`, `tests/e2e/site.spec.ts`.
 - **Conditions for Re-evaluation**: If upstream changes or revokes the Discord invite URL, changes the GitHub Sponsors handle, replaces the WeChat tip QR image, or adds new community/funding platforms requiring verification.
+
+---
+
+## ADR-017: Allow Unattended Sync Fallback for Newly Released Tags While Retaining Strict Validation on Curated Digests
+
+- **Decision ID**: `ADR-017`
+- **Title**: Allow Unattended Sync Fallback for Newly Released Tags While Retaining Strict Validation on Curated Digests (Amends `ADR-010`)
+- **Date**: `2026-12-31`
+- **Status**: `Accepted`
+- **Context**: Manually triggering `sync-releases.yml` (run `52985663708`) after upstream published `v0.21.0` (`2026-12-31T14:42:14Z`) fetched the new release cleanly, pushing `v0.2.2` out of the 30-release window, but failed `npm test` on two assertions in `tests/unit/github.test.ts`: a hardcoded `'v0.20.0'` assertion (line 77) and the `ADR-010` exact 30-tag parity gate requiring a hand-curated entry in `src/data/release-summaries.json` before any snapshot commit could proceed. The maintainer explicitly selected Option B on `2026-12-31` so new upstream releases sync and deploy automatically without blocking on manual digest edits.
+- **Alternatives Considered**:
+  1. **Keep the strict 30-tag parity blocker (`ADR-010`, Option A)**: Guarantees every published release has a manually reviewed digest before deployment, but blocks unattended release sync whenever upstream ships a new version. Not selected.
+  2. **Drop all digest validation**: Would allow malformed or CJK-polluted English digests to slip into `release-summaries.json` unnoticed. Rejected.
+  3. **Validate curated digests strictly while allowing uncurated future releases to fall back to hardened `summarizeRelease()` (Option B, Selected)**: Preserves strict quality checks on every curated entry, eliminates hardcoded tag assertions, and allows newly released tags to sync and deploy automatically using locale-aware extraction with CJK sanitization for English.
+- **Final Decision**: Amend `ADR-010` so that: (1) `tests/unit/github.test.ts` removes hardcoded latest-tag assertions; (2) every curated entry present in `src/data/release-summaries.json` remains strictly validated (both locales present, length bounds, 1–4 highlights, equal highlight counts, zero CJK ideographs/punctuation in English, Chinese text in `zh-cn`); (3) synced releases not yet present in `release-summaries.json` (and historical curated entries that roll off the 30-release window) are allowed to sync and publish cleanly via `getReleaseDigest()` → `summarizeRelease()`; and (4) `summarizeRelease()` selects bilingual continuation lines per locale and strips/falls back any residual CJK from English summaries and highlights so automated English changelog pages remain CJK-free.
+- **Rationale**: Delivers truly unattended release synchronization as requested by the maintainer while preserving high quality for all curated digests and preventing CJK leakage on English changelog pages during automated fallback.
+- **Impact Scope**: `.governance/DECISIONS.md`, `docs/RELEASE-SUMMARIES.md`, `src/lib/github.ts`, `src/data/release-summaries.json`, `tests/unit/github.test.ts`.
+- **Conditions for Re-evaluation**: If automated fallback summaries prove misleading on complex upstream release formats, if the maintainer decides to reinstate a mandatory human-review gate before publishing new releases, or if upstream changes its bilingual release-note structure.

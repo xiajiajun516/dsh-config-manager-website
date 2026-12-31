@@ -2,9 +2,30 @@
   "schemaVersion": 1,
   "source": "Curated site-localized summaries derived from the GitHub Release notes kept in src/data/releases.json. The upstream release bodies are never modified by this file.",
   "maintenance": "When a release is added or changed in src/data/releases.json, update both locales here and run npm run check:all. English entries must not contain Chinese characters; both locales must describe the same changes with the same tag, date and links.",
-  "reviewedAt": "2026-12-29",
-  "reviewNote": "Automated checks cover tag coverage, English CJK detection, highlight count parity and rendered structure. Semantic accuracy and technical terminology were manually reviewed against each upstream release body on 2026-12-29; no unreviewed machine translation is published.",
+  "reviewedAt": "2026-12-31",
+  "reviewNote": "Automated checks cover curated entry integrity, English CJK detection, highlight count parity and fallback hygiene. Semantic accuracy and technical terminology were manually reviewed against upstream release bodies through v0.21.0 (ADR-017 allows unattended fallback for newly released uncurated tags).",
   "releases": [
+    {
+      "tag": "v0.21.0",
+      "zh-cn": {
+        "summary": "收口单一对象级同步 2.0 架构，修复冲突裁决与插件自定义数据目录解析，新增 Discord 交流群与支持作者入口。",
+        "highlights": [
+          "彻底移除旧版同步（v1）引擎、路由与界面，统一收口为单一对象级同步架构，同时保留本机历史快照恢复与撤销能力。",
+          "修复同步 2.0 冲突裁决在远端清单与实际对象漂移时的死循环（#281），以及 v3 协议与自定义设置命名空间的插件数据目录解析问题（#276、#277）。",
+          "修复依赖锁文件缺失会话包条目导致的全新环境安装失败（#270）。",
+          "在 README 与「关于」页新增 Discord 交流群入口，以及 GitHub Sponsors / 微信赞赏码自愿支持作者入口。"
+        ]
+      },
+      "en": {
+        "summary": "Consolidates onto the single object-level Sync 2.0 architecture, fixes conflict resolution and plugin data-directory paths, and adds Discord and author support links.",
+        "highlights": [
+          "Removed the legacy sync v1 engine, routes and UI, consolidating onto the single object-level Sync 2.0 architecture while keeping local snapshot restore and undo.",
+          "Fixed Sync 2.0 conflict resolution loops on drifted remote manifests (#281) and v3 or custom-namespace plugin data-directory path resolution (#276, #277).",
+          "Fixed clean-install failures caused by two missing session package entries in the dependency lockfile (#270).",
+          "Added Discord community and voluntary author support links (GitHub Sponsors and WeChat tip QR) to the READMEs and About tab."
+        ]
+      }
+    },
     {
       "tag": "v0.20.0",
       "zh-cn": {

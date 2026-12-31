@@ -1,0 +1,349 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import { LOCALES, withBase, type Locale } from '../../../i18n/routing';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const zh = lang === 'zh-cn';
+
+const devEntries = (await getCollection('developers'))
+  .filter((e) => e.data.lang === lang)
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((e) => ({
+    slug: e.id.split('/').slice(1).join('/'),
+    title: e.data.title,
+    description: e.data.description,
+    order: e.data.order,
+  }));
+
+const groups = [
+  {
+    key: 'start',
+    label: zh ? '入门' : 'Getting started',
+    items: devEntries.filter((e) => e.order >= 1 && e.order <= 29),
+  },
+  {
+    key: 'build',
+    label: zh ? '开发' : 'Building',
+    items: devEntries.filter((e) => e.order >= 30 && e.order <= 79),
+  },
+  {
+    key: 'quality',
+    label: zh ? '质量与发布' : 'Quality & release',
+    items: devEntries.filter((e) => e.order >= 80),
+  },
+];
+
+const contracts = [
+  {
+    name: 'bundle-format-v1',
+    desc: zh ? '导出 ZIP 的 manifest 与 SHA-256 校验和契约' : 'Manifest and SHA-256 checksum contract for exported ZIPs',
+    href: withBase(`/${lang}/developers/contracts-and-formats/`),
+    external: false,
+  },
+  {
+    name: 'sync-channel-v1 / sync-v2-api-v1',
+    desc: zh ? '同步通道命名空间、objects/ 数据面与 v2 API' : 'Sync channel namespace, objects/ data plane and v2 API',
+    href: withBase(`/${lang}/docs/sync-guide/`),
+    external: false,
+  },
+  {
+    name: 'disk-delete-api-v1',
+    desc: zh ? '14 区白名单与预览/删除 planId 协议' : '14-zone allowlist with preview/delete planId protocol',
+    href: withBase(`/${lang}/developers/contracts-and-formats/`),
+    external: false,
+  },
+  {
+    name: 'compat-matrix',
+    desc: zh ? 'DSH 兼容区间与升级风险（R1–R15 / M1–M8）' : 'DSH compatibility range and upgrade risks (R1–R15 / M1–M8)',
+    href: withBase(`/${lang}/developers/contracts-and-formats/`),
+    external: false,
+  },
+  {
+    name: 'dsh.dataDirs',
+    desc: zh ? '插件数据目录协议，独立仓库维护' : 'Plugin data-directory protocol, maintained in its own repository',
+    href: 'https://github.com/xiajiajun516/dsh-data-dirs',
+    external: true,
+  },
+];
+
+const cliRows: Array<[string, string, string]> = [
+  ['dcm web', '启动只绑定 127.0.0.1 的离线救援控制台', 'Starts the loopback-only offline rescue console'],
+  ['dcm snapshots', '列出本机导入前安全快照', 'Lists local pre-import safety snapshots'],
+  ['dcm doctor [<package.json>] [--json]', '体检插件的 dsh.dataDirs 声明', "Checks a plugin's dsh.dataDirs declarations"],
+  ['dcm verify [<file|path>] [--json]', '校验备份 ZIP 完整性（OK / CORRUPT / MISSING）', 'Verifies backup ZIP integrity (OK / CORRUPT / MISSING)'],
+  ['dcm sessions list | doctor | repair [--fix]', '列出、体检或归位/去重会话目录', 'Lists, checks, or repairs and deduplicates session directories'],
+  ['dcm backup [--sections ...] [--dry-run]', '离线文件级备份并立即自检', 'Offline file-level backup with an immediate self-check'],
+  ['dcm import --from <source> [--dry-run]', '把外部 Agent 配置与会话转为标准 bundle v1 ZIP', "Converts a foreign agent's config and sessions into a bundle v1 ZIP"],
+  ['dcm restore [--id <id>] [--dry-run]', '离线预览或恢复导入前安全快照', 'Previews or restores a pre-import safety snapshot offline'],
+  ['dcm recover-stale-lock', '回收强杀 DSH 进程遗留的环境锁', 'Reclaims an environment lock left by a killed DSH process'],
+  ['dcm reinstall [--dry-run] [--yes]', '跨平台重装 @deepseek-ai/dsh 启动器（留 .reinstall-backup）', 'Reinstalls the @deepseek-ai/dsh launcher cross-platform (keeps .reinstall-backup)'],
+  ['dcm help [command]', '显示速查页或指定命令详情', 'Shows the quick reference or one command in detail'],
+];
+
+const tools = [
+  'config_backup',
+  'config_list_snapshots',
+  'config_restore',
+  'config_sync_push',
+  'config_sync_pull',
+  'config_sync_preview',
+  'config_sync_apply',
+  'config_import_plan',
+  'config_import_apply',
+];
+
+const title = zh ? '开发者 · DSH Config Manager' : 'Developers · DSH Config Manager';
+const desc = zh
+  ? 'DSH Config Manager 开发者门户：架构、9 篇开发者文档、数据契约、11 条离线命令与 9 个 Agent 模型工具。'
+  : 'DSH Config Manager developer portal: architecture, 9 developer docs, data contracts, 11 offline commands and 9 Agent model tools.';
+---
+
+<BaseLayout lang={lang} title={title} description={desc} bodyClass="developers-page">
+  <section class="page-hero">
+    <div class="container">
+      <h1 class="page-title reveal">
+        {zh ? (<>契约先行，<br />边界清楚。</>) : (<>Contracts first.<br />Boundaries clear.</>)}
+      </h1>
+      <p class="page-lead reveal">
+        {zh
+          ? '从宿主/客户端双面架构到数据契约、9 个 Agent 工具与 11 条离线命令，每一项对外行为都有可追溯的源码与测试。'
+          : 'From the host/client architecture to data contracts, 9 Agent tools and 11 offline commands — every public behaviour traces back to source and tests.'}
+      </p>
+      <div class="dev-stats reveal">
+        <div><strong>{devEntries.length}</strong><span>{zh ? '篇开发者文档' : 'developer docs'}</span></div>
+        <div><strong>9</strong><span>{zh ? '个 Agent 模型工具' : 'Agent tools'}</span></div>
+        <div><strong>11</strong><span>{zh ? '条离线命令' : 'offline commands'}</span></div>
+        <div><strong>20</strong><span>{zh ? '个配置分区' : 'config sections'}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dev-arch-section">
+    <div class="container dev-arch-grid">
+      <div class="dev-arch-copy reveal">
+        <h2 class="section-title">
+          {zh ? (<>单一 npm 包，<br />三张运行面。</>) : (<>One npm package,<br />three runtimes.</>)}
+        </h2>
+        <p class="section-lead">
+          {zh
+            ? 'Host 宿主插件、Client 浏览器 UI，再加独立离线 CLI；核心业务与安全不变量和 UI 框架彻底解耦。'
+            : 'A host plugin, a browser client and a standalone offline CLI. Core logic and security invariants are fully decoupled from the UI framework.'}
+        </p>
+        <ul class="runtime-list">
+          <li>
+            <span class="runtime-name">Host</span>
+            <div>
+              <h3>{zh ? '宿主插件' : 'Host plugin'}</h3>
+              <p>
+                <code>src/index.ts</code> —{' '}
+                {zh
+                  ? '注册 Cordis 插件、装配依赖、路由与定时调度器。'
+                  : 'Registers the Cordis plugin and wires dependencies, routes and schedulers.'}
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="runtime-name">Client</span>
+            <div>
+              <h3>{zh ? '浏览器 UI' : 'Browser client'}</h3>
+              <p>
+                <code>src/client/index.ts</code> —{' '}
+                {zh ? (
+                  <>挂载设置面板，通过 <code>/api/dsh-config-manager/*</code> 与宿主通信。</>
+                ) : (
+                  <>Mounts the settings panel and talks to the host over <code>/api/dsh-config-manager/*</code>.</>
+                )}
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="runtime-name">CLI</span>
+            <div>
+              <h3>{zh ? '离线救援工具' : 'Offline rescue CLI'}</h3>
+              <p>
+                <code>src/cli/index.ts</code> —{' '}
+                {zh ? (
+                  <>11 条独立命令与 127.0.0.1 救急台，零 <code>@deepseek-ai/*</code> 运行时依赖。</>
+                ) : (
+                  <>11 standalone commands and a 127.0.0.1 rescue console with zero <code>@deepseek-ai/*</code> runtime dependencies.</>
+                )}
+              </p>
+            </div>
+          </li>
+        </ul>
+        <a class="text-link" href={withBase(`/${lang}/developers/architecture-overview/`)}>
+          {zh ? '阅读架构总览' : 'Read the architecture overview'}
+          <Icon name="chevron-right" />
+        </a>
+      </div>
+
+      <aside class="arch-code reveal">
+        <div class="arch-code-head">
+          <span class="mini-badge"><Icon name="code" />dependency-cruiser</span>
+          <span class="arch-code-note">{zh ? '单向分层依赖' : 'One-way layers'}</span>
+        </div>
+        <pre class="code"><code>{`client/    ──► ui/, core/, schema/
+ui/        ──► core/, utils/, security/
+routes/    ──► core/, adapters/, sync/
+adapters/  ──► core/, security/, utils/
+core/      ──► schema/, utils/, security/`}</code></pre>
+        <p class="arch-code-foot">
+          {zh ? (
+            <>上述边界由主仓库 <code>config/dependency-cruiser.cjs</code> 持续检查；全部插件路由经 <code>kit.endpoint()</code> 统一注册。</>
+          ) : (
+            <>These boundaries are enforced by <code>config/dependency-cruiser.cjs</code> in the main repo; every plugin route is registered through <code>kit.endpoint()</code>.</>
+          )}
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section dev-docs-section">
+    <div class="container">
+      <div class="section-head split-head reveal">
+        <h2 class="section-title">{zh ? '开发者文档' : 'Developer docs'}</h2>
+        <p class="section-lead">
+          {zh
+            ? `${devEntries.length} 篇独立静态文档，从架构与目录结构到测试门禁与发布流程，全部可对照源码。`
+            : `${devEntries.length} standalone static documents, from architecture and project layout to test gates and the release process.`}
+        </p>
+      </div>
+      <div class="dev-doc-groups">
+        {groups.map((g) => (
+          <div class="dev-doc-group reveal">
+            <h3 class="dev-doc-group-title">{g.label}</h3>
+            <ul class="dev-doc-list">
+              {g.items.map((item) => (
+                <li>
+                  <a class="dev-doc-card" href={withBase(`/${lang}/developers/${item.slug}/`)}>
+                    <span class="dev-doc-name">
+                      <span>{item.title}</span>
+                      <Icon name="chevron-right" />
+                    </span>
+                    <span class="dev-doc-desc">{item.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section contracts-section">
+    <div class="container">
+      <div class="section-head split-head reveal">
+        <h2 class="section-title">{zh ? '契约与格式' : 'Contracts & formats'}</h2>
+        <p class="section-lead">
+          {zh ? (
+            <>对外的 wire 格式与存储契约都以主仓库 <code>docs/contracts/</code> 与 <code>src/schema/</code> 为准。</>
+          ) : (
+            <>Wire formats and storage contracts are authoritative in the main repo's <code>docs/contracts/</code> and <code>src/schema/</code>.</>
+          )}
+        </p>
+      </div>
+      <div class="table-scroll reveal">
+        <table class="contract-table">
+          <thead>
+            <tr>
+              <th>{zh ? '契约' : 'Contract'}</th>
+              <th>{zh ? '约束' : 'Guarantee'}</th>
+              <th>{zh ? '查阅' : 'Read'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {contracts.map((c) => (
+              <tr>
+                <td><code>{c.name}</code></td>
+                <td>{c.desc}</td>
+                <td>
+                  <a
+                    class="contract-link"
+                    href={c.href}
+                    target={c.external ? '_blank' : undefined}
+                    rel={c.external ? 'noopener noreferrer' : undefined}
+                  >
+                    {zh ? '查看' : 'Open'}
+                    {c.external ? ' ↗' : <Icon name="chevron-right" />}
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dev-tools-section">
+    <div class="container dev-tools-grid">
+      <div class="cli-col reveal">
+        <h2 class="section-title">{zh ? '11 条离线命令' : '11 offline commands'}</h2>
+        <p class="section-lead">
+          {zh ? (
+            <>零 <code>@deepseek-ai/*</code> 运行时依赖；破坏性写入依次校验 SAFE MODE → 环境锁 → DSH 已停止，没有 <code>--force</code> 旁路。</>
+          ) : (
+            <>Zero <code>@deepseek-ai/*</code> runtime dependencies. Destructive writes pass SAFE MODE, environment lock and DSH-stopped checks in order — with no <code>--force</code> bypass.</>
+          )}
+        </p>
+        <div class="table-scroll">
+          <table class="cli-table">
+            <thead>
+              <tr>
+                <th>{zh ? '命令' : 'Command'}</th>
+                <th>{zh ? '用途' : 'What it does'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cliRows.map(([cmd, zhDesc, enDesc]) => (
+                <tr>
+                  <td><code>{cmd}</code></td>
+                  <td>{zh ? zhDesc : enDesc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <a class="text-link" href={withBase(`/${lang}/docs/offline-cli-guide/`)}>
+          {zh ? '完整 CLI 指南' : 'Full CLI guide'}
+          <Icon name="chevron-right" />
+        </a>
+      </div>
+
+      <aside class="tools-col reveal">
+        <h2 class="section-title">{zh ? '9 个 Agent 模型工具' : '9 Agent model tools'}</h2>
+        <p class="section-lead">
+          {zh
+            ? 'DSH 会话里可以直接让 Agent 备份、恢复、同步与导入配置。'
+            : 'Inside a DSH session, an Agent can back up, restore, sync and import configuration directly.'}
+        </p>
+        <ul class="tool-chips">
+          {tools.map((tool) => (
+            <li><code>{tool}</code></li>
+          ))}
+        </ul>
+        <div class="tools-note">
+          <span class="tools-note-ic"><Icon name="shield-check" /></span>
+          <p>
+            {zh ? (
+              <>所有写操作强制三段式确认：预览返回 <code>planId</code> → 执行时携带 <code>planId</code> → 锁内重算比对。永久禁止上行凭据值或同步 <code>sessions</code>。</>
+            ) : (
+              <>Every write requires three-phase confirmation: a preview returns a <code>planId</code>, the apply carries it, and the plan is recomputed under lock. Uploading credential values and syncing <code>sessions</code> are permanently blocked.</>
+            )}
+          </p>
+        </div>
+        <a class="text-link" href={withBase(`/${lang}/developers/agent-tools/`)}>
+          {zh ? 'Agent 工具文档' : 'Agent tools reference'}
+          <Icon name="chevron-right" />
+        </a>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

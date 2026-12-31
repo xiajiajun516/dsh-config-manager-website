@@ -1,0 +1,345 @@
+---
+import Icon from './Icon.astro';
+import type { Locale } from '../../i18n/routing';
+
+export type MockupVariant =
+  | 'backup-restore'
+  | 'export-import'
+  | 'migration'
+  | 'sync'
+  | 'rewind-rescue'
+  | 'ecosystem'
+  | 'security-boundary'
+  | 'tile-backups'
+  | 'tile-sync'
+  | 'tile-profiles'
+  | 'tile-market';
+
+interface Props {
+  variant: MockupVariant;
+  lang: Locale;
+  active?: boolean;
+  ariaHidden?: boolean;
+  drift?: boolean;
+}
+
+const { variant, lang, active = false, ariaHidden = false, drift = false } = Astro.props;
+const zh = lang === 'zh-cn';
+---
+
+{variant === 'backup-restore' && (
+  <div class={`frag frag-backup${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '最近备份' : 'Recent backups'}</span>
+      <span class="frag-tag">Bundle v1</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="package" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '全量备份' : 'Full backup'} <code>v0.20.0</code></b>
+          <small>{zh ? '20 个配置分区 · 12.4 MB' : '20 config sections · 12.4 MB'}</small>
+        </div>
+        <span class="frag-pill ok"><Icon name="check" />{zh ? '已校验' : 'Verified'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="clock" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '定时备份' : 'Scheduled backup'}</b>
+          <small>{zh ? '6h / 12h / 24h / 7d · 不含密钥' : '6h / 12h / 24h / 7d · no secrets'}</small>
+        </div>
+        <span class="frag-pill">{zh ? 'GFS 保留' : 'GFS retention'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="shield-check" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '导入前安全快照' : 'Pre-import snapshot'}</b>
+          <small>{zh ? 'WAL 日志 · 预恢复副本' : 'WAL journal · pre-restore copy'}</small>
+        </div>
+        <span class="frag-btn small">{zh ? '回滚' : 'Roll back'}</span>
+      </div>
+    </div>
+    <div class="frag-foot">
+      <span>SHA-256 · <code>checksums.json</code></span>
+      <span class="frag-btn">{zh ? '立即备份' : 'Back up now'}</span>
+    </div>
+  </div>
+)}
+
+{variant === 'export-import' && (
+  <div class={`frag frag-preview${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '导入预览' : 'Import preview'}</span>
+      <span class="frag-tag mint">Dry-Run</span>
+    </div>
+    <div class="frag-stats">
+      <div><b>18</b><span>{zh ? '项设置将更新' : 'settings to update'}</span></div>
+      <div><b>6</b><span>{zh ? '个插件已安装' : 'plugins already installed'}</span></div>
+      <div><b>2</b><span>{zh ? '个待装插件' : 'plugins to install'}</span></div>
+      <div><b>3</b><span>{zh ? '个待补录密钥' : 'secrets to fill'}</span></div>
+      <div><b>1</b><span>{zh ? '条路径待映射' : 'path to map'}</span></div>
+      <div class="warn"><b>2</b><span>{zh ? '处冲突待裁决' : 'conflicts to resolve'}</span></div>
+    </div>
+    <div class="frag-conflict">
+      <span><code>workspaces</code> {zh ? '冲突' : 'conflict'}</span>
+      <div class="frag-choice">
+        <span class="frag-btn ghost">{zh ? '保留当前' : 'Keep current'}</span>
+        <span class="frag-btn">{zh ? '使用备份' : 'Use backup'}</span>
+      </div>
+    </div>
+    <div class="frag-foot">
+      <span>{zh ? '写入前自动留快照，失败自动回滚' : 'Snapshot before write; rollback on failure'}</span>
+      <span class="frag-tag"><Icon name="lock" />scrypt + AES-256-GCM</span>
+    </div>
+  </div>
+)}
+
+{variant === 'migration' && (
+  <div class={`frag${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '从 30 个工具导入' : 'Import from 30 tools'}</span>
+      <span class="frag-tag">Bundle v1</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="code" /></span>
+        <div class="frag-row-main">
+          <b>Claude Code → DSH</b>
+          <small>{zh ? '配置 + 会话' : 'config + sessions'}</small>
+        </div>
+        <span class="frag-pill ok"><Icon name="check" />{zh ? '可迁移' : 'Ready'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="code" /></span>
+        <div class="frag-row-main">
+          <b>Cursor → DSH</b>
+          <small>{zh ? '配置 + 会话' : 'config + sessions'}</small>
+        </div>
+        <span class="frag-pill ok"><Icon name="check" />{zh ? '可迁移' : 'Ready'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="code" /></span>
+        <div class="frag-row-main">
+          <b>Codex → DSH</b>
+          <small>{zh ? '配置 + 会话' : 'config + sessions'}</small>
+        </div>
+        <span class="frag-pill ok"><Icon name="check" />{zh ? '可迁移' : 'Ready'}</span>
+      </div>
+    </div>
+    <div class="frag-foot">
+      <span>{zh ? '另有 27 个来源 · 29 个迁移会话 · 不读密钥值' : '27 more sources · 29 migrate history · no secret values read'}</span>
+    </div>
+  </div>
+)}
+
+{variant === 'sync' && (
+  <div class={`frag frag-carry${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '同步通道' : 'Sync channels'}</span>
+      <span class="frag-tag">Sync 2.0</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="refresh" /></span>
+        <div class="frag-row-main">
+          <b>Git · GitHub</b>
+          <small>GitHub · GitCode · Gitee · GitLab · Bitbucket · CNB</small>
+        </div>
+        <span class="frag-pill ok"><Icon name="check" />{zh ? '已连接' : 'Connected'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="cloud" /></span>
+        <div class="frag-row-main">
+          <b>WebDAV</b>
+          <small>{zh ? 'ETag 条件请求' : 'Conditional ETag'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '可配置' : 'Available'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="database" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? 'S3 兼容' : 'S3-compatible'}</b>
+          <small>{zh ? 'AWS S3 · 阿里云 OSS · COS · MinIO · Kodo' : 'AWS S3 · Aliyun OSS · COS · MinIO · Kodo'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '可配置' : 'Available'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="archive" /></span>
+        <div class="frag-row-main">
+          <b>GitHub Gist</b>
+          <small>{zh ? '轻量配置分区' : 'Lightweight sections'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '可配置' : 'Available'}</span>
+      </div>
+    </div>
+    <div class="frag-conflict">
+      <span>{zh ? '三方合并 · 冲突工作台' : '3-way merge · conflict workbench'}</span>
+      <span class="frag-pill ok">{zh ? '撤销账本' : 'Undo ledger'}</span>
+    </div>
+  </div>
+)}
+
+{variant === 'rewind-rescue' && (
+  <div class={`frag frag-rollback${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '回退与救援' : 'Rewind & rescue'}</span>
+      <span class="frag-tag">SAFE MODE</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="clock" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '每回合自动留点' : 'A point at every turn'}</b>
+          <small>{zh ? '↺ 回到任意分支，原会话归档' : '↺ branch back; the original is archived'}</small>
+        </div>
+        <span class="frag-pill ok">{zh ? '已开启' : 'On'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="shield-check" /></span>
+        <div class="frag-row-main">
+          <b>SAFE MODE</b>
+          <small>{zh ? '存在未解决事件时拦住破坏性写入' : 'Holds destructive writes while incidents are open'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '待人工确认' : 'Needs a human'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="terminal" /></span>
+        <div class="frag-row-main">
+          <b><code>dcm web</code> {zh ? '本机救急台' : 'local rescue console'}</b>
+          <small>{zh ? '只绑定 127.0.0.1 · 一次性 token' : 'Binds 127.0.0.1 only · one-time token'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '11 条命令' : '11 commands'}</span>
+      </div>
+    </div>
+  </div>
+)}
+
+{variant === 'ecosystem' && (
+  <div class={`frag${active ? ' is-on' : ''}`} data-ui aria-hidden={ariaHidden ? 'true' : undefined}>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '档案、市场与空间' : 'Profiles, marketplace & space'}</span>
+      <span class="frag-tag">Env</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="world" /></span>
+        <div class="frag-row-main">
+          <b>Profiles</b>
+          <small>{zh ? 'desktop · web · 独立实例' : 'desktop · web · own instances'}</small>
+        </div>
+        <span class="frag-pill ok">{zh ? '已隔离' : 'Isolated'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="book" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '配置市场' : 'Marketplace'}</b>
+          <small>{zh ? '浏览官方与社区配置 · 一键安装' : 'Browse official and community configs · one-click install'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '可发布' : 'Publish'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="database" /></span>
+        <div class="frag-row-main">
+          <b>Space</b>
+          <small>{zh ? '14 区白名单 · 预览后删除' : '14-zone allowlist · preview before delete'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '可清理' : 'Reclaim'}</span>
+      </div>
+      <div class="frag-row">
+        <span class="frag-ic"><Icon name="code" /></span>
+        <div class="frag-row-main">
+          <b>{zh ? '9 个 Agent 模型工具' : '9 Agent model tools'}</b>
+          <small>{zh ? 'planId 三段式确认' : 'planId three-phase confirmation'}</small>
+        </div>
+        <span class="frag-pill">{zh ? '已注册' : 'Registered'}</span>
+      </div>
+    </div>
+  </div>
+)}
+
+{variant === 'security-boundary' && (
+  <div class="frag frag-boundary" data-ui>
+    <div class="frag-top">
+      <span class="frag-title">{zh ? '凭据与写入边界' : 'Credential & write boundary'}</span>
+      <span class="frag-tag mint"><Icon name="lock" />{zh ? '默认开启' : 'Default on'}</span>
+    </div>
+    <div class="frag-list">
+      <div class="frag-row plain">
+        <span>{zh ? '默认导出密钥' : 'Export secrets by default'}</span>
+        <span class="frag-pill ok">{zh ? '否 · 仅键名' : 'No · key names only'}</span>
+      </div>
+      <div class="frag-row plain">
+        <span>{zh ? '导出密钥时加密' : 'Encryption with secrets'}</span>
+        <span class="frag-pill">scrypt + AES-256-GCM</span>
+      </div>
+      <div class="frag-row plain">
+        <span>{zh ? '路径穿越 / symlink' : 'Path traversal / symlink'}</span>
+        <span class="frag-pill ok">{zh ? '拒绝' : 'Blocked'}</span>
+      </div>
+      <div class="frag-row plain">
+        <span>{zh ? 'Agent 写入前' : 'Before Agent writes'}</span>
+        <span class="frag-pill"><code>planId</code> {zh ? '三段式确认' : '3-phase confirm'}</span>
+      </div>
+      <div class="frag-row plain">
+        <span>{zh ? '本机救急台绑定' : 'Rescue console bind'}</span>
+        <span class="frag-pill"><code>127.0.0.1</code></span>
+      </div>
+    </div>
+  </div>
+)}
+
+{variant === 'tile-backups' && (
+  <figure class={`tile tile-demo reveal${drift ? ' tile-drift' : ''}`} data-ui>
+    <div class="demo-head">
+      <span>{zh ? '最近备份' : 'Recent backups'}</span>
+      <span class="demo-tag">{zh ? '示意' : 'Illustrative'}</span>
+    </div>
+    <div class="demo-rows">
+      <div class="demo-row"><span>{zh ? '全量备份' : 'Full backup'}</span><small>12.4 MB</small></div>
+      <div class="demo-row"><span>{zh ? '自动备份' : 'Scheduled'}</span><small>{zh ? '不含密钥' : 'No secrets'}</small></div>
+      <div class="demo-row"><span>{zh ? '安全快照' : 'Snapshot'}</span><small>{zh ? '已校验' : 'Verified'}</small></div>
+    </div>
+  </figure>
+)}
+
+{variant === 'tile-sync' && (
+  <figure class="tile tile-demo reveal" data-ui>
+    <div class="demo-head">
+      <span>{zh ? '同步通道' : 'Sync channels'}</span>
+      <span class="demo-tag">{zh ? '示意' : 'Illustrative'}</span>
+    </div>
+    <div class="demo-rows">
+      <div class="demo-row"><span>Git · GitHub</span><small>{zh ? '已连接' : 'Connected'}</small></div>
+      <div class="demo-row"><span>WebDAV</span><small>ETag</small></div>
+      <div class="demo-row"><span>{zh ? 'S3 兼容 · Gist' : 'S3 · Gist'}</span><small>{zh ? '可用' : 'Ready'}</small></div>
+    </div>
+  </figure>
+)}
+
+{variant === 'tile-profiles' && (
+  <figure class="tile tile-demo reveal" data-ui>
+    <div class="demo-head">
+      <span>{zh ? '档案与空间' : 'Profiles & space'}</span>
+      <span class="demo-tag">{zh ? '示意' : 'Illustrative'}</span>
+    </div>
+    <div class="demo-rows">
+      <div class="demo-row"><span>desktop · web</span><small>{zh ? '独立实例' : 'Isolated'}</small></div>
+      <div class="demo-row"><span>{zh ? '空间白名单' : 'Space allowlist'}</span><small>{zh ? '14 区' : '14 zones'}</small></div>
+      <div class="demo-row"><span>{zh ? '删除前预览' : 'Preview delete'}</span><small>Dry-Run</small></div>
+    </div>
+  </figure>
+)}
+
+{variant === 'tile-market' && (
+  <figure class="tile tile-demo reveal" data-ui>
+    <div class="demo-head">
+      <span>{zh ? '配置市场' : 'Marketplace'}</span>
+      <span class="demo-tag">{zh ? '示意' : 'Illustrative'}</span>
+    </div>
+    <div class="demo-rows">
+      <div class="demo-row"><span>{zh ? '官方与社区' : 'Official & community'}</span><small>{zh ? '一键安装' : '1-click'}</small></div>
+      <div class="demo-row"><span>{zh ? '外部工具导入' : 'External import'}</span><small>{zh ? '30 来源' : '30 sources'}</small></div>
+      <div class="demo-row"><span>{zh ? '密钥保护' : 'Secret guard'}</span><small>{zh ? '23 项受保护' : '23 protected'}</small></div>
+    </div>
+  </figure>
+)}

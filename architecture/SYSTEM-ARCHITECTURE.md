@@ -18,10 +18,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
         ├── Pure Layered CSS (--dcm-* tokens, Light/Dark/System)
         ├── Shiki dual-theme syntax highlighting
         ├── Sitemap + Canonical + hreflang + Open Graph + JSON-LD
-        └── Output: dist/
-                           │
-                           ▼ (post-build)
-           Pagefind Static Bilingual Search Index (CJK + EN)
+        └── Output: dist/ (68 HTML pages, 66 localized sitemap URLs)
                            │
                            ▼ (quality gates pass)
         GitHub Actions → GitHub Pages (/dsh-config-manager-website/)
@@ -31,11 +28,11 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 
 - **Framework**: Astro 7 (`^7.5.4`, Vite 8 / Rolldown, Shiki 4) generating pure static HTML/CSS with zero client JavaScript by default. Website build requires Node.js `^22.23.4 || >=24.0.0` (CI pinned to Node `24`).
 - **Interactive islands / scripts**: Minimal vanilla TypeScript modules bundled by Astro strictly for:
-  1. Theme preference (`system | light | dark`, no-FOUC head script + dropdown control).
+  1. Theme preference (`system | light | dark`, no-FOUC head script + toggle control).
   2. Root language detection & manual locale persistence (`localStorage` key `dcm-lang`).
-  3. Search modal (`⌘K` / `Ctrl+K`) loading Pagefind lazily on open.
+  3. Homepage interactive controls (`src/lib/home-interactions.ts`: export-policy chips, 4-stage slider, capability list, proof counters, FAQ accordion, install copy).
   4. Code block copy-to-clipboard buttons.
-  5. Accessible `Tabs`, `Dropdown`, `Dialog` lightbox, and mobile navigation/sidebar drawers.
+  5. Accessible `Tabs`, `Dropdown`, `Dialog`, and mobile navigation/sidebar drawers.
 - No React/Vue/SPA hydration runtime is shipped for static content pages.
 
 ## 3. Page vs Layout vs Component Boundaries
@@ -59,7 +56,7 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 
 - Symmetric URLs: `/zh-cn/<path>` and `/en/<path>`.
 - Root `/` renders a minimal redirect page reading `localStorage('dcm-lang')` → `navigator.languages` (`zh*` → `zh-cn`, else `en`) with `<noscript>` links to both languages.
-- All navigation, button labels, aria-labels, search UI, footer text, and error messages originate in `src/i18n/ui.ts` (typed identically across both locales).
+- All navigation, button labels, aria-labels, footer text, and error messages originate in `src/i18n/ui.ts` (typed identically across both locales).
 - `src/i18n/routing.ts` centralizes `getLocaleFromPath()`, `switchLocalePath()`, and `withBase()`.
 
 ## 6. Data Fetching & GitHub API Strategy (ADR-005 Accepted)
@@ -88,18 +85,15 @@ xiajiajun516/dsh-config-manager       /repos/... & /releases
 - `@astrojs/sitemap` generating `sitemap-index.xml` and `public/robots.txt` referencing the sitemap.
 - JSON-LD `SoftwareApplication` structured data on homepage (strictly using verified repository facts — zero fake ratings/downloads).
 
-## 9. Search Architecture
+## 9. Search Architecture — *Retired (`ADR-015`)*
 
-- **Pagefind** indexes the generated `dist/` HTML immediately after `astro build`.
-- Only main content regions marked with `data-pagefind-body` are indexed (excluding header, footer, sidebar, and nav noise).
-- Pages tag `data-pagefind-filter="lang:zh-cn"` or `lang:en` so the search modal shows results strictly in the active language.
-- Supports both Chinese (CJK segmentation) and English full-text queries across titles, headings, and body copy with keyboard navigation (`⌘K` / `Ctrl+K`, Arrow keys, `Enter`, `Esc`).
+Static Pagefind search (`pagefind`, `SearchModal.astro`, `search-controller.ts`, `data-pagefind-body` markers) is retired per `ADR-015` to match the approved minimalist navigation model. Reintroducing site-wide search requires a new `Accepted` ADR.
 
-## 10. Testing & CI Automation (Phase 5)
+## 10. Testing & CI Automation (Phase 5+)
 
-- **Unit (`npm test`)**: `node:test` under `tests/unit/` covers i18n routing, navigation, GitHub snapshot validation/sanitization, the GitHub sync script, the search controller and theme preference logic.
-- **Governance**: `node scripts/check-governance.mjs`, the 8 guards in `scripts/guards/`, and `scripts/run-stress-test.mjs` (38 adversarial/compliant cases in Phase 5).
-- **Built output & SEO**: `scripts/check-dist-smoke.mjs` validates all 126 HTML pages, the sitemap localized URL set (124), robots.txt, canonical/hreflang/OG/Twitter tags, title/description uniqueness, OG image dimensions, JSON-LD, local refs, HTTP 200 routes, per-release detail page completeness (30 tags × 2 locales), absence of external resources/event-handler attributes/source maps in build output, and Pagefind languages.
-- **Browser (`npm run test:e2e`)**: Playwright 1.66.1 (Chromium) serves `dist/` under `/dsh-config-manager-website/` via `tests/e2e/serve-dist.mjs`; specs cover E2E flows, language/theme/search/keyboard behavior, the 375/768/1024/1440 responsive matrix, skip-link/focus/dialog keyboard checks, axe-core WCAG 2.1 AA scans in light/dark themes (zero critical/serious allowed), and lab performance/asset-budget checks. Reports are written to `playwright-report/` and `test-results/` (git-ignored).
+- **Unit (`npm test`)**: `node:test` under `tests/unit/` covers i18n routing, navigation, GitHub snapshot validation/sanitization, the GitHub sync script, and theme preference logic (`search.test.ts` retired in Phase 2 per `ADR-015`).
+- **Governance**: `node scripts/check-governance.mjs`, the 8 guards in `scripts/guards/`, and `scripts/run-stress-test.mjs`.
+- **Built output & SEO**: `scripts/check-dist-smoke.mjs` validates all 68 HTML pages, the sitemap localized URL set (66), robots.txt, canonical/hreflang/OG/Twitter tags, title/description uniqueness, OG image dimensions, JSON-LD, local refs, HTTP 200 routes, and absence of external resources/event-handler attributes/source maps in build output.
+- **Browser (`npm run test:e2e`)**: Playwright 1.66.1 (Chromium) serves `dist/` under `/dsh-config-manager-website/` via `tests/e2e/serve-dist.mjs`; specs cover E2E flows, language/theme/keyboard behavior, the 375/768/1024/1440 responsive matrix, skip-link/focus/dialog keyboard checks, axe-core WCAG 2.1 AA scans in light/dark themes (zero critical/serious allowed), and lab performance/asset-budget checks. Reports are written to `playwright-report/` and `test-results/` (git-ignored).
 - **External links (`npm run check:links`)**: `scripts/check-external-links.mjs` checks every unique external link in `dist/` (180 links in Phase 5) and fails on broken links or third-party subresources.
 - **CI integration**: `ci.yml` and the `deploy-pages.yml` verification job run governance, guards, stress, typecheck, unit tests, build, smoke, external links and Playwright tests. `sync-releases.yml` runs the sync script, tests/guards/build/smoke, and commits only snapshot data changes.

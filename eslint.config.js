@@ -19,7 +19,7 @@ export default defineConfig([
       '.astro/**',
       'playwright-report/**',
       'test-results/**',
-      'public/pagefind/**',
+      '.tmp/**',
     ],
   },
   js.configs.recommended,

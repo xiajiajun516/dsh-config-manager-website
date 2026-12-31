@@ -8,13 +8,10 @@ const A11Y_PAGES = [
   '/en/features/',
   '/en/docs/introduction/',
   '/en/docs/sync-guide/',
+  '/en/developers/',
   '/en/developers/architecture-overview/',
   '/en/changelog/',
   '/zh-cn/changelog/',
-  '/en/changelog/v0.20.0/',
-  '/zh-cn/changelog/v0.20.0/',
-  '/en/changelog/v0.15.0/',
-  '/zh-cn/changelog/v0.15.0/',
   '/en/community/',
 ];
 
@@ -33,6 +30,14 @@ for (const theme of THEMES) {
       test(`axe WCAG 2.1 AA: ${route}`, async ({ page }, testInfo) => {
         await goto(page, route);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.evaluate(() =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+              .map((a) => a.finished.catch(() => undefined))
+          )
+        );
 
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -92,42 +97,6 @@ test.describe('document structure and semantic checks', () => {
   }
 });
 
-test.describe('open search dialog accessibility', () => {
-  for (const theme of THEMES) {
-    test(`axe WCAG 2.1 AA with search dialog open: ${theme}`, async ({ page }, testInfo) => {
-      await page.emulateMedia({ colorScheme: theme });
-      await goto(page, '/en/');
-      await page.keyboard.press('Control+K');
-      await expect(page.locator('#search-modal')).toBeVisible();
-      const input = page.locator('#dcm-search-input');
-      await input.fill('backup');
-      await expect(page.locator('#dcm-search-listbox li[role="option"]').first()).toBeVisible({ timeout: 20_000 });
-
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      const summary = results.violations.map((violation) => ({
-        id: violation.id,
-        impact: violation.impact,
-        help: violation.help,
-        nodes: violation.nodes.length,
-        targets: violation.nodes.slice(0, 5).map((node) => node.target.join(' ')),
-      }));
-      await testInfo.attach(`axe-${theme}-search-dialog.json`, {
-        body: JSON.stringify(summary, null, 2),
-        contentType: 'application/json',
-      });
-      const blocking = summary.filter(
-        (violation) => violation.impact === 'critical' || violation.impact === 'serious'
-      );
-      expect(
-        blocking,
-        `critical/serious axe violations with search open (${theme}): ${JSON.stringify(blocking, null, 2)}`
-      ).toEqual([]);
-    });
-  }
-});
-
 test.describe('WCAG 1.4.10 reflow at 320 CSS px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
@@ -136,10 +105,9 @@ test.describe('WCAG 1.4.10 reflow at 320 CSS px', () => {
     '/zh-cn/',
     '/en/features/',
     '/en/docs/quick-start/',
-    '/en/docs/sync-guide/',
+    '/en/developers/',
     '/en/changelog/',
     '/zh-cn/changelog/',
-    '/en/changelog/v0.20.0/',
     '/en/community/',
   ];
 

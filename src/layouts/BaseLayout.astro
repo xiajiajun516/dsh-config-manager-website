@@ -1,12 +1,13 @@
 ---
 import '../styles/tokens.css';
-import '../styles/reset.css';
-import '../styles/base.css';
+import '../styles/app.css';
+import '../styles/home.css';
+import '../styles/pages.css';
+import '../styles/motion.css';
 import '../styles/prose.css';
 
 import SiteHeader from '../components/layout/SiteHeader.astro';
 import SiteFooter from '../components/layout/SiteFooter.astro';
-import SearchModal from '../components/ui/SearchModal.astro';
 import { getAlternateUrls, withBase, type Locale } from '../i18n/routing';
 import { useTranslations } from '../i18n/ui';
 
@@ -15,19 +16,21 @@ interface Props {
   title: string;
   description: string;
   ogType?: 'website' | 'article';
+  bodyClass?: string;
   jsonLd?: Record<string, unknown>;
 }
 
-const { lang, title, description, ogType = 'website', jsonLd } = Astro.props;
+const { lang, title, description, ogType = 'website', bodyClass = '', jsonLd } = Astro.props;
 const t = useTranslations(lang);
 const htmlLang = lang === 'zh-cn' ? 'zh-CN' : 'en';
 const siteOrigin = Astro.site?.toString() ?? 'https://xiajiajun516.github.io';
 const currentPath = Astro.url.pathname;
 const alt = getAlternateUrls(currentPath, siteOrigin);
 const ogImage = `${siteOrigin.replace(/\/$/, '')}${withBase('/images/og-cover.png')}`;
-const ogImageAlt = lang === 'zh-cn'
-  ? 'DSH Config Manager — DeepSeek Harness 配置备份、迁移、同步与离线救援 CLI'
-  : 'DSH Config Manager — Backup, Migration, Remote Sync & Offline Rescue CLI for DSH';
+const ogImageAlt =
+  lang === 'zh-cn'
+    ? 'DSH Config Manager — DeepSeek Harness 配置备份、迁移、同步与离线救援 CLI'
+    : 'DSH Config Manager — Backup, Migration, Remote Sync & Offline Rescue CLI for DSH';
 ---
 
 <!doctype html>
@@ -63,6 +66,8 @@ const ogImageAlt = lang === 'zh-cn'
 
     <script is:inline>
       (function () {
+        const d = document.documentElement;
+        d.classList.add('js');
         let pref = 'system';
         try {
           const stored = localStorage.getItem('dcm-theme');
@@ -70,23 +75,46 @@ const ogImageAlt = lang === 'zh-cn'
         } catch (_) {
           /* localStorage may be unavailable in privacy-restricted browsers */
         }
-        const effective = pref === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : pref;
-        document.documentElement.dataset.theme = effective;
-        document.documentElement.dataset.themePref = pref;
+        const effective =
+          pref === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : pref;
+        d.dataset.theme = effective;
+        d.dataset.themePref = pref;
       })();
     </script>
   </head>
-  <body>
+  <body class={bodyClass}>
     <a href="#main-content" class="skip-link">{t('a11y.skipToContent')}</a>
     <SiteHeader lang={lang} currentPath={currentPath} />
     <main id="main-content" tabindex="-1">
       <slot />
     </main>
     <SiteFooter lang={lang} currentPath={currentPath} />
-    <SearchModal lang={lang} />
+
     <script>
+      // Scroll reveal observer for progressive entrances
+      const reveals = document.querySelectorAll<HTMLElement>('.reveal');
+      if (reveals.length > 0 && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('in');
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -6% 0px', threshold: 0.04 }
+        );
+        reveals.forEach((el) => observer.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add('in'));
+      }
+
+      // Make horizontally scrollable tables keyboard focusable
       const markScrollableRegions = () => {
         document.querySelectorAll<HTMLElement>('.prose table, .table-scroll').forEach((el) => {
           if (el.scrollWidth > el.clientWidth + 1 && !el.hasAttribute('tabindex')) {

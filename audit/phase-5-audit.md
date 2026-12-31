@@ -69,16 +69,16 @@ Spec file: [tests/e2e/site.spec.ts](../tests/e2e/site.spec.ts), `language.spec.t
 | # | Defect found | Fix |
 | --- | --- | --- |
 | 1 | Skip link moved scroll but left keyboard focus on the link/body (main not focusable) | `<main id="main-content" tabindex="-1">` in [BaseLayout.astro](../src/layouts/BaseLayout.astro) |
-| 2 | Dropdown / theme menu had no Arrow Up/Down/Home/End navigation (spec requires it) | Added roving focus with wraparound, trigger ArrowUp/Down opening, Tab close, focus returns to trigger on selection in [Dropdown.astro](../src/components/ui/Dropdown.astro) |
-| 3 | Search dialog stayed open when pressing `Escape` with a typed query (`type="search"` natively consumes Esc) | Explicit Escape handler in [SearchModal.astro](../src/components/ui/SearchModal.astro) |
-| 4 | Native dialog let Tab land on `<body>` between focus cycles | Explicit Tab/Shift+Tab focus trap in [Dialog.astro](../src/components/ui/Dialog.astro) |
+| 2 | Dropdown / theme menu had no Arrow Up/Down/Home/End navigation (spec requires it) | Added roving focus with wraparound, trigger ArrowUp/Down opening, Tab close, focus returns to trigger on selection in `src/components/ui/Dropdown.astro` *(retired per ADR-014)* |
+| 3 | Search dialog stayed open when pressing `Escape` with a typed query (`type="search"` natively consumes Esc) | Explicit Escape handler in `src/components/ui/SearchModal.astro` *(retired per ADR-015)* |
+| 4 | Native dialog let Tab land on `<body>` between focus cycles | Explicit Tab/Shift+Tab focus trap in `src/components/ui/Dialog.astro` *(retired per ADR-014)* |
 | 5 | Search options used `role="option"` wrapping an `<a>` → axe `nested-interactive` (serious) | Options are now non-interactive `div.dcm-search__hit` inside `li[role=option]` with click navigation + `data-url`; keyboard Enter unchanged |
 | 6 | Search trigger accessible name did not include visible `⌘K` → axe `label-content-name-mismatch` (serious) | Accessible name includes visible shortcut (`Search docs… ⌘K` / `搜索文档… ⌘K`), icon/shortcut spans `aria-hidden`, `aria-keyshortcuts="Control+K Meta+K"`; CSS pseudo-element icon replaced by `aria-hidden` span |
 | 7 | Locale switcher on `zh-cn` pages had accessible name "切换语言: English" while visible text is "EN" | Accessible name now includes visible text: "切换语言: EN" / "Language: 中文" |
 | 8 | Mobile 375px header overflowed by ~32px (actions forced page width) | Hide brand wordmark at `<=480px` while keeping the icon; brand link gets `aria-label="DSH Config Manager"` |
 | 9 | Markdown tables in docs overflowed the page at 1024px | `.prose table` becomes an internal horizontal scroll region (`display:block; max-width:100%; overflow-x:auto`); [prose.css](../src/styles/prose.css) |
 | 10 | Prose links relied on colour only → axe `link-in-text-block` | Underline added for `.prose a`; inline code and long links wrap with `overflow-wrap: anywhere` |
-| 11 | Release bodies rendered GitHub blockquotes as literal `>` paragraphs and emitted `<h4>` after `<h2>` (heading jump) | Blockquote support + all release headings rendered as `<h3>` in [github.ts](../src/lib/github.ts); styled in [ReleaseCard.astro](../src/components/ui/ReleaseCard.astro); unit tests updated |
+| 11 | Release bodies rendered GitHub blockquotes as literal `>` paragraphs and emitted `<h4>` after `<h2>` (heading jump) | Blockquote support + all release headings rendered as `<h3>` in [github.ts](../src/lib/github.ts); styled in `src/components/ui/ReleaseCard.astro` *(retired per ADR-015)*; unit tests updated |
 | 12 | External link audit found `https://github.com/xiajiajun516/dsh-config-manager/stargazers` returns **404** from GitHub | Stars stat link now targets the repository root; community "view live graph" link also targets the repository root |
 | 13 | Mobile 320px reflow overflow on `/en/` (long eyebrow badge) and `/en/changelog/` (long inline code) | Hero eyebrow badge wraps (`white-space: normal`) and `.dcm-hero__copy` gets `min-width:0`; inline code/long links `overflow-wrap:anywhere`; WCAG 1.4.10 reflow test added |
 

@@ -1,498 +1,825 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Button from '../../components/ui/Button.astro';
-import Card from '../../components/ui/Card.astro';
-import Badge from '../../components/ui/Badge.astro';
-import Alert from '../../components/ui/Alert.astro';
-import Tabs from '../../components/ui/Tabs.astro';
-import CodeBlock from '../../components/ui/CodeBlock.astro';
-import StatsBar from '../../components/ui/StatsBar.astro';
-import AssetPicture from '../../components/ui/AssetPicture.astro';
+import Icon from '../../components/ui/Icon.astro';
+import MockupUi from '../../components/ui/MockupUi.astro';
+import { loadGitHubSnapshot, loadReleasesSnapshot } from '../../lib/github';
 import { LOCALES, withBase, type Locale } from '../../i18n/routing';
-import { useTranslations } from '../../i18n/ui';
-import { formatIsoDate, loadGitHubSnapshot } from '../../lib/github';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
 }
 
 const lang = Astro.params.lang as Locale;
-const t = useTranslations(lang);
+const zh = lang === 'zh-cn';
 const github = loadGitHubSnapshot();
-const repoUrl = 'https://github.com/xiajiajun516/dsh-config-manager';
-const issueSuffix = lang === 'zh-cn' ? '.yml' : '.en.yml';
+const releases = loadReleasesSnapshot();
+const version = github.latestRelease?.tag ?? 'v0.20.0';
 
-const jsonLd = {
+const pageTitle = zh
+  ? 'DSH Config Manager — 给你的 DSH 配置上保险'
+  : 'DSH Config Manager — A safety net for your DSH setup';
+const pageDesc = zh
+  ? 'DSH Config Manager 一键备份、恢复、迁移与同步你的 DSH 配置：设置、插件、MCP、Skills、Agent 预设与工作区。'
+  : 'Back up, restore, migrate and sync your DSH configuration: settings, plugins, MCP servers, skills, agent presets and workspaces.';
+
+const jsonLd: Record<string, unknown> = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'DSH Config Manager',
-  applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Windows, macOS, Linux',
+  applicationCategory: 'DeveloperApplication',
   license: 'https://opensource.org/licenses/MIT',
-  url: `https://xiajiajun516.github.io${withBase(`/${lang}/`)}`,
-  codeRepository: repoUrl,
-  ...(github.latestRelease ? { softwareVersion: github.latestRelease.version } : {}),
+  softwareVersion: version.replace(/^v/, ''),
+  codeRepository: github.url,
+  description: pageDesc,
 };
 
-const pillars = [
-  { title: t('pillars.secretTitle'), desc: t('pillars.secretDesc') },
-  { title: t('pillars.previewTitle'), desc: t('pillars.previewDesc') },
-  { title: t('pillars.rollbackTitle'), desc: t('pillars.rollbackDesc') },
-  { title: t('pillars.rescueTitle'), desc: t('pillars.rescueDesc') },
+const stages = zh
+  ? [
+      {
+        clause: '先，创建\n一份备份。',
+        note: '20 个配置分区，标准 Bundle v1 ZIP，带 SHA-256 校验。',
+        name: '创建备份',
+        facts: [
+          ['产物', 'Bundle v1 ZIP · checksums.json'],
+          ['范围', '20 个配置分区'],
+          ['校验', 'SHA-256'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: '再，带到\n新机器。',
+        note: '导出 ZIP，或交给四条同步通道：Git、WebDAV、S3 兼容与 GitHub Gist。',
+        name: '带到新机',
+        facts: [
+          ['通道', 'Git · WebDAV · S3 · Gist'],
+          ['托管方', 'GitHub · GitCode · Gitee · GitLab'],
+          ['格式', 'Sync 2.0 · objects/'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: '然后，预览\n再导入。',
+        note: '零写入 Dry-Run 先看清 18 项更新与 2 处冲突，逐项裁决后再写盘。',
+        name: '预览导入',
+        facts: [
+          ['预览', 'Dry-Run，零写入'],
+          ['变更', '18 项更新 · 2 处冲突'],
+          ['裁决', '保留当前 / 使用备份'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: '最后，出事\n能回退。',
+        note: '导入前自动快照、WAL 日志与 SAFE MODE，把破坏性写入挡在门外。',
+        name: '随时回退',
+        facts: [
+          ['回退', 'WAL · 安全快照 · 预恢复副本'],
+          ['保护', 'SAFE MODE'],
+          ['救援', '11 条离线命令'],
+        ] as Array<[string, string]>,
+      },
+    ]
+  : [
+      {
+        clause: 'First, back\nit all up.',
+        note: '20 config sections in a standard Bundle v1 ZIP with SHA-256 checksums.',
+        name: 'Back up',
+        facts: [
+          ['Artifact', 'Bundle v1 ZIP · checksums.json'],
+          ['Scope', '20 config sections'],
+          ['Check', 'SHA-256'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: 'Next, carry\nit over.',
+        note: 'Send the ZIP, or use four sync channels: Git, WebDAV, S3-compatible storage and GitHub Gist.',
+        name: 'Carry over',
+        facts: [
+          ['Channels', 'Git · WebDAV · S3 · Gist'],
+          ['Git hosts', 'GitHub · GitCode · Gitee · GitLab'],
+          ['Format', 'Sync 2.0 · objects/'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: 'Then, preview\nbefore import.',
+        note: 'A zero-write dry run shows 18 updates and 2 conflicts; resolve each one before anything is written.',
+        name: 'Preview',
+        facts: [
+          ['Preview', 'Dry run, zero writes'],
+          ['Changes', '18 updates · 2 conflicts'],
+          ['Resolve', 'Keep current / Use backup'],
+        ] as Array<[string, string]>,
+      },
+      {
+        clause: 'Last, roll back\nwhen it breaks.',
+        note: 'Pre-import snapshots, WAL journaling and SAFE MODE keep destructive writes behind a door.',
+        name: 'Roll back',
+        facts: [
+          ['Rollback', 'WAL · snapshot · pre-restore copy'],
+          ['Guard', 'SAFE MODE'],
+          ['Rescue', '11 offline commands'],
+        ] as Array<[string, string]>,
+      },
+    ];
+
+const capabilities = zh
+  ? [
+      {
+        name: '备份与回滚',
+        line: '20 个配置分区、SHA-256 校验与 WAL 回滚，每次导入前先留快照。',
+      },
+      {
+        name: '远程同步',
+        line: 'Git、WebDAV、S3 兼容与 Gist 四条通道，冲突在工作台里逐项裁决。',
+      },
+      {
+        name: '30 款 Agent 导入',
+        line: '从 Claude Code、Cursor、Codex 等 30 个工具迁移配置与会话。',
+      },
+      {
+        name: '对话回退',
+        line: '每回合自动留点，按 ↺ 回到任意分支；不确定时进入 SAFE MODE。',
+      },
+      {
+        name: '离线救急 CLI',
+        line: '11 条零宿主依赖命令，dcm web 只绑定 127.0.0.1。',
+      },
+      {
+        name: '档案与市场',
+        line: '隔离 Profiles、社区配置市场、14 区磁盘清理与 9 个 Agent 工具。',
+      },
+    ]
+  : [
+      {
+        name: 'Backup & rollback',
+        line: '20 config sections, SHA-256 checksums and WAL rollback; every import starts with a snapshot.',
+      },
+      {
+        name: 'Remote sync',
+        line: 'Four channels: Git, WebDAV, S3-compatible storage and Gist, with a conflict workbench.',
+      },
+      {
+        name: '30 agent imports',
+        line: 'Bring configs and sessions over from Claude Code, Cursor, Codex and 27 more.',
+      },
+      {
+        name: 'Conversation rewind',
+        line: 'A rollback point at every turn; branch back with ↺, and SAFE MODE when things look wrong.',
+      },
+      {
+        name: 'Rescue CLI',
+        line: '11 host-independent commands; dcm web binds to 127.0.0.1 only.',
+      },
+      {
+        name: 'Profiles & marketplace',
+        line: 'Isolated profiles, a config marketplace, 14-zone disk cleanup and 9 Agent tools.',
+      },
+    ];
+
+const releaseCount = releases.status === 'ok' ? releases.releases.length : 30;
+const numTiles = [
+  { n: '30', label: zh ? '外部 Agent 导入来源' : 'external agent sources' },
+  { n: '4', label: zh ? '条同步通道' : 'sync channels' },
+  { n: '11', label: zh ? '条离线救援命令' : 'offline rescue commands' },
+  { n: '9', label: zh ? '个 Agent 模型工具' : 'Agent model tools' },
+  { n: '22', label: zh ? '篇双语文档' : 'bilingual docs' },
+  {
+    n: String(github.stars ?? releaseCount),
+    label: github.stars !== null ? 'GitHub Stars' : zh ? '个已同步版本' : 'synced releases',
+  },
 ];
 
-const features = [
-  {
-    title: t('features.f1Title'),
-    desc: t('features.f1Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'ok' as const,
-    href: withBase(`/${lang}/features/backup-restore/`),
-  },
-  {
-    title: t('features.f2Title'),
-    desc: t('features.f2Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'ok' as const,
-    href: withBase(`/${lang}/features/export-import/`),
-  },
-  {
-    title: t('features.f3Title'),
-    desc: t('features.f3Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'ok' as const,
-    href: withBase(`/${lang}/features/migration/`),
-  },
-  {
-    title: t('features.f4Title'),
-    desc: t('features.f4Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'info' as const,
-    href: withBase(`/${lang}/features/sync/`),
-  },
-  {
-    title: t('features.f5Title'),
-    desc: t('features.f5Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'ok' as const,
-    href: withBase(`/${lang}/features/rewind-rescue/`),
-  },
-  {
-    title: t('features.f6Title'),
-    desc: t('features.f6Desc'),
-    status: t('features.statusImplemented'),
-    badge: 'ok' as const,
-    href: withBase(`/${lang}/features/ecosystem/`),
-  },
-];
+const faqs = zh
+  ? [
+      {
+        q: '数据会被上传到哪？',
+        a: '不会自动上传。备份文件保存在本机；只有你主动配置的同步通道（Git、WebDAV、S3 或 Gist）才会收发数据。',
+      },
+      {
+        q: '换电脑后，密钥和登录态会跟着走吗？',
+        a: '默认不会。secrets 默认排除在导出、定时备份与同步之外；需要迁移凭据时使用加密导出包，并在新机输入导出密码解锁。',
+      },
+      {
+        q: 'DSH 起不来了还能恢复吗？',
+        a: '可以。离线救援 CLI 不依赖 DSH 宿主：dcm snapshots 查看快照，dcm restore 恢复，dcm web 打开只绑定本机的救急台。',
+      },
+      {
+        q: '导入会不会覆盖掉现在能用的配置？',
+        a: '导入先做零写入的 Dry-Run 预览，每个冲突项都由你选择「保留当前」或「使用备份」；真正写入前还会自动创建一份安全快照。',
+      },
+      {
+        q: '支持哪些 DSH 与 Node.js 版本？',
+        a: '插件的兼容区间是 DSH >=0.1.0-rc.6 <0.5.0-0 与 Node.js ^22.19.0 || >=24.0.0；DSH 0.4.0-alpha.1 自身要求 ^24.22.3 || >=26.13.1。',
+      },
+      {
+        q: '可以同步到哪些地方？',
+        a: '四条通道：Git（GitHub、GitCode、Gitee、GitLab、Bitbucket、CNB 预设）、WebDAV、S3 兼容存储（AWS S3、阿里云 OSS、COS、MinIO、Kodo）与 GitHub Gist。',
+      },
+    ]
+  : [
+      {
+        q: 'Where is my data uploaded?',
+        a: 'Nowhere automatically. Backups stay on your machine; only sync channels you configure (Git, WebDAV, S3 or Gist) send or receive data.',
+      },
+      {
+        q: 'Do secrets and logins follow me to a new machine?',
+        a: 'Not by default. Secrets are excluded from exports, scheduled backups and sync. When you need to move credentials, use an encrypted export and unlock it with the export password on the new machine.',
+      },
+      {
+        q: "Can I still recover if DSH won't start?",
+        a: 'Yes. The rescue CLI has no DSH host dependency: dcm snapshots, dcm restore and dcm web work on their own.',
+      },
+      {
+        q: 'Will an import overwrite a setup that works?',
+        a: 'An import starts with a zero-write dry run; you choose Keep current or Use backup for every conflict, and a safety snapshot is taken before anything is written.',
+      },
+      {
+        q: 'Which DSH and Node.js versions are supported?',
+        a: 'The plugin supports DSH >=0.1.0-rc.6 <0.5.0-0 and Node.js ^22.19.0 || >=24.0.0. DSH 0.4.0-alpha.1 itself requires ^24.22.3 || >=26.13.1.',
+      },
+      {
+        q: 'Where can I sync to?',
+        a: 'Four channels: Git (presets for GitHub, GitCode, Gitee, GitLab, Bitbucket and CNB), WebDAV, S3-compatible storage (AWS S3, Aliyun OSS, COS, MinIO, Kodo) and GitHub Gist.',
+      },
+    ];
 
-const personas = [
-  { title: t('personas.userTitle'), desc: t('personas.userDesc'), cta: t('personas.userCta'), href: withBase(`/${lang}/docs/quick-start/`) },
-  { title: t('personas.powerTitle'), desc: t('personas.powerDesc'), cta: t('personas.powerCta'), href: withBase(`/${lang}/features/backup-restore/`) },
-  { title: t('personas.devTitle'), desc: t('personas.devDesc'), cta: t('personas.devCta'), href: withBase(`/${lang}/developers/architecture-overview/`) },
-  { title: t('personas.contribTitle'), desc: t('personas.contribDesc'), cta: t('personas.contribCta'), href: withBase(`/${lang}/community/`) },
+const firstStage = stages[0]!;
+const firstClauseLines = firstStage.clause.split('\n');
+const cliCmd = 'dsh plugin --profile web add dsh-config-manager@latest';
+const rescueCmd = 'npm install -g dsh-config-manager@latest --omit=peer';
+
+const heroInstallTabs = zh
+  ? [
+      { id: 'dsh-cli', label: 'DSH CLI', cmd: cliCmd, note: '安装后重启 DSH，在「设置 → 备份与迁移」中打开。' },
+      { id: 'rescue-cli', label: '离线救援 CLI', cmd: rescueCmd, note: '零 @deepseek-ai/* 运行时依赖，宿主崩溃也能用。' },
+      { id: 'dsh-ui', label: 'DSH 界面', cmd: 'Plugins → Add plugin → dsh-config-manager', note: '推荐：在 DSH 左侧边栏「插件」中搜索并添加，随后重启。' },
+    ]
+  : [
+      { id: 'dsh-cli', label: 'DSH CLI', cmd: cliCmd, note: 'Restart DSH afterwards, then open Settings → Backup & Migration.' },
+      { id: 'rescue-cli', label: 'Rescue CLI', cmd: rescueCmd, note: 'Zero @deepseek-ai/* runtime dependencies — works when DSH is down.' },
+      { id: 'dsh-ui', label: 'DSH UI', cmd: 'Plugins → Add plugin → dsh-config-manager', note: 'Recommended: open Plugins in DSH, add the package, then restart.' },
+    ];
+
+const cliExplorerTabs = zh
+  ? [
+      { id: 'backup', label: 'dcm backup', cmd: 'dcm backup --dry-run', out: '预览并打包 20 个配置分区为 Bundle v1 ZIP，附带 SHA-256 checksums.json 与立即自检。' },
+      { id: 'verify', label: 'dcm verify', cmd: 'dcm verify ./backup.zip --json', out: '离线校验备份 ZIP 完整性，输出 OK / CORRUPT / MISSING 与清单校验结果。' },
+      { id: 'restore', label: 'dcm restore', cmd: 'dcm restore --dry-run', out: '依次校验 SAFE MODE → 环境锁 → DSH 已停止，预览并恢复导入前安全快照。' },
+      { id: 'web', label: 'dcm web', cmd: 'dcm web', out: '启动只绑定 127.0.0.1 的离线救援控制台（一次性 token，无需宿主进程）。' },
+    ]
+  : [
+      { id: 'backup', label: 'dcm backup', cmd: 'dcm backup --dry-run', out: 'Previews and packages 20 config sections into a Bundle v1 ZIP with SHA-256 checksums.json.' },
+      { id: 'verify', label: 'dcm verify', cmd: 'dcm verify ./backup.zip --json', out: 'Verifies backup ZIP integrity offline, reporting OK / CORRUPT / MISSING.' },
+      { id: 'restore', label: 'dcm restore', cmd: 'dcm restore --dry-run', out: 'Checks SAFE MODE, environment lock and DSH-stopped state before restoring a snapshot.' },
+      { id: 'web', label: 'dcm web', cmd: 'dcm web', out: 'Starts the loopback-only (127.0.0.1) offline rescue console with a one-time token.' },
+    ];
+
+const verifiedAgents = [
+  'claude-code', 'cursor', 'codex', 'copilot', 'antigravity', 'gemini',
+  'cline', 'continue', 'zed', 'goose', 'opencode', 'kimi',
+  'qwen', 'trae', 'chatgpt', 'hermes', 'reasonix', 'mimocode',
+  'zcode', 'grokbuild', 'openclaw', 'pi', 'kilocode', 'qoder',
+  'workbuddy', 'dsh4', 'crush', 'teleagent', 'vibe', 'dsh',
 ];
+const featuredAgents = new Set(['claude-code', 'cursor', 'codex', 'antigravity', 'gemini']);
+
+const compareRows = zh
+  ? [
+      ['默认导出 (ZIP)', '排除 secrets / sessions', '明文（SHA-256 校验）', '导入前自动快照 + Dry-Run'],
+      ['加密导出 (含密钥)', '可选包含 secrets', 'scrypt + AES-256-GCM', '密码仅在内存中，丢了无法找回'],
+      ['定时备份 (GFS)', '恒定排除 secrets', '本地保留策略', '6h / 12h / 24h / 7d 自动轮转'],
+      ['远程同步 2.0', '默认排除 secrets', '自管 Git / WebDAV / S3 / Gist', '三方合并 · 冲突工作台 · 撤销账本'],
+    ]
+  : [
+      ['Default export (ZIP)', 'Excludes secrets / sessions', 'Plain (SHA-256 verified)', 'Pre-import snapshot + Dry-Run'],
+      ['Encrypted export', 'Opt-in secrets', 'scrypt + AES-256-GCM', 'Password in memory only; unrecoverable'],
+      ['Scheduled backup (GFS)', 'Never includes secrets', 'Local retention', '6h / 12h / 24h / 7d rotation'],
+      ['Remote Sync 2.0', 'Excludes secrets by default', 'Own Git / WebDAV / S3 / Gist', '3-way merge · conflict workbench · undo ledger'],
+    ];
 ---
 
-<BaseLayout
-  lang={lang}
-  title={`${t('meta.siteName')} — ${t('meta.tagline')}`}
-  description={t('meta.defaultDesc')}
-  jsonLd={jsonLd}
->
-  <div data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
-    <!-- 1. Hero Section -->
-    <section class="dcm-hero">
-      <div class="container dcm-hero__grid">
-        <div class="dcm-hero__copy">
-          <div class="dcm-hero__eyebrow">
-            <Badge variant="info" size="sm">{t('hero.eyebrow')}</Badge>
-          </div>
-          <h1 class="dcm-hero__title">{t('hero.title')}</h1>
-          <p class="dcm-hero__subtitle">{t('hero.subtitle')}</p>
+<BaseLayout lang={lang} title={pageTitle} description={pageDesc} bodyClass="home" jsonLd={jsonLd}>
+  <!-- Hero -->
+  <section class="vault-hero" aria-labelledby="hero-title">
+    <div class="container">
+      <div class="vault-stage">
+        <h1 class="hero-title lines" id="hero-title">
+          <span class="line">
+            <span data-line class="line-0">{zh ? '给你的 DSH' : 'A safety net'}</span>
+          </span>
+          <span class="line">
+            <span data-line class="line-1">{zh ? '配置上保险。' : 'for your setup.'}</span>
+          </span>
+        </h1>
+        <p class="hero-support">
+          {zh
+            ? 'DSH Config Manager：备份、恢复、迁移与同步 DSH 配置。'
+            : 'DSH Config Manager backs up, restores, migrates and syncs your DSH setup.'}
+        </p>
+        <p class="hero-policy" data-policy-text>
+          {zh
+            ? '密钥默认不出门；打开「导出密钥」时，加密自动开启。'
+            : 'Secrets stay home. Turn on export and encryption switches to scrypt + AES-256-GCM.'}
+        </p>
 
-          <div class="dcm-hero__ctas">
-            <Button href={withBase(`/${lang}/docs/quick-start/`)} variant="primary" size="lg">
-              {t('hero.ctaPrimary')}
-            </Button>
-            <Button href={repoUrl} external variant="secondary" size="lg">
-              {t('hero.ctaSecondary')} ↗
-            </Button>
+        <div class="hero-chips">
+          <div class="control-chip chip-secrets" data-ui>
+            <div class="chip-top">
+              <span class="chip-label">{zh ? '导出密钥' : 'Export secrets'}</span>
+              <span class="chip-value" data-chip-value="secrets">{zh ? '关' : 'Off'}</span>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              data-switch="secrets"
+              aria-label={zh ? '导出密钥' : 'Export secrets'}
+            >
+              <span class="switch-knob"></span>
+            </button>
           </div>
 
-          <StatsBar lang={lang} data={github} />
+          <div class="control-chip chip-encrypt" data-ui>
+            <div class="chip-top">
+              <span class="chip-label">{zh ? '加密' : 'Encryption'}</span>
+              <span class="chip-value" data-chip-value="encrypt">{zh ? '明文' : 'Plain'}</span>
+            </div>
+            <div class="chip-seg" role="group" aria-label={zh ? '加密方式' : 'Encryption'}>
+              <button type="button" class="seg-btn is-on" data-encrypt="off" aria-pressed="true">
+                {zh ? '明文' : 'Plain'}
+              </button>
+              <button type="button" class="seg-btn" data-encrypt="on" aria-pressed="false">
+                {zh ? '加密' : 'Encrypt'}
+              </button>
+            </div>
+          </div>
+
+          <div class="control-chip chip-schedule" data-ui>
+            <div class="chip-top">
+              <span class="chip-label">{zh ? '定时备份' : 'Scheduled backup'}</span>
+              <span class="chip-value" data-chip-value="schedule">{zh ? '关' : 'Off'}</span>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              data-switch="schedule"
+              aria-label={zh ? '定时备份' : 'Scheduled backup'}
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
         </div>
 
-        <div class="dcm-hero__install">
-          <Tabs
-            id="hero-install"
-            ariaLabel={t('hero.installLabel')}
-            items={[
-              { id: 'ui', label: t('hero.installTabUi') },
-              { id: 'cli', label: t('hero.installTabCli') },
-              { id: 'rescue', label: t('hero.installTabRescue') },
-            ]}
+        <div class="hero-install" data-switcher="hero-install">
+          <div class="hero-install-tabs" role="tablist" aria-label={zh ? '选择安装方式' : 'Install methods'}>
+            {heroInstallTabs.map((tab, i) => (
+              <button
+                type="button"
+                class={`hi-tab${i === 0 ? ' is-on' : ''}`}
+                role="tab"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                data-tab-cmd={tab.cmd}
+                data-tab-note={tab.note}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div class="hero-install-bar">
+            <span class="term-prompt" aria-hidden="true">$</span>
+            <pre class="hero-install-cmd"><code data-switcher-cmd>{heroInstallTabs[0]!.cmd}</code></pre>
+            <button
+              type="button"
+              class="copy-mini"
+              data-copy={heroInstallTabs[0]!.cmd}
+              data-switcher-copy
+              aria-label={zh ? '复制安装命令' : 'Copy install command'}
+            >
+              <span class="copy-idle"><Icon name="copy" />{zh ? '复制' : 'Copy'}</span>
+              <span class="copy-done"><Icon name="check" />{zh ? '已复制' : 'Copied'}</span>
+            </button>
+          </div>
+          <p class="hero-install-note" data-switcher-note>{heroInstallTabs[0]!.note}</p>
+        </div>
+
+        <div class="hero-actions">
+          <a class="v-btn v-btn-primary" href="#install">
+            <span>{zh ? '安装到 DSH' : 'Install in DSH'}</span>
+            <span class="btn-arrow" aria-hidden="true">↓</span>
+          </a>
+          <a class="v-pill-gh" href={github.url} target="_blank" rel="noopener noreferrer">
+            <svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            <span>{github.stars !== null ? `GitHub ☆ ${github.stars}` : 'GitHub'}</span>
+          </a>
+          <a class="v-link-hero" href={withBase(`/${lang}/docs/quick-start/`)}>
+            <span>{zh ? '快速上手' : 'Quick start'}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works: 4-stage interactive slider -->
+  <section class="perform" id="how" aria-labelledby="how-title">
+    <div class="perform-split">
+      <div class="perform-left">
+        <div class="perform-clause reveal">
+          <h2 class="clause-title" id="how-title">
+            {firstClauseLines[0]}<br />{firstClauseLines[1]}
+          </h2>
+          <p class="clause-note" id="how-note">{firstStage.note}</p>
+          <dl class="clause-facts" id="how-facts">
+            {firstStage.facts.map(([k, v]) => (
+              <div class="fact">
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <div class="perform-right">
+        <div class="perform-frags reveal" id="how-frags">
+          <MockupUi variant="backup-restore" lang={lang} active={true} />
+          <MockupUi variant="sync" lang={lang} ariaHidden={true} />
+          <MockupUi variant="export-import" lang={lang} ariaHidden={true} />
+          <MockupUi variant="rewind-rescue" lang={lang} ariaHidden={true} />
+        </div>
+      </div>
+      <div class="perform-rail">
+        <div class="rail-track" aria-hidden="true"><span class="rail-fill" id="rail-fill"></span></div>
+        <input
+          type="range"
+          id="how-range"
+          class="rail-input"
+          min="0"
+          max="3"
+          step="1"
+          value="0"
+          aria-label={zh ? '步骤' : 'Step'}
+        />
+        <div class="rail-names" id="rail-names" role="group" aria-label={zh ? '步骤' : 'Steps'}>
+          {stages.map((s, i) => (
+            <button
+              type="button"
+              class={`rail-name${i === 0 ? ' is-on' : ''}`}
+              data-stage={String(i)}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+    <script type="application/json" id="how-data" set:html={JSON.stringify(stages)} />
+  </section>
+
+  <!-- Capabilities list -->
+  <section class="command" id="capabilities" aria-labelledby="cmd-title">
+    <div class="container">
+      <h2 class="section-h cmd-title reveal" id="cmd-title">
+        {zh ? '六项能力，一句话讲清。' : 'Six capabilities, one line each.'}
+      </h2>
+      <div class="command-shell reveal" data-ui>
+        <ul class="cmd-rows" id="cmd-rows">
+          {capabilities.map((c, i) => (
+            <li class={`cmd-row cmd-row-${i}${i === 0 ? ' is-on' : ''}`} data-cmd>
+              <button
+                type="button"
+                class="cmd-row-btn"
+                aria-expanded={i === 0 ? 'true' : 'false'}
+              >
+                <span class="cmd-row-head">
+                  <span class="cmd-row-name">{c.name}</span>
+                </span>
+                <span class="cmd-row-line">
+                  <span><span>{c.line}</span></span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Interactive offline CLI explorer -->
+      <div class="cli-explorer reveal" data-switcher="cli-explorer">
+        <div class="cli-explorer-head">
+          <span class="cli-explorer-label">
+            {zh ? '离线救援 CLI（零宿主依赖）' : 'Offline rescue CLI (no host required)'}
+          </span>
+          <div class="cli-explorer-tabs" role="tablist" aria-label={zh ? '选择 CLI 命令' : 'Select CLI command'}>
+            {cliExplorerTabs.map((tab, i) => (
+              <button
+                type="button"
+                class={`cli-tab${i === 0 ? ' is-on' : ''}`}
+                role="tab"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                data-tab-cmd={tab.cmd}
+                data-tab-note={tab.out}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="cli-explorer-bar">
+          <span class="term-prompt" aria-hidden="true">$</span>
+          <pre class="cli-explorer-cmd"><code data-switcher-cmd>{cliExplorerTabs[0]!.cmd}</code></pre>
+          <button
+            type="button"
+            class="copy-mini"
+            data-copy={cliExplorerTabs[0]!.cmd}
+            data-switcher-copy
+            aria-label={zh ? '复制 CLI 命令' : 'Copy CLI command'}
           >
-            <div slot="ui" class="dcm-install-panel">
-              <p class="dcm-install-panel__steps">{t('hero.installUiSteps')}</p>
-              <p class="dcm-install-panel__note">{t('hero.installUiNote')}</p>
-            </div>
-            <div slot="cli" class="dcm-install-panel">
-              <CodeBlock
-                code="dsh plugin --profile web add dsh-config-manager@latest"
-                lang="bash"
-                copyLabel={t('code.copy')}
-                copiedLabel={t('code.copied')}
-                failedLabel={t('code.copyFailed')}
-              />
-              <p class="dcm-install-panel__note">{t('hero.installCliNote')}</p>
-            </div>
-            <div slot="rescue" class="dcm-install-panel">
-              <CodeBlock
-                code="npm install -g dsh-config-manager@latest --omit=peer"
-                lang="bash"
-                copyLabel={t('code.copy')}
-                copiedLabel={t('code.copied')}
-                failedLabel={t('code.copyFailed')}
-              />
-              <p class="dcm-install-panel__note">{t('hero.installRescueNote')}</p>
-            </div>
-          </Tabs>
+            <span class="copy-idle"><Icon name="copy" />{zh ? '复制' : 'Copy'}</span>
+            <span class="copy-done"><Icon name="check" />{zh ? '已复制' : 'Copied'}</span>
+          </button>
         </div>
+        <p class="cli-explorer-out" data-switcher-note>{cliExplorerTabs[0]!.out}</p>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- 2. Safety Pillars -->
-    <section class="section section-subtle">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('pillars.heading')}</h2>
-          <p>{t('pillars.subtitle')}</p>
+  <!-- Proof tile wall -->
+  <section class="proof" aria-labelledby="proof-title">
+    <div class="container">
+      <div class="tile-board">
+        <div class="tile tile-accent tile-head reveal">
+          <h2 id="proof-title">{zh ? '20 个配置分区' : '20 config sections'}</h2>
+          <p>{zh ? '全部可备份、可比对、可回滚。' : 'All backed up, compared and restorable.'}</p>
         </div>
-        <div class="grid-4">
-          {pillars.map((p) => (
-            <Card variant="default" padding="md">
-              <h3 class="dcm-card-title">{p.title}</h3>
-              <p class="dcm-card-desc">{p.desc}</p>
-            </Card>
+        <MockupUi variant="tile-backups" lang={lang} drift={true} />
+        <MockupUi variant="tile-sync" lang={lang} />
+        <MockupUi variant="tile-profiles" lang={lang} />
+        <MockupUi variant="tile-market" lang={lang} />
+        {numTiles.map((tile) => (
+          <div class="tile tile-num reveal">
+            <strong data-count={tile.n}>{tile.n}</strong>
+            <span>{tile.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <!-- 30 verified external Agent import sources -->
+      <div class="agents-wall reveal">
+        <div class="agents-wall-head">
+          <h3>{zh ? '支持从 30 个外部 Agent 导入' : 'Import from 30 external agents'}</h3>
+          <p>
+            {zh
+              ? '29 个来源支持配置 + 会话；Copilot 仅迁移配置。只读扫描，不读取密钥值。'
+              : '29 migrate config + sessions; Copilot migrates config only. Read-only scan, zero secret values read.'}
+          </p>
+        </div>
+        <ul class="agent-chips" aria-label={zh ? '30 个已验证导入来源' : '30 verified import sources'}>
+          {verifiedAgents.map((agent) => (
+            <li class={`agent-chip${featuredAgents.has(agent) ? ' is-featured' : ''}`}>{agent}</li>
           ))}
-        </div>
+        </ul>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- 3. Verified Core Capabilities -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('features.heading')}</h2>
-          <p>{t('features.subtitle')}</p>
-        </div>
-        <div class="grid-3">
-          {features.map((f) => (
-            <Card variant="interactive" href={f.href} padding="lg">
-              <Badge variant={f.badge}>{f.status}</Badge>
-              <h3 class="dcm-card-title">{f.title}</h3>
-              <p class="dcm-card-desc">{f.desc}</p>
-              <span class="dcm-card-link">{t('features.viewDetails')} →</span>
-            </Card>
-          ))}
-        </div>
+  <!-- Safety boundaries -->
+  <section class="safety-v" id="security" aria-labelledby="safety-title">
+    <div class="container safety-v-grid">
+      <div class="safety-v-copy reveal">
+        <h2 class="section-h" id="safety-title">
+          {zh ? (<>默认克制，<br />才配叫保险箱。</>) : (<>Quiet by default.<br />That is the point.</>)}
+        </h2>
+        <p class="section-p">
+          {zh
+            ? '你的密钥不应该跟着配置一起漂移。定时备份与同步默认不含 secrets；需要迁移凭据时，才显式使用加密归档。'
+            : 'Your secrets should not drift along with your settings. Scheduled backups and sync leave secrets out by default; move credentials only when you choose an encrypted archive.'}
+        </p>
+        <ul class="safety-v-list">
+          <li class="reveal">
+            <h3>{zh ? '可选加密归档' : 'Encrypted archives, opt-in'}</h3>
+            <p>
+              {zh
+                ? '用 scrypt + AES-256-GCM 加密导出的凭据；密码只在内存中，丢了无法找回。'
+                : 'scrypt + AES-256-GCM protects exported credentials. The password lives only in memory; lose it and it cannot be recovered.'}
+            </p>
+          </li>
+          <li class="reveal">
+            <h3>{zh ? '密钥默认不出门' : 'Secrets stay home'}</h3>
+            <p>
+              {zh
+                ? 'secrets 不进入默认导出、定时备份与同步；定时备份恒定不含密钥。'
+                : 'Secrets are excluded from default exports, scheduled backups and sync. Scheduled backups never include them.'}
+            </p>
+          </li>
+          <li class="reveal">
+            <h3>{zh ? '写入之前，先留后路' : 'A way back before every write'}</h3>
+            <p>
+              {zh
+                ? '导入前自动快照、恢复 WAL 日志与预恢复副本；异常时进入 SAFE MODE 等待人工确认。'
+                : 'Pre-import snapshots, WAL journaling and pre-restore copies. On anomalies, SAFE MODE waits for a human.'}
+            </p>
+          </li>
+          <li class="reveal">
+            <h3>{zh ? '数据不替我们托管' : 'No data custodian'}</h3>
+            <p>
+              {zh ? (
+                <>备份留在本机或你自己的同步通道；本机救急台 <code>dcm web</code> 只绑定 127.0.0.1。</>
+              ) : (
+                <>Backups live on your machine or in your own sync channel. The <code>dcm web</code> rescue console binds to 127.0.0.1 only.</>
+              )}
+            </p>
+          </li>
+        </ul>
       </div>
-    </section>
+      <div class="safety-v-stage reveal">
+        <MockupUi variant="security-boundary" lang={lang} />
+        <p class="frag-caption">
+          {zh
+            ? '示意界面，以实际导出界面为准。'
+            : 'Illustrative UI. The real export screen is authoritative.'}
+        </p>
+      </div>
+    </div>
 
-    <!-- 4. Real Product Showcase -->
-    <section class="section section-subtle" id="showcase">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('showcase.heading')}</h2>
-          <p>{t('showcase.subtitle')}</p>
-        </div>
-        <Tabs
-          id="real-showcase"
-          ariaLabel={t('showcase.heading')}
-          items={[
-            { id: 'overview', label: t('showcase.tabHome') },
-            { id: 'backups', label: t('showcase.tabLibrary') },
-            { id: 'sync', label: t('showcase.tabSync') },
-            { id: 'profiles', label: t('showcase.tabEnv') },
-          ]}
-        >
-          <div slot="overview">
-            <AssetPicture baseName="overview" alt={t('showcase.altHome')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
+    <div class="container">
+      <details class="compare-details reveal">
+        <summary class="compare-summary">
+          <span>{zh ? '对比导出、加密、定时备份与同步边界' : 'Compare export, encryption, schedule & sync'}</span>
+          <span class="compare-chev" aria-hidden="true"><Icon name="chevron-right" /></span>
+        </summary>
+        <div class="compare-body">
+          <div class="table-scroll">
+            <table class="contract-table">
+              <thead>
+                <tr>
+                  <th>{zh ? '模式' : 'Mode'}</th>
+                  <th>{zh ? '密钥策略' : 'Secrets'}</th>
+                  <th>{zh ? '保护 / 载体' : 'Protection / Storage'}</th>
+                  <th>{zh ? '关键保障' : 'Guarantee'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compareRows.map(([mode, sec, prot, guar]) => (
+                  <tr>
+                    <td><strong>{mode}</strong></td>
+                    <td>{sec}</td>
+                    <td>{prot}</td>
+                    <td>{guar}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div slot="backups">
-            <AssetPicture baseName="backups" alt={t('showcase.altLibrary')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
-          </div>
-          <div slot="sync">
-            <AssetPicture baseName="sync" alt={t('showcase.altSync')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
-          </div>
-          <div slot="profiles">
-            <AssetPicture baseName="profiles" alt={t('showcase.altEnv')} lang={lang} kind="screenshot" lightbox caption={t('showcase.zoomHint')} />
-          </div>
-        </Tabs>
-
-        <div class="dcm-showcase-diagram">
-          <AssetPicture
-            baseName="how-it-works"
-            alt={t('showcase.diagramAlt')}
-            lang={lang}
-            kind="diagram"
-            caption={t('showcase.diagramCaption')}
-          />
         </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-v" aria-labelledby="faq-title">
+    <div class="container faq-v-grid">
+      <div class="faq-v-head reveal">
+        <h2 class="section-h" id="faq-title">{zh ? '还有疑问？' : 'Still wondering?'}</h2>
+        <p class="section-p">
+          {zh ? '几个被问得最多的问题。' : 'The questions we hear most.'}
+        </p>
       </div>
-    </section>
-
-    <!-- 5. 4-Persona Pathways -->
-    <section class="section">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('personas.heading')}</h2>
-          <p>{t('personas.subtitle')}</p>
-        </div>
-        <div class="grid-4">
-          {personas.map((p) => (
-            <Card variant="interactive" href={p.href} padding="md">
-              <h3 class="dcm-card-title">{p.title}</h3>
-              <p class="dcm-card-desc">{p.desc}</p>
-              <span class="dcm-card-link">{p.cta} →</span>
-            </Card>
-          ))}
-        </div>
+      <div class="faq-v-list">
+        {faqs.map((f, i) => (
+          <div class={`faq-v-item${i === 0 ? ' is-open' : ''} reveal`}>
+            <button
+              class="faq-v-q"
+              type="button"
+              aria-expanded={i === 0 ? 'true' : 'false'}
+              aria-controls={`faq-v-${i}`}
+              id={`faq-vb-${i}`}
+            >
+              <span>{f.q}</span>
+              <span class="faq-v-mark" aria-hidden="true"></span>
+            </button>
+            <div
+              class="faq-v-a"
+              id={`faq-v-${i}`}
+              role="region"
+              aria-labelledby={`faq-vb-${i}`}
+              aria-hidden={i === 0 ? 'false' : 'true'}
+            >
+              <div class="faq-v-a-inner">
+                <p>{f.a}</p>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- 6. Quick Start 3-Step Migration Flow -->
-    <section class="section section-subtle">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('quickstart.heading')}</h2>
-          <p>{t('quickstart.subtitle')}</p>
-        </div>
-        <div class="grid-3 dcm-steps">
-          <Card variant="default" padding="md">
-            <h3 class="dcm-card-title">{t('quickstart.step1Title')}</h3>
-            <p class="dcm-card-desc">{t('quickstart.step1Desc')}</p>
-          </Card>
-          <Card variant="default" padding="md">
-            <h3 class="dcm-card-title">{t('quickstart.step2Title')}</h3>
-            <p class="dcm-card-desc">{t('quickstart.step2Desc')}</p>
-          </Card>
-          <Card variant="default" padding="md">
-            <h3 class="dcm-card-title">{t('quickstart.step3Title')}</h3>
-            <p class="dcm-card-desc">{t('quickstart.step3Desc')}</p>
-          </Card>
-        </div>
-        <div class="dcm-flow-diagram">
-          <AssetPicture baseName="migration-flow" alt={t('quickstart.diagramAlt')} lang={lang} kind="diagram" />
-        </div>
-        <div class="dcm-center-cta">
-          <Button href={withBase(`/${lang}/docs/quick-start/`)} variant="primary" size="lg">
-            {t('quickstart.cta')}
-          </Button>
-        </div>
+  <!-- Install (closing conversion section) -->
+  <section class="install-v" id="install" aria-labelledby="install-title">
+    <div class="container install-v-grid">
+      <div class="install-v-copy reveal">
+        <h2 class="section-h" id="install-title">
+          {zh ? (<>两分钟，<br />装上。</>) : (<>Two minutes.<br />Installed.</>)}
+        </h2>
+        <p class="section-p">
+          {zh
+            ? '在 DSH 里搜索插件名，或复制一行命令。升级或增删插件后，记得重启 DSH。'
+            : 'Search for the plugin inside DSH, or paste one command. Restart DSH after installing or updating plugins.'}
+        </p>
+        <p class="install-req">
+          {zh ? (
+            <>需要 DSH <code>&gt;=0.1.0-rc.6 &lt;0.5.0-0</code><br />与 Node.js <code>^22.19.0 || &gt;=24.0.0</code>。</>
+          ) : (
+            <>Requires DSH <code>&gt;=0.1.0-rc.6 &lt;0.5.0-0</code><br />and Node.js <code>^22.19.0 || &gt;=24.0.0</code>.</>
+          )}
+        </p>
       </div>
-    </section>
 
-    <!-- 7. Compatibility & Latest Release -->
-    <section class="section" id="compatibility">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('compat.heading')}</h2>
-        </div>
-        <div class="grid-4 tabular-nums">
-          <Card variant="subtle" padding="md">
-            <span class="dcm-meta-label">{t('compat.releaseLabel')}</span>
-            <strong class="dcm-meta-value mono">
-              {github.latestRelease ? github.latestRelease.tag : '—'}
-            </strong>
-            {github.latestRelease && (
-              <span class="dcm-meta-sub">{formatIsoDate(github.latestRelease.publishedAt, lang)}</span>
+      <div class="install-methods">
+        <div class="install-method reveal">
+          <h3>
+            {zh ? '在 DSH 界面安装' : 'Install from DSH'}{' '}
+            <span class="install-tag">{zh ? '推荐' : 'Recommended'}</span>
+          </h3>
+          <ol>
+            {zh ? (
+              <>
+                <li>打开 DSH 左侧边栏「插件」</li>
+                <li>点击「添加插件」，输入 <code>dsh-config-manager</code></li>
+                <li>安装完成后重启 DSH</li>
+              </>
+            ) : (
+              <>
+                <li>Open Plugins in the left sidebar</li>
+                <li>Choose Add plugin and enter <code>dsh-config-manager</code></li>
+                <li>Restart DSH when it finishes</li>
+              </>
             )}
-          </Card>
-          <Card variant="subtle" padding="md">
-            <span class="dcm-meta-label">{t('compat.dshLabel')}</span>
-            <strong class="dcm-meta-value mono">&gt;=0.1.0-rc.6 &lt;0.5.0-0</strong>
-          </Card>
-          <Card variant="subtle" padding="md">
-            <span class="dcm-meta-label">{t('compat.nodeLabel')}</span>
-            <strong class="dcm-meta-value mono">^22.19.0 || &gt;=24.0.0</strong>
-          </Card>
-          <Card variant="subtle" padding="md">
-            <span class="dcm-meta-label">{t('compat.licenseLabel')}</span>
-            <strong class="dcm-meta-value">{github.license}</strong>
-          </Card>
+          </ol>
+          <p class="method-note">
+            {zh
+              ? '重启后，在「设置 → 备份与迁移」打开插件。'
+              : 'After the restart, open it under Settings → Backup & Migration.'}
+          </p>
         </div>
-        <div class="dcm-compat-note">
-          <Alert variant="info">{t('compat.note')}</Alert>
-        </div>
-      </div>
-    </section>
 
-    <!-- 8. Community CTA (GitHub-Only) -->
-    <section class="section section-subtle" id="community">
-      <div class="container">
-        <div class="section-header">
-          <h2>{t('community.heading')}</h2>
-          <p>{t('community.subtitle')}</p>
+        <div class="install-method reveal">
+          <h3>{zh ? '用 DSH CLI 安装' : 'Install with the DSH CLI'}</h3>
+          <div class="cmd-wrap">
+            <pre class="cmd-code"><code>{cliCmd}</code></pre>
+            <button
+              class="copy-flat"
+              type="button"
+              data-copy={cliCmd}
+              aria-label={zh ? '复制 DSH CLI 安装命令' : 'Copy DSH CLI install command'}
+            >
+              <span class="copy-idle"><Icon name="copy" />{zh ? '复制' : 'Copy'}</span>
+              <span class="copy-done"><Icon name="check" />{zh ? '已复制' : 'Copied'}</span>
+            </button>
+          </div>
+          <p class="method-note">
+            {zh
+              ? '同样需要重启 DSH；随后在「设置 → 备份与迁移」打开。'
+              : 'Restart DSH afterwards; then open it under Settings → Backup & Migration.'}
+          </p>
         </div>
-        <div class="grid-4">
-          <Card variant="interactive" href={repoUrl} external padding="md">
-            <h3 class="dcm-card-title">{t('community.repoTitle')} ↗</h3>
-            <p class="dcm-card-desc">{t('community.repoDesc')}</p>
-          </Card>
-          <Card variant="interactive" href={`${repoUrl}/issues/new?template=bug_report${issueSuffix}`} external padding="md">
-            <h3 class="dcm-card-title">{t('community.issuesTitle')} ↗</h3>
-            <p class="dcm-card-desc">{t('community.issuesDesc')}</p>
-          </Card>
-          <Card variant="interactive" href={`${repoUrl}/discussions`} external padding="md">
-            <h3 class="dcm-card-title">{t('community.discussionsTitle')} ↗</h3>
-            <p class="dcm-card-desc">{t('community.discussionsDesc')}</p>
-          </Card>
-          <Card variant="interactive" href={`${repoUrl}/security/advisories/new`} external padding="md">
-            <h3 class="dcm-card-title">{t('community.securityTitle')} ↗</h3>
-            <p class="dcm-card-desc">{t('community.securityDesc')}</p>
-          </Card>
+
+        <div class="install-method reveal">
+          <h3>{zh ? 'DSH 起不来的时候' : "When DSH won't start"}</h3>
+          <p class="method-note">
+            {zh ? (
+              <>离线救援 CLI 不依赖 DSH 宿主，可单独安装并运行 <code>dcm web</code>、<code>dcm restore</code> 与 <code>dcm verify</code>。</>
+            ) : (
+              <>The rescue CLI has no DSH host dependency. Install it on its own and run <code>dcm web</code>, <code>dcm restore</code> and <code>dcm verify</code>.</>
+            )}
+          </p>
+          <div class="cmd-wrap">
+            <pre class="cmd-code"><code>{rescueCmd}</code></pre>
+            <button
+              class="copy-flat"
+              type="button"
+              data-copy={rescueCmd}
+              aria-label={zh ? '复制离线救援 CLI 安装命令' : 'Copy offline rescue CLI install command'}
+            >
+              <span class="copy-idle"><Icon name="copy" />{zh ? '复制' : 'Copy'}</span>
+              <span class="copy-done"><Icon name="check" />{zh ? '已复制' : 'Copied'}</span>
+            </button>
+          </div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    import { initHomeInteractions } from '../../lib/home-interactions';
+    initHomeInteractions();
+  </script>
 </BaseLayout>
-
-<style>
-  .dcm-hero {
-    padding-block: clamp(48px, 7vw, 96px);
-  }
-
-  .dcm-hero__grid {
-    display: grid;
-    gap: var(--dcm-space-10);
-    grid-template-columns: 1fr;
-    align-items: center;
-  }
-
-  @media (min-width: 1024px) {
-    .dcm-hero__grid {
-      grid-template-columns: 1.15fr 0.85fr;
-    }
-  }
-
-  .dcm-hero__copy {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-5);
-    min-width: 0;
-  }
-
-  .dcm-hero__eyebrow {
-    max-width: 100%;
-  }
-
-  .dcm-hero__eyebrow :global(.dcm-badge) {
-    max-width: 100%;
-    white-space: normal;
-    text-align: left;
-    line-height: 1.35;
-    border-radius: var(--dcm-radius-md);
-  }
-
-  .dcm-hero__title {
-    font-size: var(--dcm-text-display);
-    line-height: var(--dcm-leading-tight);
-    letter-spacing: -0.03em;
-  }
-
-  .dcm-hero__subtitle {
-    font-size: var(--dcm-text-lg);
-    color: var(--dcm-text-secondary);
-    max-width: 56ch;
-  }
-
-  .dcm-hero__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dcm-space-3);
-  }
-
-  .dcm-hero__install {
-    padding: var(--dcm-space-5);
-    border-radius: var(--dcm-radius-xl);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-elevated);
-    box-shadow: var(--dcm-shadow-sm);
-  }
-
-  .dcm-install-panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-3);
-  }
-
-  .dcm-install-panel__steps {
-    padding: var(--dcm-space-4);
-    border-radius: var(--dcm-radius-lg);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-subtle);
-    color: var(--dcm-text);
-    font-size: var(--dcm-text-sm);
-    font-weight: var(--dcm-weight-medium);
-  }
-
-  .dcm-install-panel__note {
-    font-size: var(--dcm-text-xs);
-    color: var(--dcm-text-muted);
-  }
-
-  .dcm-card-title {
-    font-size: var(--dcm-text-lg);
-    color: var(--dcm-text);
-  }
-
-  .dcm-card-desc {
-    font-size: var(--dcm-text-sm);
-    color: var(--dcm-text-secondary);
-  }
-
-  .dcm-card-link {
-    margin-top: auto;
-    font-size: var(--dcm-text-sm);
-    font-weight: var(--dcm-weight-semibold);
-    color: var(--dcm-accent);
-  }
-
-  .dcm-showcase-diagram {
-    margin-top: var(--dcm-space-8);
-  }
-
-  .dcm-steps {
-    margin-bottom: var(--dcm-space-8);
-  }
-
-  .dcm-flow-diagram {
-    margin-bottom: var(--dcm-space-8);
-  }
-
-  .dcm-center-cta {
-    display: flex;
-    justify-content: center;
-  }
-
-  .dcm-meta-label {
-    font-size: var(--dcm-text-xs);
-    color: var(--dcm-text-muted);
-  }
-
-  .dcm-meta-value {
-    font-size: var(--dcm-text-lg);
-    color: var(--dcm-text);
-  }
-
-  .dcm-meta-sub {
-    font-size: var(--dcm-text-xs);
-    color: var(--dcm-text-muted);
-  }
-
-  .dcm-compat-note {
-    margin-top: var(--dcm-space-5);
-  }
-</style>

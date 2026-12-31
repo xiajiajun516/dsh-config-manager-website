@@ -14,8 +14,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const BASE = '/dsh-config-manager-website';
-const EXPECTED_HTML_PAGES = 126;
-const EXPECTED_SITEMAP_LOCALIZED_URLS = 124;
+const EXPECTED_HTML_PAGES = 68;
+const EXPECTED_SITEMAP_LOCALIZED_URLS = 66;
+const githubSnapshotPath = path.join(ROOT, 'src', 'data', 'github.json');
+const githubSnapshot = fs.existsSync(githubSnapshotPath)
+  ? JSON.parse(fs.readFileSync(githubSnapshotPath, 'utf8'))
+  : null;
+const EXPECTED_VERSION =
+  typeof githubSnapshot?.latestRelease?.tag === 'string' && githubSnapshot.latestRelease.tag.trim()
+    ? githubSnapshot.latestRelease.tag.trim()
+    : 'v0.20.0';
 
 function walkHtml(dir, base = dir) {
   const out = [];
@@ -36,9 +44,11 @@ const requiredAssets = [
   'sitemap-0.xml',
   'robots.txt',
   'favicon.svg',
+  'icons.svg',
+  'fonts/space-grotesk.woff2',
+  'fonts/inter.woff2',
   'images/og-cover.png',
-  'pagefind/pagefind.js',
-  'pagefind/pagefind-entry.json',
+  'images/support/wechat-tip-qr.png',
 ];
 for (const rel of requiredAssets) {
   if (!fs.existsSync(path.join(DIST, rel))) errors.push(`MISSING FILE: ${rel}`);
@@ -99,26 +109,33 @@ for (const rel of htmlFiles) {
     if (!html.includes('application/ld+json') || !html.includes('SoftwareApplication')) {
       errors.push(`${rel}: missing SoftwareApplication JSON-LD`);
     }
-    if (!html.includes('469') || !html.includes('31') || !html.includes('v0.20.0')) {
-      errors.push(`${rel}: missing verified GitHub snapshot metrics`);
+    if (!html.includes(EXPECTED_VERSION)) {
+      errors.push(`${rel}: missing verified latest version ${EXPECTED_VERSION}`);
     }
   }
   if (rel === 'zh-cn/features/index.html' || rel === 'en/features/index.html') {
-    if (!html.includes('<table') || !html.includes('table-scroll')) {
-      errors.push(`${rel}: missing responsive Table component`);
+    if (!html.includes('data-ui')) {
+      errors.push(`${rel}: missing illustrative data-ui fragments`);
     }
   }
   if (rel === 'zh-cn/community/index.html' || rel === 'en/community/index.html') {
-    if (!html.includes('star-history-light.svg') || !html.includes('contributors-light.svg')) {
-      errors.push(`${rel}: missing real community charts`);
+    if (!html.includes('issues/new/choose') || !html.includes('/discussions') || !html.includes('security/advisories/new')) {
+      errors.push(`${rel}: missing verified GitHub community channel links`);
+    }
+    if (
+      !html.includes('https://discord.gg/bQRM3YVTKw') ||
+      !html.includes('https://github.com/sponsors/xiajiajun516') ||
+      !html.includes('images/support/wechat-tip-qr.png')
+    ) {
+      errors.push(`${rel}: missing verified Discord, GitHub Sponsors, or WeChat QR asset`);
     }
   }
   if (rel === 'zh-cn/changelog/index.html' || rel === 'en/changelog/index.html') {
-    if (!html.includes('dcm-release') || !html.includes('v0.20.0')) {
-      errors.push(`${rel}: missing ReleaseCard or v0.20.0 release`);
+    if (!html.includes('release-latest') || !html.includes(EXPECTED_VERSION)) {
+      errors.push(`${rel}: missing compact changelog latest card or ${EXPECTED_VERSION} release`);
     }
   }
-  if (/discord\.gg|discord\.com\/invite|img\.shields\.io\/npm\/dm|5 model tools/i.test(html)) {
+  if (/discord\.com\/invite|discord\.gg(?:\/(?!bQRM3YVTKw(?:$|[\s"'`<>)\],.;]))|(?!\/))|img\.shields\.io\/npm\/dm|5 model tools/i.test(html)) {
     errors.push(`${rel}: forbidden string detected`);
   }
 
@@ -221,37 +238,6 @@ if (fs.existsSync(robotsPath)) {
   errors.push('robots.txt: missing file');
 }
 
-// Release detail pages: every synced release must have an EN and zh-CN detail page
-// (full body) and a link from the corresponding changelog index.
-const releasesSnapshotPath = path.join(ROOT, 'src', 'data', 'releases.json');
-const releasesSnapshot = JSON.parse(fs.readFileSync(releasesSnapshotPath, 'utf8'));
-const releaseEntries = Array.isArray(releasesSnapshot.releases) ? releasesSnapshot.releases : [];
-if (releaseEntries.length === 0) errors.push('releases.json: no releases found');
-const htmlFileSet = new Set(htmlFiles);
-for (const release of releaseEntries) {
-  const tag = String(release.tag ?? '');
-  if (!tag) {
-    errors.push('releases.json: release entry without tag');
-    continue;
-  }
-  for (const locale of ['en', 'zh-cn']) {
-    const rel = `${locale}/changelog/${tag}/index.html`;
-    if (!htmlFileSet.has(rel)) {
-      errors.push(`missing release detail page: ${rel}`);
-      continue;
-    }
-    const detailHtml = fs.readFileSync(path.join(DIST, rel), 'utf8');
-    if (!detailHtml.includes('dcm-release__body')) errors.push(`${rel}: missing full release body container`);
-    if (!detailHtml.includes('dcm-release__tag') || !detailHtml.includes(`>${tag}</h1>`)) {
-      errors.push(`${rel}: missing release page H1 for ${tag}`);
-    }
-    const indexHtml = fs.readFileSync(path.join(DIST, locale, 'changelog', 'index.html'), 'utf8');
-    if (!indexHtml.includes(`/dsh-config-manager-website/${locale}/changelog/${encodeURIComponent(tag)}/`)) {
-      errors.push(`${locale}/changelog/index.html: missing link to release detail ${tag}`);
-    }
-  }
-}
-
 function walkAll(dir, base = dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -268,15 +254,6 @@ for (const rel of allDistFiles) {
 for (const rel of allDistFiles.filter((file) => /\.(?:js|css|mjs)$/i.test(file))) {
   const text = fs.readFileSync(path.join(DIST, rel), 'utf8');
   if (text.includes('sourceMappingURL=')) errors.push(`${rel}: sourceMappingURL reference found`);
-}
-
-const pfEntryPath = path.join(DIST, 'pagefind', 'pagefind-entry.json');
-if (fs.existsSync(pfEntryPath)) {
-  const pfEntry = JSON.parse(fs.readFileSync(pfEntryPath, 'utf8'));
-  const langs = Object.keys(pfEntry.languages || {});
-  if (!langs.includes('en') || !langs.includes('zh-cn')) {
-    errors.push(`pagefind-entry.json missing expected languages (got: ${langs.join(', ')})`);
-  }
 }
 
 const server = http.createServer((req, res) => {
@@ -315,12 +292,15 @@ server.listen(0, '127.0.0.1', async () => {
     `${BASE}/en/docs/offline-cli-guide/`,
     `${BASE}/zh-cn/features/sync/`,
     `${BASE}/en/features/migration/`,
+    `${BASE}/zh-cn/developers/`,
+    `${BASE}/en/developers/`,
     `${BASE}/zh-cn/developers/agent-tools/`,
     `${BASE}/en/developers/contracts-and-formats/`,
-    `${BASE}/en/changelog/v0.20.0/`,
-    `${BASE}/zh-cn/changelog/v0.15.0/`,
     `${BASE}/images/og-cover.png`,
-    `${BASE}/pagefind/pagefind.js`,
+    `${BASE}/images/support/wechat-tip-qr.png`,
+    `${BASE}/icons.svg`,
+    `${BASE}/fonts/space-grotesk.woff2`,
+    `${BASE}/fonts/inter.woff2`,
     `${BASE}/sitemap-index.xml`,
     `${BASE}/sitemap-0.xml`,
     `${BASE}/robots.txt`,

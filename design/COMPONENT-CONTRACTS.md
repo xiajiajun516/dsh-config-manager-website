@@ -1,7 +1,7 @@
 # Component Inventory & Formal Contracts
 
 > **Phase 3 Deliverable** · Companion to [`UI-COMPONENTS.md`](UI-COMPONENTS.md).
-> **Reuse Law**: Before writing any component, verify whether one of these **11 core components** or **7 supporting micro-primitives** covers your need. Unregistered files in `src/components/ui/` are rejected by `scripts/guards/check-component-reuse.mjs`.
+> **Reuse Law**: Before writing any component, verify whether one of these **10 active core components** or supporting micro-primitives covers your need. Unregistered files in `src/components/ui/` are rejected by `scripts/guards/check-component-reuse.mjs`.
 
 ## 1. Reuse & Extension Decision Tree
 
@@ -23,8 +23,9 @@ Need a UI element?
 
 ### 2.2 `Navigation` (`src/components/layout/SiteHeader.astro`, `src/components/docs/DocsSidebar.astro`, `src/components/docs/TableOfContents.astro`, `src/components/ui/Breadcrumbs.astro`)
 - **`SiteHeader` Props**: `{ lang: 'zh-cn' | 'en'; currentPath: string; }`
-  - Landmarks: `<header>`, `<nav aria-label="Primary">`, active link carries `aria-current="page"`.
-  - Mobile drawer toggles via `Dialog` / accessible slide-over script (`Esc` closes, focus returns).
+  - Landmarks: `<header>`, `<nav aria-label="Primary">`, 5 single-entry links (Features, Docs, Developers, Changelog, Community), active link carries `aria-current="page"`.
+  - Right actions: locale toggle, theme toggle, mobile menu drawer trigger (no search button or install CTA in header per `ADR-014`/`ADR-015`).
+  - Hides on scroll down and returns on scroll up or keyboard focus inside the header.
 - **`DocsSidebar` Props**: `{ lang: 'zh-cn' | 'en'; groups: SidebarGroup[]; currentSlug: string; }`
   - `<aside>` + `<nav aria-label="...">`, collapses to slide-over drawer `< 1024px`.
 - **`TableOfContents` Props**: `{ lang: 'zh-cn' | 'en'; headings: { depth: number; slug: string; text: string }[]; }`
@@ -54,11 +55,8 @@ Need a UI element?
 - **Slots**: `trigger`, default (`role="menu"` items).
 - **ARIA & Keyboard**: `aria-haspopup="menu"`, `aria-expanded`; ArrowUp/Down move focus, `Esc`/outside click dismisses.
 
-### 2.7 `SearchModal` (`src/components/ui/SearchModal.astro`)
-- **Props**: `{ lang: 'zh-cn' | 'en'; }`
-- **Implementation**: Composes `Dialog`. Lazily imports `/dsh-config-manager-website/pagefind/pagefind.js` on first open. Filters strictly by `{ filters: { lang } }`.
-- **Keyboard**: `⌘K` / `Ctrl+K` global open, ArrowUp/Down move active result, `Enter` navigates, `Esc` closes.
-- **Degraded State**: Shows localized `search.devNotice` when Pagefind bundle is absent (e.g., `astro dev`) and `search.empty` on zero matches.
+### 2.7 `SearchModal` (`src/components/ui/SearchModal.astro`) — *Retired (`ADR-015`)*
+- Static Pagefind search and `SearchModal.astro` are retired per `ADR-015` (scheduled for source removal in Phase 2). Do not reintroduce without a new `Accepted` ADR.
 
 ### 2.8 `CodeBlock` (`src/components/ui/CodeBlock.astro`)
 - **Props**: `{ code: string; lang?: string; title?: string; copyable?: boolean; }`
@@ -76,8 +74,8 @@ Need a UI element?
 - **Tokens**: `--dcm-border`, `--dcm-bg-subtle`, `tabular-nums` helper on numeric columns.
 
 ### 2.11 `SiteFooter` (`src/components/layout/SiteFooter.astro`)
-- **Props**: `{ lang: 'zh-cn' | 'en'; currentPath: string; }`
-- **Content**: 4 link columns (`Product`, `Docs`, `Developers`, `Community` — **GitHub-only, zero Discord**), MIT license attribution, zero-tracking note, and `LocaleSwitcher`.
+- **Props**: `{ lang: 'zh-cn' | 'en'; currentPath?: string; }`
+- **Content**: Minimalist brand-close footer (`ADR-014`) with brand icon, localized slogan, large decorative wordmark, MIT license attribution, and explicit illustrative-UI note (no repeated link columns).
 
 ## 3. Supporting Micro-Primitives (`src/components/ui/`)
 
@@ -89,10 +87,12 @@ Need a UI element?
 | `LocaleSwitcher.astro` | `{ lang: 'zh-cn' \| 'en'; currentPath: string }` | Preserves exact paired path & saves `dcm-lang` |
 | `AssetPicture.astro` | `{ baseName: string; alt: string; lang?: 'zh-cn' \| 'en'; kind: 'screenshot' \| 'diagram'; lightbox?: boolean }` | Renders theme-aware `<picture>` (light/dark SVG or EN/ZH PNG) with optional `Dialog` zoom |
 | `StatsBar.astro` | `{ lang: 'zh-cn' \| 'en'; data: GitHubSnapshot }` | Displays Stars, Forks, Latest Version, MIT — gracefully hides `null` fields (**zero npm downloads**) |
-| `ReleaseCard.astro` | `{ lang: 'zh-cn' \| 'en'; release: ReleaseEntry; isLatest?: boolean; mode?: 'summary' \| 'full'; detailHref?: string; asPage?: boolean }` | Changelog card: `summary` mode (index) shows localized summary + key updates + detail/GitHub links; `full` mode (detail page, `asPage` renders H1) renders the complete sanitized body; `View on GitHub ↗` always present |
+| `ReleaseCard.astro` | `{ lang: 'zh-cn' \| 'en'; release: ReleaseEntry; isLatest?: boolean; mode?: 'summary' \| 'full'; detailHref?: string; asPage?: boolean }` | Changelog entry display (`ADR-015` compact index uses `summary` mode + GitHub Release links) |
+| `Icon.astro` | `{ name: string; class?: string }` | Renders an icon from the self-hosted `public/icons.svg` sprite (prefixed with Astro `BASE_URL`) |
+| `MockupUi.astro` | `{ variant: string; lang: 'zh-cn' \| 'en'; label?: string }` | Renders HTML-drawn illustrative product UI fragments (`data-ui`, clearly labeled illustrative — no real screenshots) |
 
 ## 4. Exact Allowlist for Automated Component Reuse Guard
 
-`scripts/guards/check-component-reuse.mjs` recognizes the following registered filenames under `src/components/ui/`:
-- `Button.astro`, `Breadcrumbs.astro`, `Card.astro`, `Dialog.astro`, `Tabs.astro`, `Dropdown.astro`, `SearchModal.astro`, `CodeBlock.astro`, `Alert.astro`, `Table.astro`, `Badge.astro`, `Kbd.astro`, `ThemeToggle.astro`, `LocaleSwitcher.astro`, `AssetPicture.astro`, `StatsBar.astro`, `ReleaseCard.astro`.
-*(Layout components `SiteHeader.astro`, `SiteFooter.astro` live under `src/components/layout/`; docs rails `DocsSidebar.astro`, `TableOfContents.astro` live under `src/components/docs/`.)*
+`scripts/guards/check-component-reuse.mjs` recognizes the following active registered filenames under `src/components/ui/`:
+- `Badge.astro`, `Breadcrumbs.astro`, `Icon.astro`, `MockupUi.astro`.
+*(Layout components `SiteHeader.astro`, `SiteFooter.astro` live under `src/components/layout/`; docs rails `DocsSidebar.astro`, `TableOfContents.astro` live under `src/components/docs/`. Legacy components removed per `ADR-014`/`ADR-015`.)*

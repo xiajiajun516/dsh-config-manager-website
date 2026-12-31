@@ -1,167 +1,115 @@
 ---
+import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import Breadcrumbs from '../../../components/ui/Breadcrumbs.astro';
-import Card from '../../../components/ui/Card.astro';
-import Badge from '../../../components/ui/Badge.astro';
-import Alert from '../../../components/ui/Alert.astro';
-import Table from '../../../components/ui/Table.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import MockupUi, { type MockupVariant } from '../../../components/ui/MockupUi.astro';
 import { LOCALES, withBase, type Locale } from '../../../i18n/routing';
-import { useTranslations } from '../../../i18n/ui';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
 }
 
 const lang = Astro.params.lang as Locale;
-const t = useTranslations(lang);
-const isZh = lang === 'zh-cn';
+const zh = lang === 'zh-cn';
 
-const cards = [
-  {
-    title: t('features.f1Title'),
-    desc: t('features.f1Desc'),
-    status: t('features.statusImplemented'),
-    variant: 'ok' as const,
-    href: withBase(`/${lang}/features/backup-restore/`),
-    entry: 'Home / Library · dcm snapshots / restore / backup',
-    note: isZh ? 'GFS 定时备份恒不含密钥。' : 'Scheduled GFS backups never include secrets.',
-  },
-  {
-    title: t('features.f2Title'),
-    desc: t('features.f2Desc'),
-    status: t('features.statusImplemented'),
-    variant: 'ok' as const,
-    href: withBase(`/${lang}/features/export-import/`),
-    entry: 'Export / Import · dcm verify',
-    note: isZh ? '上传上限 256 MiB；丢失加密密码无法找回。' : '256 MiB upload cap; lost encryption passwords cannot be recovered.',
-  },
-  {
-    title: t('features.f3Title'),
-    desc: t('features.f3Desc'),
-    status: t('features.statusImplemented'),
-    variant: 'ok' as const,
-    href: withBase(`/${lang}/features/migration/`),
-    entry: 'Import from another agent · dcm import --from <id>',
-    note: isZh ? '30 个来源（29 个含会话；Copilot 仅配置）。' : '30 sources (29 with chat history; Copilot is config-only).',
-  },
-  {
-    title: t('features.f4Title'),
-    desc: t('features.f4Desc'),
-    status: `${t('features.statusImplemented')} / ${t('features.statusPartial')}`,
-    variant: 'warn' as const,
-    href: withBase(`/${lang}/features/sync/`),
-    entry: 'Sync · config_sync_*',
-    note: isZh ? '独立 diff / restore 界面仍为部分实现；单对象上限 64 MiB。' : 'Standalone diff / restore UI remains partial; 64 MiB object cap.',
-  },
-  {
-    title: t('features.f5Title'),
-    desc: t('features.f5Desc'),
-    status: t('features.statusImplemented'),
-    variant: 'ok' as const,
-    href: withBase(`/${lang}/features/rewind-rescue/`),
-    entry: '↺ / /rollback · dcm web / recover-stale-lock',
-    note: isZh ? '单点默认上限 20,000 文件 / 512 MiB。' : 'Default cap: 20,000 files / 512 MiB per point.',
-  },
-  {
-    title: t('features.f6Title'),
-    desc: t('features.f6Desc'),
-    status: t('features.statusImplemented'),
-    variant: 'ok' as const,
-    href: withBase(`/${lang}/features/ecosystem/`),
-    entry: 'Environment · Library Market · 9 Model Tools',
-    note: isZh ? 'desktop 为 Electron 保留档案；Agent 禁止上行凭据与会话。' : 'desktop profile is reserved; Agent tools forbid secrets & sessions.',
-  },
-];
+const entries = (await getCollection('features'))
+  .filter((e) => e.data.lang === lang)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const rendered = await Promise.all(
+  entries.map(async (entry) => {
+    const slug = entry.id.split('/').slice(1).join('/');
+    const { Content } = await render(entry);
+    return { entry, slug, Content };
+  })
+);
+
+const shortLabels: Record<string, { zh: string; en: string }> = {
+  'backup-restore': { zh: '备份与回滚', en: 'Backup & rollback' },
+  'export-import': { zh: '导出与导入', en: 'Export & import' },
+  migration: { zh: '跨机迁移', en: 'Migration' },
+  sync: { zh: '远程同步', en: 'Sync' },
+  'rewind-rescue': { zh: '回退与救援', en: 'Rewind & rescue' },
+  ecosystem: { zh: '档案与生态', en: 'Profiles & ecosystem' },
+};
+
+const variantFor = (slug: string): MockupVariant => {
+  if (
+    slug === 'backup-restore' ||
+    slug === 'export-import' ||
+    slug === 'migration' ||
+    slug === 'sync' ||
+    slug === 'rewind-rescue' ||
+    slug === 'ecosystem'
+  ) {
+    return slug;
+  }
+  return 'backup-restore';
+};
+
+const title = zh ? '功能总览 · DSH Config Manager' : 'Features · DSH Config Manager';
+const desc = zh
+  ? 'DSH Config Manager 的六项已实现能力：备份与回滚、导出导入、跨机迁移、远程同步、回退与救援、档案与生态。'
+  : 'Six implemented capabilities of DSH Config Manager: backup and rollback, export and import, migration, sync, rewind and rescue, profiles and ecosystem.';
 ---
 
-<BaseLayout
-  lang={lang}
-  title={`${t('nav.features')} · DSH Config Manager`}
-  description={t('features.indexSubtitle')}
->
-  <section class="container section dcm-feat-index" data-pagefind-body data-pagefind-filter={`lang:${lang}`}>
-    <Breadcrumbs
-      ariaLabel={t('a11y.breadcrumb')}
-      items={[
-        { label: t('nav.home'), href: withBase(`/${lang}/`) },
-        { label: t('nav.features') },
-      ]}
-    />
-
-    <header class="dcm-feat-index__head">
-      <Badge variant="info">{t('features.sectionBadge')} · v0.20.0</Badge>
-      <h1>{t('nav.features')}</h1>
-      <p>{t('features.indexSubtitle')}</p>
-    </header>
-
-    <div class="grid-3">
-      {cards.map((c) => (
-        <Card variant="interactive" href={c.href} padding="lg">
-          <Badge variant={c.variant}>{c.status}</Badge>
-          <h2 class="dcm-feat-card__title">{c.title}</h2>
-          <p class="dcm-feat-card__desc">{c.desc}</p>
-          <span class="dcm-feat-card__cta">{t('features.viewDetails')} →</span>
-        </Card>
-      ))}
-    </div>
-
-    <Alert variant="warning">{t('features.syncPartialNote')}</Alert>
-
-    <Table caption={t('features.tableCaption')}>
-      <thead>
-        <tr>
-          <th>{t('features.colCapability')}</th>
-          <th>{t('features.colStatus')}</th>
-          <th>{t('features.colEntrypoint')}</th>
-          <th>{t('features.colNote')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {cards.map((c) => (
-          <tr>
-            <td><strong>{c.title}</strong></td>
-            <td><Badge variant={c.variant}>{c.status}</Badge></td>
-            <td><code class="mono">{c.entry}</code></td>
-            <td>{c.note}</td>
-          </tr>
+<BaseLayout lang={lang} title={title} description={desc} bodyClass="features-page">
+  <section class="page-hero">
+    <div class="container">
+      <h1 class="page-title reveal">
+        {zh ? (<>每一项能力，<br />都有代码与测试兜底。</>) : (<>Every capability,<br />backed by code and tests.</>)}
+      </h1>
+      <p class="page-lead reveal">
+        {zh
+          ? '这里只展示已实现的能力，并如实标注边界。以下内容对应 v0.20.0。'
+          : 'Only shipped capabilities appear here, with their limits stated plainly. This page reflects v0.20.0.'}
+      </p>
+      <nav class="anchor-chips reveal" aria-label={zh ? '功能页锚点' : 'Feature sections'}>
+        {rendered.map(({ slug, entry }) => (
+          <a href={`#${slug}`}>
+            {shortLabels[slug] ? (zh ? shortLabels[slug].zh : shortLabels[slug].en) : entry.data.title}
+          </a>
         ))}
-      </tbody>
-    </Table>
+      </nav>
+    </div>
   </section>
+
+  <div class="feature-list">
+    {rendered.map(({ slug, entry, Content }, i) => (
+      <section class={`feature-block${i % 2 ? ' is-reverse' : ''}`} id={slug}>
+        <div class="container feature-grid">
+          <div class="feature-copy reveal">
+            <h2 class="feature-title">{entry.data.title}</h2>
+            <p class="feature-lead">{entry.data.description}</p>
+            <div class="prose feature-prose">
+              <Content />
+            </div>
+            <p class="feature-detail-link">
+              <a class="text-link" href={withBase(`/${lang}/features/${slug}/`)}>
+                {zh ? '查看独立详情页' : 'Open standalone page'}
+                <Icon name="chevron-right" />
+              </a>
+            </p>
+            <div class="feature-source">
+              <span class="feature-source-label">{zh ? '依据' : 'Evidence'}</span>
+              <code>{entry.data.sourceRef}</code>
+              <span class="feature-status">
+                <Icon name="check" />
+                {zh ? '已实现' : 'Implemented'}
+              </span>
+            </div>
+          </div>
+
+          <aside class="feature-side reveal">
+            <figure class="feature-figure">
+              <MockupUi variant={variantFor(slug)} lang={lang} active={true} />
+              <figcaption class="frag-caption">
+                {zh ? '示意界面 · 非真实截图' : 'Illustrative UI · not a real screenshot'}
+              </figcaption>
+            </figure>
+          </aside>
+        </div>
+      </section>
+    ))}
+  </div>
 </BaseLayout>
-
-<style>
-  .dcm-feat-index {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-8);
-  }
-
-  .dcm-feat-index__head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-3);
-    max-width: 68ch;
-  }
-
-  .dcm-feat-index__head p {
-    font-size: var(--dcm-text-lg);
-    color: var(--dcm-text-secondary);
-  }
-
-  .dcm-feat-card__title {
-    font-size: var(--dcm-text-xl);
-  }
-
-  .dcm-feat-card__desc {
-    font-size: var(--dcm-text-sm);
-    color: var(--dcm-text-secondary);
-  }
-
-  .dcm-feat-card__cta {
-    margin-top: auto;
-    font-size: var(--dcm-text-sm);
-    font-weight: var(--dcm-weight-semibold);
-    color: var(--dcm-accent);
-  }
-</style>

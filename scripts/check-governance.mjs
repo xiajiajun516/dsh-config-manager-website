@@ -157,7 +157,7 @@ if (fs.existsSync(designPath)) {
   }
 }
 
-// 4. UI-COMPONENTS.md 11 mandatory components
+// 4. UI-COMPONENTS.md 10 active core components (Search retired per ADR-015)
 const uiPath = path.join(ROOT, 'design/UI-COMPONENTS.md');
 if (fs.existsSync(uiPath)) {
   const ui = readText('design/UI-COMPONENTS.md');
@@ -168,7 +168,6 @@ if (fs.existsSync(uiPath)) {
     'Dialog',
     'Tabs',
     'Dropdown',
-    'Search',
     'Code Block',
     'Alert',
     'Table',
@@ -178,7 +177,7 @@ if (fs.existsSync(uiPath)) {
   if (missing.length > 0) {
     fail('ui-components', `design/UI-COMPONENTS.md missing component headings: ${missing.join(', ')}`);
   } else {
-    pass(`design/UI-COMPONENTS.md specifies all ${requiredComponents.length} mandatory components`);
+    pass(`design/UI-COMPONENTS.md specifies all ${requiredComponents.length} active core components`);
   }
 }
 

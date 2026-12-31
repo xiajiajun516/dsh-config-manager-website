@@ -15,10 +15,7 @@ function arg(flag, fallback) {
 
 const target = path.resolve(arg('--target', 'src'));
 const ALLOWED_UI_COMPONENTS = new Set([
-  'Button.astro', 'Breadcrumbs.astro', 'Card.astro', 'Dialog.astro', 'Tabs.astro',
-  'Dropdown.astro', 'SearchModal.astro', 'CodeBlock.astro', 'Alert.astro', 'Table.astro',
-  'Badge.astro', 'Kbd.astro', 'ThemeToggle.astro', 'LocaleSwitcher.astro',
-  'AssetPicture.astro', 'StatsBar.astro', 'ReleaseCard.astro',
+  'Badge.astro', 'Breadcrumbs.astro', 'Icon.astro', 'MockupUi.astro',
 ]);
 
 const violations = [];

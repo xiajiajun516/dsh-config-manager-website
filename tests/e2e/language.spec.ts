@@ -59,7 +59,7 @@ test.describe('root language detection', () => {
 test.describe('manual language switching', () => {
   test('preserves the deep route and persists the choice across visits', async ({ page }) => {
     await goto(page, '/zh-cn/docs/sync-guide/');
-    await page.locator('header [data-lang-choice="en"]').click();
+    await page.locator('header [data-locale-switch="en"]').click();
     await expect(page).toHaveURL(new RegExp(`${BASE_PATH}/en/docs/sync-guide/$`));
     expect(await page.evaluate(() => localStorage.getItem('dcm-lang'))).toBe('en');
     await page.reload({ waitUntil: 'load' });
@@ -70,7 +70,7 @@ test.describe('manual language switching', () => {
 
   test('switches from English to Chinese on the current page', async ({ page }) => {
     await goto(page, '/en/features/sync/');
-    await page.locator('header [data-lang-choice="zh-cn"]').click();
+    await page.locator('header [data-locale-switch="zh-cn"]').click();
     await expect(page).toHaveURL(new RegExp(`${BASE_PATH}/zh-cn/features/sync/$`));
     expect(await page.evaluate(() => localStorage.getItem('dcm-lang'))).toBe('zh-cn');
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');

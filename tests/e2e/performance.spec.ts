@@ -96,8 +96,11 @@ test.describe('performance inventory and lab metrics', () => {
 
     expect(report.astroJs.rawBytes, 'client JS shipped under _astro/').toBeLessThan(100 * 1024);
     expect(report.astroCss.rawBytes, 'CSS shipped under _astro/').toBeLessThan(150 * 1024);
-    expect(fonts, 'no self-hosted font files expected (system font stack)').toEqual([]);
-    expect(report.fontFaceRules, 'no @font-face rules expected').toBe(0);
+    expect(fonts.sort(), '2 self-hosted SIL OFL woff2 fonts expected (ADR-014)').toEqual([
+      'fonts/inter.woff2',
+      'fonts/space-grotesk.woff2',
+    ]);
+    expect(report.fontFaceRules, '2 @font-face rules expected (ADR-014)').toBe(2);
     expect(sourceMaps, 'no source maps should be published').toEqual([]);
   });
 
@@ -138,9 +141,10 @@ test.describe('performance inventory and lab metrics', () => {
     const routes = [
       '/en/',
       '/zh-cn/',
+      '/en/features/',
       '/en/docs/quick-start/',
+      '/en/developers/',
       '/en/changelog/',
-      '/en/changelog/v0.15.0/',
     ];
     const measurements: Array<Record<string, unknown>> = [];
 

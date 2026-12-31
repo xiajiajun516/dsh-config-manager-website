@@ -1,0 +1,15 @@
+---
+import { withBase } from '../../i18n/routing';
+
+interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: className = '' } = Astro.props;
+const spriteHref = `${withBase('/icons.svg')}#ic-tabler-${name}-outline`;
+---
+
+<svg class={`icon${className ? ` ${className}` : ''}`} aria-hidden="true" focusable="false">
+  <use href={spriteHref}></use>
+</svg>

@@ -1,9 +1,7 @@
 ---
-import Kbd from '../ui/Kbd.astro';
-import LocaleSwitcher from '../ui/LocaleSwitcher.astro';
-import ThemeToggle from '../ui/ThemeToggle.astro';
-import Dialog from '../ui/Dialog.astro';
-import { withBase, type Locale } from '../../i18n/routing';
+import Icon from '../ui/Icon.astro';
+import { loadGitHubSnapshot } from '../../lib/github';
+import { switchLocalePath, withBase, type Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
 
 interface Props {
@@ -13,255 +11,211 @@ interface Props {
 
 const { lang, currentPath } = Astro.props;
 const t = useTranslations(lang);
+const github = loadGitHubSnapshot();
+const version = github.latestRelease?.tag ?? 'v0.20.0';
+const otherLang: Locale = lang === 'zh-cn' ? 'en' : 'zh-cn';
+const switchHref = switchLocalePath(currentPath, otherLang);
+const switchText = lang === 'zh-cn' ? 'EN' : '中文';
+const switchAria = lang === 'zh-cn' ? 'EN — Switch to English' : '中文 — 切换到简体中文';
+
 const navItems = [
-  { label: t('nav.home'), href: withBase(`/${lang}/`), matchPrefix: '' },
-  { label: t('nav.features'), href: withBase(`/${lang}/features/`), matchPrefix: withBase(`/${lang}/features/`) },
-  { label: t('nav.docs'), href: withBase(`/${lang}/docs/introduction/`), matchPrefix: withBase(`/${lang}/docs/`) },
-  { label: t('nav.developers'), href: withBase(`/${lang}/developers/architecture-overview/`), matchPrefix: withBase(`/${lang}/developers/`) },
-  { label: t('nav.changelog'), href: withBase(`/${lang}/changelog/`), matchPrefix: withBase(`/${lang}/changelog/`) },
-  { label: t('nav.community'), href: withBase(`/${lang}/community/`), matchPrefix: withBase(`/${lang}/community/`) },
+  { key: 'features', label: t('nav.features'), href: withBase(`/${lang}/features/`), match: `/${lang}/features` },
+  { key: 'docs', label: t('nav.docs'), href: withBase(`/${lang}/docs/introduction/`), match: `/${lang}/docs` },
+  { key: 'developers', label: t('nav.developers'), href: withBase(`/${lang}/developers/`), match: `/${lang}/developers` },
+  { key: 'changelog', label: t('nav.changelog'), href: withBase(`/${lang}/changelog/`), match: `/${lang}/changelog` },
+  { key: 'community', label: t('nav.community'), href: withBase(`/${lang}/community/`), match: `/${lang}/community` },
 ];
+
+const isCurrent = (match: string) => currentPath.includes(match);
 ---
 
-<header class="dcm-header">
-  <div class="container dcm-header__inner">
-    <a href={withBase(`/${lang}/`)} class="dcm-brand" aria-label="DSH Config Manager">
-      <img src={withBase('/images/brand-icon.svg')} alt="" width="28" height="28" aria-hidden="true" />
-      <span>DSH Config Manager</span>
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href={withBase(`/${lang}/`)} aria-label="DSH Config Manager">
+      <img class="brand-mark" src={withBase('/images/brand-icon.svg')} alt="" width="34" height="34" />
+      <span class="brand-text">DSH Config Manager</span>
     </a>
 
-    <nav class="dcm-nav" aria-label={t('a11y.primaryNav')}>
+    <nav class="main-nav" aria-label={t('a11y.primaryNav')}>
       {navItems.map((item) => {
-        const isCurrent = item.matchPrefix ? currentPath.startsWith(item.matchPrefix) : currentPath === item.href;
+        const active = isCurrent(item.match);
         return (
-          <a href={item.href} aria-current={isCurrent ? 'page' : undefined} class="dcm-nav__link">
+          <a
+            class={`nav-link${active ? ' is-active' : ''}`}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+          >
             {item.label}
           </a>
         );
       })}
     </nav>
 
-    <div class="dcm-header__actions">
-      <button
-        type="button"
-        class="dcm-search-btn"
-        data-dialog-open="search-modal"
-        aria-label={`${t('search.trigger')} ⌘K`}
-        aria-keyshortcuts="Control+K Meta+K"
-      >
-        <span class="dcm-search-btn__icon" aria-hidden="true">⌕</span>
-        <span class="dcm-search-btn__text">{t('search.trigger')}</span>
-        <span class="dcm-search-btn__kbd" aria-hidden="true"><Kbd>⌘K</Kbd></span>
-      </button>
-
-      <LocaleSwitcher lang={lang} currentPath={currentPath} />
-      <ThemeToggle lang={lang} id="theme-toggle-desktop" />
-
+    <div class="header-actions">
       <a
-        href="https://github.com/xiajiajun516/dsh-config-manager"
-        class="dcm-icon-link"
+        class="header-gh"
+        href={github.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={t('nav.github')}
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-          <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+        <svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path
+            fill="currentColor"
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+          />
         </svg>
+        {github.stars !== null ? (
+          <span class="header-gh-stars">
+            <span class="sr-only">GitHub </span>
+            <span aria-hidden="true">☆ </span>
+            {github.stars}
+            <span class="sr-only"> stars</span>
+          </span>
+        ) : (
+          <span>GitHub</span>
+        )}
+      </a>
+
+      <a
+        class="text-btn"
+        href={switchHref}
+        data-locale-switch={otherLang}
+        aria-label={switchAria}
+        hreflang={otherLang === 'zh-cn' ? 'zh-CN' : 'en'}
+      >
+        {switchText}
       </a>
 
       <button
+        class="icon-btn theme-btn"
         type="button"
-        class="dcm-menu-btn"
-        data-dialog-open="mobile-nav-dialog"
-        aria-label={t('a11y.openMenu')}
+        data-theme-toggle
+        aria-label={t('theme.label')}
       >
-        <span aria-hidden="true">☰</span>
+        <span class="theme-glyph theme-glyph-moon"><Icon name="moon" /></span>
+        <span class="theme-glyph theme-glyph-sun"><Icon name="sun" /></span>
+      </button>
+
+      <button
+        class="icon-btn menu-btn"
+        type="button"
+        data-menu-toggle
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label={t('a11y.openMenu')}
+        data-label-open={t('a11y.openMenu')}
+        data-label-close={t('a11y.closeMenu')}
+      >
+        <span class="menu-glyph menu-glyph-open"><Icon name="menu" /></span>
+        <span class="menu-glyph menu-glyph-close"><Icon name="x" /></span>
       </button>
     </div>
   </div>
+
+  <div class="mobile-nav" id="mobile-nav" hidden>
+    <nav class="container mobile-nav-inner" aria-label={t('a11y.primaryNav')}>
+      {navItems.map((item) => {
+        const active = isCurrent(item.match);
+        return (
+          <a
+            class={`mobile-link${active ? ' is-active' : ''}`}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+      <div class="mobile-nav-foot">
+        <span class="mobile-version">{version} · MIT</span>
+      </div>
+    </nav>
+  </div>
 </header>
 
-<Dialog id="mobile-nav-dialog" title="DSH Config Manager" size="sm" closeLabel={t('a11y.closeMenu')}>
-  <nav class="dcm-mobile-nav" aria-label={t('a11y.primaryNav')}>
-    {navItems.map((item) => (
-      <a href={item.href} class="dcm-mobile-nav__link" data-dialog-close>
-        {item.label}
-      </a>
-    ))}
-    <a
-      href="https://github.com/xiajiajun516/dsh-config-manager"
-      class="dcm-mobile-nav__link"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {t('nav.github')} ↗
-    </a>
-  </nav>
-</Dialog>
+<script>
+  // Persist manual locale switch preference
+  document.querySelectorAll<HTMLAnchorElement>('[data-locale-switch]').forEach((link) => {
+    link.addEventListener('click', () => {
+      try {
+        const target = link.dataset.localeSwitch;
+        if (target) localStorage.setItem('dcm-lang', target);
+      } catch {
+        /* localStorage may be blocked in private browsing */
+      }
+    });
+  });
 
-<style>
-  .dcm-header {
-    position: sticky;
-    top: 0;
-    z-index: var(--dcm-z-header);
-    height: var(--dcm-header-h);
-    border-bottom: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-header);
-    backdrop-filter: blur(12px);
-  }
-
-  .dcm-header__inner {
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--dcm-space-4);
-  }
-
-  .dcm-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--dcm-space-2);
-    color: var(--dcm-text);
-    font-weight: var(--dcm-weight-semibold);
-    font-size: var(--dcm-text-sm);
-    white-space: nowrap;
-    text-decoration: none;
-  }
-
-  @media (max-width: 480px) {
-    .dcm-brand span {
-      display: none;
+  // Theme toggle (cycles light <-> dark and saves dcm-theme; preserves system default until clicked)
+  const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  themeBtn?.addEventListener('click', () => {
+    const html = document.documentElement;
+    const current = html.dataset.theme === 'dark' ? 'dark' : 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    html.dataset.themePref = next;
+    try {
+      localStorage.setItem('dcm-theme', next);
+    } catch {
+      /* localStorage may be blocked in private browsing */
     }
-  }
+  });
 
-  .dcm-nav {
-    display: none;
-    align-items: center;
-    gap: var(--dcm-space-1);
-  }
-
-  @media (min-width: 1024px) {
-    .dcm-nav {
-      display: flex;
+  // Keep system theme synced when user hasn't manually overridden
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  media.addEventListener('change', (event) => {
+    const html = document.documentElement;
+    if ((html.dataset.themePref ?? 'system') === 'system') {
+      html.dataset.theme = event.matches ? 'dark' : 'light';
     }
+  });
+
+  // Mobile menu drawer toggle
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const mobileNav = document.getElementById('mobile-nav');
+  if (menuBtn && mobileNav) {
+    const setOpen = (open: boolean) => {
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuBtn.setAttribute(
+        'aria-label',
+        (open ? menuBtn.dataset.labelClose : menuBtn.dataset.labelOpen) ?? 'Menu'
+      );
+      mobileNav.hidden = !open;
+    };
+    menuBtn.addEventListener('click', () => {
+      setOpen(menuBtn.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        menuBtn.focus();
+      }
+    });
+    mobileNav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
   }
 
-  .dcm-nav__link {
-    padding: var(--dcm-space-2) var(--dcm-space-3);
-    border-radius: var(--dcm-radius-md);
-    color: var(--dcm-text-secondary);
-    font-size: var(--dcm-text-sm);
-    font-weight: var(--dcm-weight-medium);
-    white-space: nowrap;
+  // Header hides on scroll down and returns on scroll up or keyboard focus
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  if (header) {
+    let lastY = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        const y = window.scrollY;
+        const menuOpen = menuBtn?.getAttribute('aria-expanded') === 'true';
+        if (menuOpen || y < 120 || header.contains(document.activeElement)) {
+          header.classList.remove('is-hidden');
+        } else if (y > lastY + 8) {
+          header.classList.add('is-hidden');
+        } else if (y < lastY - 8) {
+          header.classList.remove('is-hidden');
+        }
+        lastY = y;
+      },
+      { passive: true }
+    );
+    header.addEventListener('focusin', () => header.classList.remove('is-hidden'));
   }
-
-  .dcm-nav__link:hover,
-  .dcm-nav__link[aria-current='page'] {
-    background-color: var(--dcm-bg-muted);
-    color: var(--dcm-text);
-  }
-
-  .dcm-header__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--dcm-space-2);
-  }
-
-  .dcm-search-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--dcm-space-2);
-    min-height: 36px;
-    padding: 0 var(--dcm-space-3);
-    border-radius: var(--dcm-radius-md);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-subtle);
-    color: var(--dcm-text-muted);
-    font-size: var(--dcm-text-xs);
-    cursor: pointer;
-  }
-
-  .dcm-search-btn:hover {
-    border-color: var(--dcm-border-strong);
-    color: var(--dcm-text);
-  }
-
-  .dcm-search-btn__kbd,
-  .dcm-search-btn__text {
-    display: none;
-  }
-
-  @media (min-width: 768px) {
-    .dcm-search-btn__text {
-      display: inline;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .dcm-search-btn__kbd {
-      display: inline-flex;
-    }
-  }
-
-  .dcm-search-btn__icon {
-    font-size: var(--dcm-text-base);
-    line-height: 1;
-  }
-
-  .dcm-icon-link,
-  .dcm-menu-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    min-height: 36px;
-    border-radius: var(--dcm-radius-md);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-elevated);
-    color: var(--dcm-text-secondary);
-    cursor: pointer;
-  }
-
-  .dcm-icon-link {
-    display: none;
-  }
-
-  @media (min-width: 768px) {
-    .dcm-icon-link {
-      display: inline-flex;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .dcm-menu-btn {
-      display: none;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .dcm-search-btn,
-    .dcm-menu-btn {
-      min-width: 44px;
-      min-height: 44px;
-    }
-  }
-
-  .dcm-mobile-nav {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-2);
-  }
-
-  .dcm-mobile-nav__link {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 var(--dcm-space-3);
-    border-radius: var(--dcm-radius-md);
-    color: var(--dcm-text);
-    font-weight: var(--dcm-weight-medium);
-    background-color: var(--dcm-bg-subtle);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-  }
-</style>
+</script>

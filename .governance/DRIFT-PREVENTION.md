@@ -37,7 +37,7 @@ Before committing or declaring a task complete, verify:
 | Content frontmatter, naming, heading order, code fences | `scripts/guards/check-content-standards.mjs` | Same + Astro Zod schema | Verify accuracy of `sourceRef` |
 | Bilingual slug, `sourceHash` & UI key parity | `scripts/guards/check-bilingual-parity.mjs` | Same on `src/content/` + `src/i18n/ui.ts` | Idiomatic tone & glossary fidelity |
 | Main repo read-only boundary & forbidden write commands | `scripts/guards/check-main-repo-boundary.mjs` | Same on workflows/scripts | Confirm zero unauthorized edits |
-| Feature truthfulness (no Discord, no npm dm, no stale counts) | `scripts/guards/check-feature-truthfulness.mjs` | Same on `src/` | Cross-check nuanced claims vs code |
+| Feature truthfulness (only allowlisted verified Discord invite per ADR-016, no npm dm, no stale counts) | `scripts/guards/check-feature-truthfulness.mjs` | Same on `src/` | Cross-check nuanced claims vs code |
 | CI quality thresholds & no-bypass policy (incl. SHA pinning, job-scoped deploy permissions) | `scripts/guards/check-ci-gates.mjs` | Same on `.github/workflows/` | Inspect permission scopes |
 | Responsive layout & accessibility | Stress-tested spec | Playwright viewport suite + `axe-core` scan | Keyboard feel & screen-reader sanity |
 | Screenshot privacy / secret exposure | Manual checklist | — | Visual inspection of every PNG |

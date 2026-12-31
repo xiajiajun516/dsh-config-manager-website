@@ -1,0 +1,414 @@
+/* ==========================================================================
+   Motion layer — shared across the site (ADR-014).
+   Everything here is additive: with JS off or reduced motion the final,
+   readable state is what renders. Consumes only --dcm-* tokens.
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vt-out 0.22s var(--dcm-ease-exit) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in 0.42s var(--dcm-ease-enter) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Header: hides on scroll down, returns on scroll up or focus-within */
+.site-header {
+  transition: transform 0.42s var(--dcm-ease-enter);
+}
+
+.site-header.is-hidden {
+  transform: translateY(-105%);
+}
+
+/* Buttons & links feedback */
+.v-btn {
+  transition: transform 0.22s var(--dcm-ease-enter), background-color 0.2s ease, color 0.2s ease;
+}
+
+.v-btn-primary:hover {
+  transform: translateY(-2px);
+}
+
+.v-btn-primary:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn-arrow {
+  display: inline-block;
+  font-size: 0.92em;
+  line-height: 1;
+  transition: transform 0.35s var(--dcm-ease-enter);
+}
+
+.v-btn:hover .btn-arrow {
+  transform: translateY(3px);
+}
+
+body:not(.home) .btn:hover {
+  transform: translateY(-1px);
+}
+
+.text-link .icon {
+  transition: transform 0.3s var(--dcm-ease-enter);
+}
+
+/* Hero chips settle in cleanly after headline */
+@media (prefers-reduced-motion: no-preference) {
+  .js .control-chip {
+    animation: chip-in 0.7s var(--dcm-ease-enter) both;
+  }
+
+  .js .chip-secrets { animation-delay: 0.36s; }
+  .js .chip-encrypt { animation-delay: 0.44s; }
+  .js .chip-schedule { animation-delay: 0.52s; }
+
+  .js .hero-support {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: hero-fade 0.75s var(--dcm-ease-enter) forwards;
+    animation-delay: 0.3s;
+  }
+
+  .js .hero-policy {
+    opacity: 0;
+    transform: translateY(10px);
+    animation: hero-fade 0.75s var(--dcm-ease-enter) forwards;
+    animation-delay: 0.38s;
+  }
+
+  .js .hero-actions {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: hero-fade 0.75s var(--dcm-ease-enter) forwards;
+    animation-delay: 0.54s;
+  }
+
+  @keyframes chip-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .js .control-chip .chip-top,
+  .js .control-chip .switch,
+  .js .control-chip .chip-seg {
+    animation: chip-part-in 0.7s var(--dcm-ease-enter) both;
+    animation-delay: 0.86s;
+  }
+
+  .js .chip-encrypt .chip-top,
+  .js .chip-encrypt .chip-seg { animation-delay: 1s; }
+  .js .chip-schedule .chip-top,
+  .js .chip-schedule .switch { animation-delay: 1.14s; }
+
+  @keyframes chip-part-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .js .brand-mark {
+    animation: brand-in 0.9s var(--dcm-ease-enter) both;
+  }
+
+  @keyframes brand-in {
+    from {
+      transform: rotate(-12deg) scale(0.86);
+      opacity: 0;
+    }
+
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+/* Switches + segmented control spring */
+.switch-knob {
+  transition: transform 0.34s var(--dcm-ease-spring);
+}
+
+.switch {
+  transition: background-color 0.24s ease;
+}
+
+.seg-btn {
+  transition: background-color 0.24s ease, color 0.24s ease, transform 0.16s ease;
+}
+
+.seg-btn:active:not([disabled]) {
+  transform: scale(0.94);
+}
+
+.switch:active {
+  transform: scale(0.96);
+}
+
+/* How it works: rail + fragments */
+.rail-fill {
+  transition: width 0.42s var(--dcm-ease-enter);
+}
+
+.rail-name {
+  transition: color 0.28s ease, transform 0.3s var(--dcm-ease-enter);
+}
+
+.rail-name.is-on {
+  transform: translateY(-1px);
+}
+
+.perform-frags .frag {
+  transition: opacity 0.34s ease, transform 0.42s var(--dcm-ease-enter), visibility 0.34s;
+}
+
+/* Command list: sentence unfolds with grid row transition */
+.cmd-row {
+  cursor: pointer;
+}
+
+.cmd-row:focus-visible {
+  outline: 2px solid var(--dcm-brand);
+  outline-offset: -2px;
+}
+
+.cmd-row .cmd-row-name {
+  transition: transform 0.42s var(--dcm-ease-enter);
+}
+
+.cmd-row:hover .cmd-row-name,
+.cmd-row.is-on .cmd-row-name {
+  transform: translateX(6px);
+}
+
+.cmd-row-line {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0;
+  opacity: 0;
+  overflow: hidden;
+  max-width: 64ch;
+  transition: grid-template-rows 0.42s var(--dcm-ease-enter), opacity 0.3s ease, margin-top 0.42s var(--dcm-ease-enter);
+}
+
+.cmd-row-line > span {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cmd-row.is-on .cmd-row-line {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 6px;
+  color: var(--dcm-on-accent);
+}
+
+/* FAQ accordion smooth unfold */
+.faq-v-a {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: grid-template-rows 0.46s var(--dcm-ease-enter), visibility 0s linear 0.46s;
+}
+
+.faq-v-a-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.faq-v-a-inner p {
+  padding: 0 22px 20px;
+  margin: 0;
+  max-width: 52ch;
+}
+
+.faq-v-item.is-open .faq-v-a {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.46s var(--dcm-ease-enter), visibility 0s linear 0s;
+}
+
+.faq-v-item {
+  transition: background-color 0.32s ease;
+}
+
+.faq-v-q {
+  transition: color 0.28s ease;
+}
+
+.faq-v-mark::before,
+.faq-v-mark::after {
+  transition: transform 0.34s var(--dcm-ease-spring), background-color 0.28s ease;
+}
+
+/* Scroll entrances & staggers */
+.js .reveal {
+  transition-duration: 0.85s;
+  transition-timing-function: var(--dcm-ease-enter);
+}
+
+.js .tile-board .reveal:nth-child(2) { transition-delay: 0.05s; }
+.js .tile-board .reveal:nth-child(3) { transition-delay: 0.1s; }
+.js .tile-board .reveal:nth-child(4) { transition-delay: 0.15s; }
+.js .tile-board .reveal:nth-child(5) { transition-delay: 0.2s; }
+.js .tile-board .reveal:nth-child(6) { transition-delay: 0.25s; }
+.js .tile-board .reveal:nth-child(7) { transition-delay: 0.3s; }
+.js .tile-board .reveal:nth-child(8) { transition-delay: 0.35s; }
+.js .tile-board .reveal:nth-child(9) { transition-delay: 0.4s; }
+.js .tile-board .reveal:nth-child(10) { transition-delay: 0.45s; }
+.js .tile-board .reveal:nth-child(11) { transition-delay: 0.5s; }
+.js .tile-board .reveal:nth-child(12) { transition-delay: 0.55s; }
+
+.js .faq-v-list .reveal:nth-child(2) { transition-delay: 0.06s; }
+.js .faq-v-list .reveal:nth-child(3) { transition-delay: 0.12s; }
+.js .faq-v-list .reveal:nth-child(4) { transition-delay: 0.18s; }
+.js .faq-v-list .reveal:nth-child(5) { transition-delay: 0.24s; }
+.js .faq-v-list .reveal:nth-child(6) { transition-delay: 0.3s; }
+
+.js .install-methods .reveal:nth-child(2) { transition-delay: 0.08s; }
+.js .install-methods .reveal:nth-child(3) { transition-delay: 0.16s; }
+
+.js .cmd-rows .cmd-row {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s var(--dcm-ease-enter), transform 0.6s var(--dcm-ease-enter), background-color 0.32s ease, padding 0.32s var(--dcm-ease-enter);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+
+.js .command-shell.in .cmd-row,
+.js .command-shell .cmd-row.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.js .safety-v-list .reveal:nth-child(2) { transition-delay: 0.07s; }
+.js .safety-v-list .reveal:nth-child(3) { transition-delay: 0.14s; }
+.js .safety-v-list .reveal:nth-child(4) { transition-delay: 0.21s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .safety-v-stage.in .frag-row {
+    animation: row-in 0.55s var(--dcm-ease-enter) both;
+  }
+
+  .js .safety-v-stage.in .frag-row:nth-child(2) { animation-delay: 0.07s; }
+  .js .safety-v-stage.in .frag-row:nth-child(3) { animation-delay: 0.14s; }
+  .js .safety-v-stage.in .frag-row:nth-child(4) { animation-delay: 0.21s; }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.install-method {
+  transition: background-color 0.3s ease, transform 0.35s var(--dcm-ease-enter);
+}
+
+.install-method:hover {
+  transform: translateY(-2px);
+}
+
+.copy-flat {
+  transition: background-color 0.2s ease, transform 0.18s ease;
+}
+
+.copy-flat:active {
+  transform: scale(0.96);
+}
+
+.mobile-nav {
+  animation: menu-in 0.32s var(--dcm-ease-enter) both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+
+  .site-header {
+    transition: none;
+  }
+
+  .site-header.is-hidden {
+    transform: none;
+  }
+
+  .js .control-chip,
+  .js .hero-support,
+  .js .hero-policy,
+  .js .hero-actions,
+  .js .control-chip .chip-top,
+  .js .control-chip .switch,
+  .js .control-chip .chip-seg,
+  .js .brand-mark {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .js .cmd-rows .cmd-row {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .js .safety-v-stage.in .frag-row {
+    animation: none !important;
+  }
+
+  .mobile-nav {
+    animation: none;
+  }
+
+  .cmd-row-line,
+  .faq-v-a {
+    transition: none;
+  }
+}

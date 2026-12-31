@@ -1,8 +1,7 @@
 ---
 import '../styles/tokens.css';
-import '../styles/reset.css';
-import '../styles/base.css';
-import Button from '../components/ui/Button.astro';
+import '../styles/app.css';
+import '../styles/pages.css';
 import { withBase } from '../i18n/routing';
 ---
 
@@ -22,9 +21,12 @@ import { withBase } from '../i18n/routing';
         } catch (_) {
           /* localStorage may be unavailable in privacy-restricted browsers */
         }
-        const eff = pref === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : pref;
+        const eff =
+          pref === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : pref;
         document.documentElement.dataset.theme = eff;
         document.documentElement.dataset.themePref = pref;
       })();
@@ -37,8 +39,8 @@ import { withBase } from '../i18n/routing';
         <h1>Page not found / 页面未找到</h1>
         <p>The requested page does not exist or has moved. Choose a home page below.</p>
         <div class="dcm-404__actions">
-          <Button href={withBase('/zh-cn/')} variant="primary">前往中文首页</Button>
-          <Button href={withBase('/en/')} variant="secondary">Go to English Home</Button>
+          <a href={withBase('/zh-cn/')} class="btn btn-primary">前往中文首页</a>
+          <a href={withBase('/en/')} class="btn btn-ghost">Go to English Home</a>
         </div>
       </div>
     </main>
@@ -57,8 +59,7 @@ import { withBase } from '../i18n/routing';
     max-width: 520px;
     width: 100%;
     padding: var(--dcm-space-10) var(--dcm-space-6);
-    border: var(--dcm-border-width) solid var(--dcm-border);
-    border-radius: var(--dcm-radius-xl);
+    border-radius: var(--dcm-radius-lg);
     background-color: var(--dcm-bg-elevated);
     text-align: center;
     display: flex;

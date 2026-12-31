@@ -1,136 +1,32 @@
 ---
-import LocaleSwitcher from '../ui/LocaleSwitcher.astro';
 import { withBase, type Locale } from '../../i18n/routing';
-import { useTranslations } from '../../i18n/ui';
 
 interface Props {
   lang: Locale;
-  currentPath: string;
+  currentPath?: string;
 }
-
-const { lang, currentPath } = Astro.props;
-const t = useTranslations(lang);
-const repo = 'https://github.com/xiajiajun516/dsh-config-manager';
 ---
 
-<footer class="dcm-footer">
+<footer class="site-footer">
   <div class="container">
-    <div class="dcm-footer__grid">
-      <div>
-        <h3 class="dcm-footer__heading">{t('footer.product')}</h3>
-        <ul>
-          <li><a href={withBase(`/${lang}/`)}>{t('nav.home')}</a></li>
-          <li><a href={withBase(`/${lang}/features/`)}>{t('nav.features')}</a></li>
-          <li><a href={withBase(`/${lang}/changelog/`)}>{t('nav.changelog')}</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3 class="dcm-footer__heading">{t('footer.docs')}</h3>
-        <ul>
-          <li><a href={withBase(`/${lang}/docs/introduction/`)}>{t('nav.docs')}</a></li>
-          <li><a href={withBase(`/${lang}/docs/quick-start/`)}>{t('hero.ctaPrimary')}</a></li>
-          <li><a href={withBase(`/${lang}/docs/faq/`)}>FAQ</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3 class="dcm-footer__heading">{t('footer.developers')}</h3>
-        <ul>
-          <li><a href={withBase(`/${lang}/developers/architecture-overview/`)}>{t('personas.devCta')}</a></li>
-          <li><a href={withBase(`/${lang}/developers/contributing/`)}>{t('community.contributingTitle')}</a></li>
-          <li><a href={`${repo}/releases`} target="_blank" rel="noopener noreferrer">GitHub Releases ↗</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3 class="dcm-footer__heading">{t('footer.community')}</h3>
-        <ul>
-          <li><a href={withBase(`/${lang}/community/`)}>{t('nav.community')}</a></li>
-          <li><a href={repo} target="_blank" rel="noopener noreferrer">{t('community.repoTitle')} ↗</a></li>
-          <li><a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">{t('community.issuesTitle')} ↗</a></li>
-          <li><a href={`${repo}/discussions`} target="_blank" rel="noopener noreferrer">{t('community.discussionsTitle')} ↗</a></li>
-          <li><a href={`${repo}/security/advisories/new`} target="_blank" rel="noopener noreferrer">{t('community.securityTitle')} ↗</a></li>
-        </ul>
-      </div>
+    <div class="footer-lead">
+      <img src={withBase('/images/brand-icon.svg')} alt="" width="44" height="44" />
+      <p class="footer-slogan">
+        {Astro.props.lang === 'zh-cn' ? '把配置留在自己手里。' : 'Keep your config in your own hands.'}
+      </p>
     </div>
-
-    <div class="dcm-footer__bottom">
-      <div class="dcm-footer__meta">
-        <span>{t('footer.license')}</span>
-        <span>·</span>
-        <span>{t('footer.noTracking')}</span>
+    <div class="footer-wordmark" aria-hidden="true"></div>
+    <div class="footer-bottom">
+      <span>© 2026 DSH Config Manager · MIT License</span>
+      <div class="footer-meta">
+        <nav class="footer-links" aria-label={Astro.props.lang === 'zh-cn' ? '社区与支持' : 'Community and support'}>
+          <a href="https://discord.gg/bQRM3YVTKw" target="_blank" rel="noopener noreferrer">Discord</a>
+          <a href={withBase(`/${Astro.props.lang}/community/#support`)}>
+            {Astro.props.lang === 'zh-cn' ? '支持作者' : 'Sponsor'}
+          </a>
+        </nav>
+        <span>{Astro.props.lang === 'zh-cn' ? '无 Cookie · 无追踪' : 'No cookies · No trackers'}</span>
       </div>
-      <LocaleSwitcher lang={lang} currentPath={currentPath} />
     </div>
   </div>
 </footer>
-
-<style>
-  .dcm-footer {
-    margin-top: var(--dcm-space-12);
-    padding-block: var(--dcm-space-12) var(--dcm-space-8);
-    border-top: var(--dcm-border-width) solid var(--dcm-border);
-    background-color: var(--dcm-bg-subtle);
-    font-size: var(--dcm-text-sm);
-  }
-
-  .dcm-footer__grid {
-    display: grid;
-    gap: var(--dcm-space-8);
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 640px) {
-    .dcm-footer__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .dcm-footer__grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .dcm-footer__heading {
-    font-size: var(--dcm-text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--dcm-text-muted);
-    margin-bottom: var(--dcm-space-3);
-  }
-
-  .dcm-footer ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-2);
-  }
-
-  .dcm-footer a {
-    color: var(--dcm-text-secondary);
-  }
-
-  .dcm-footer a:hover {
-    color: var(--dcm-text);
-  }
-
-  .dcm-footer__bottom {
-    margin-top: var(--dcm-space-10);
-    padding-top: var(--dcm-space-6);
-    border-top: var(--dcm-border-width) solid var(--dcm-border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--dcm-space-4);
-    color: var(--dcm-text-muted);
-    font-size: var(--dcm-text-xs);
-  }
-
-  .dcm-footer__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dcm-space-2);
-  }
-</style>

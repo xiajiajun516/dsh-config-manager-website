@@ -22,7 +22,8 @@
 | **Security invariants & disclosure** | Security policy & security code | `SECURITY.md`, `src/security/` |
 | **Known limitations & gaps** | Upstream known-issues ledger | `docs/known-issues/known-limits.md`, `docs/known-issues/known-gaps.md` |
 | **GitHub stats (Stars / Forks)** | GitHub REST API | `GET /repos/xiajiajun516/dsh-config-manager` (via CI snapshot) |
-| **Community links** | Live verified GitHub repo features | Repo URL, Issues, Discussions, Security Advisories (no unconfirmed Discord) |
+| **Community links** | Live verified GitHub repo features & upstream PRs `#284`/`#285` | Repo URL, Issues, Discussions, Security Advisories, verified Discord invite (`https://discord.gg/bQRM3YVTKw`, PR `#285` / `ADR-016`) |
+| **Author support links** | Upstream PR `#284` (`06bf894d`) & `.github/FUNDING.yml` | GitHub Sponsors (`https://github.com/sponsors/xiajiajun516`), WeChat tip QR (`src/client/about/assets/wechat-tip-qr.png`) |
 | **Product screenshots & brand icon** | Main repo assets | `assets/screenshot-*.png`, `assets/*.svg`, `icon.svg` |
 | **Website visual design & tokens** | Website Design System | [`design/DESIGN-SYSTEM.md`](../design/DESIGN-SYSTEM.md), [`design/UI-COMPONENTS.md`](../design/UI-COMPONENTS.md) |
 | **Website technical decisions** | Website ADR log | [`.governance/DECISIONS.md`](../.governance/DECISIONS.md), [`architecture/TECHNOLOGY-DECISIONS.md`](../architecture/TECHNOLOGY-DECISIONS.md) |

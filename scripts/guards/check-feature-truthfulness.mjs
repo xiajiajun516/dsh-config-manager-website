@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Guard 7: Feature & Metric Truthfulness Check
- * Blocks placeholders, unverified Discord links, unapproved npm download badges/APIs,
+ * Blocks placeholders, unverified Discord links (only upstream-verified invite
+ * https://discord.gg/bQRM3YVTKw is allowlisted per ADR-016), unapproved npm download badges/APIs,
  * known upstream README drift ("5 model tools"), and claiming Planned features as Implemented.
  * Usage: node scripts/guards/check-feature-truthfulness.mjs [--target <dir>]
  */
@@ -18,7 +19,7 @@ const violations = [];
 
 const RULES = [
   { re: /\b(?:TODO|TBD|FIXME|lorem ipsum)\b/i, msg: 'unresolved placeholder text' },
-  { re: /discord\.gg\/|discord\.com\/invite\//i, msg: 'unverified Discord link prohibited' },
+  { re: /discord\.com\/invite\/|discord\.gg\/(?!bQRM3YVTKw(?:$|[\s"'`<>)\],.;]))/i, msg: 'unverified Discord link prohibited' },
   { re: /img\.shields\.io\/npm\/(?:dm|dw|dt)\/|api\.npmjs\.org\/downloads/i, msg: 'npm download stats disabled in Phase 1–6' },
   { re: /\b5\s+(?:model|agent)\s+tools\b|5\s*个(?:模型|agent)\s*工具/i, msg: 'stale upstream count: actually 9 model tools in src/core/model-tools.ts' },
   { re: /(?:streaming\s+sync|schema\s+v2\s+migration)[^\r\n]{0,40}\b(?:implemented|shipped|available\s+now)\b/i, msg: 'cannot describe Planned feature as Implemented/shipped' },

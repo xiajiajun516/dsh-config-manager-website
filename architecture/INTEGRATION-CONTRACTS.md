@@ -55,10 +55,11 @@ Endpoints consumed strictly by CI/build script `scripts/sync-github-data.mjs` (n
 - Package URL: `https://www.npmjs.com/package/dsh-config-manager` (linkable for installation context only).
 - **Download counts policy (confirmed `2026-12-29`)**: npm download counts MUST **NOT** be displayed or fetched in Phase 1–6. Only reliably fetched GitHub Stars, Forks, Latest Release, Latest Version, and release dates are shown. Any future npm download integration requires updating this contract and `ADR-005` per [`.governance/CHANGE-POLICY.md`](../.governance/CHANGE-POLICY.md).
 
-## 4. Community Links Contract (GitHub-Only)
+## 4. Community & Support Links Contract
 
 - Only verified GitHub community links are permitted: Repository, bilingual Issue templates, Discussions, Security Advisories, and Contributing.
-- **No Discord link**: Do NOT create, placeholder, or fabricate any Discord invite link (`discord.gg` / `discord.com/invite`). Enforced by `scripts/guards/check-feature-truthfulness.mjs`.
+- **Verified Discord invite allowlist (`ADR-016`)**: Only the upstream-verified official invite `https://discord.gg/bQRM3YVTKw` (PR `#285`, commits `ce3620d7` / `8f3b31e6`) is permitted. Do NOT create, placeholder, or fabricate any other Discord invite link (`discord.gg/*` or `discord.com/invite/*`). Enforced by `scripts/guards/check-feature-truthfulness.mjs` and `scripts/check-dist-smoke.mjs`.
+- **Author support links (`ADR-016`)**: Voluntary GitHub Sponsors (`https://github.com/sponsors/xiajiajun516`, `.github/FUNDING.yml`) and read-only copied upstream WeChat tip QR (`src/client/about/assets/wechat-tip-qr.png` → `public/images/support/wechat-tip-qr.png`).
 
 ## 5. GitHub Pages Hosting Contract (Authorized for Phase 6)
 

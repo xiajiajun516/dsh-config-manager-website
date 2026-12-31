@@ -41,7 +41,7 @@ dsh-config-manager-website/
 │   └── ACCESSIBILITY.md            # WCAG 2.1 AA baseline & keyboard rules
 │
 ├── architecture/                   # Website architecture & contracts
-│   ├── SYSTEM-ARCHITECTURE.md      # SSG, i18n, GitHub API, Pages, SEO, Pagefind
+│   ├── SYSTEM-ARCHITECTURE.md      # SSG, i18n, GitHub API, Pages, SEO (search retired ADR-015)
 │   ├── SITE-SITEMAP.md             # Full 66-route sitemap & SEO metadata contract
 │   ├── DATA-SYNC-ARCHITECTURE.md   # Scheduled GitHub API & release sync spec
 │   ├── DIRECTORY-STRUCTURE.md      # This file
@@ -88,7 +88,7 @@ dsh-config-manager-website/
 │
 ├── src/                            # (Phase 4) Astro 7 website source
 │   ├── content.config.ts           # Zod Content Collections schema
-│   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404; changelog/index + changelog/[tag])
+│   ├── pages/                      # Astro routes (/, /zh-cn/*, /en/*, /404; compact changelog/index)
 │   ├── layouts/                    # BaseLayout, DocsLayout
 │   ├── components/
 │   │   ├── ui/                     # Locked core primitives (Button, Card, Dialog, etc.)
@@ -100,10 +100,10 @@ dsh-config-manager-website/
 │   │   └── developers/{zh-cn,en}/
 │   ├── i18n/                       # ui.ts (typed dictionaries), routing.ts
 │   ├── styles/                     # tokens.css (--dcm-*), base.css, prose.css
-│   ├── data/                       # Validated github.json & releases.json snapshots
-│   └── lib/                        # Pure helpers (github.ts, navigation.ts, search-controller.ts, theme.ts)
+│   ├── data/                       # Validated github.json, releases.json & release-summaries.json snapshots
+│   └── lib/                        # Pure helpers (github.ts, navigation.ts, theme.ts, home-interactions.ts)
 │
-├── public/                         # Static assets copied verbatim (favicon, robots.txt, images)
+├── public/                         # Static assets copied verbatim (favicon, robots.txt, fonts/, icons.svg, images/)
 ├── tests/                          # unit/ (node:test) & e2e/ (Playwright + axe-core specs + serve-dist.mjs)
 ├── .github/
 │   ├── workflows/                  # ci.yml, deploy-pages.yml, sync-releases.yml

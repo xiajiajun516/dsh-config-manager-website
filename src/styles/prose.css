@@ -1,81 +1,125 @@
+/* ==========================================================================
+   Prose styling for Markdown collections (Docs, Features, Developers)
+   Consumes exclusively --dcm-* tokens defined in tokens.css.
+   ========================================================================== */
+
 .prose {
   max-width: var(--dcm-prose-max);
+  min-width: 0;
   color: var(--dcm-text-secondary);
-  font-size: var(--dcm-text-base);
-  line-height: var(--dcm-leading-normal);
+  font-size: var(--dcm-text-body);
+  line-height: 1.75;
 }
 
 .prose > * + * {
-  margin-top: var(--dcm-space-4);
+  margin-top: 14px;
+}
+
+.prose > :first-child {
+  margin-top: 0;
 }
 
 .prose h2 {
-  margin-top: var(--dcm-space-10);
-  padding-bottom: var(--dcm-space-2);
-  font-size: var(--dcm-text-2xl);
-  border-bottom: var(--dcm-border-width) solid var(--dcm-border);
+  margin-top: 30px;
+  margin-bottom: 10px;
+  font-family: var(--dcm-font-display);
+  font-size: var(--dcm-text-stat);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  color: var(--dcm-text);
+  scroll-margin-top: 92px;
 }
 
 .prose h3 {
-  margin-top: var(--dcm-space-8);
-  font-size: var(--dcm-text-xl);
+  margin-top: 22px;
+  margin-bottom: 8px;
+  font-family: var(--dcm-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--dcm-text);
+  scroll-margin-top: 92px;
 }
 
 .prose h4 {
-  margin-top: var(--dcm-space-6);
-  font-size: var(--dcm-text-lg);
+  margin-top: 18px;
+  font-family: var(--dcm-font-display);
+  font-size: var(--dcm-text-body);
+  font-weight: 600;
+  color: var(--dcm-text);
 }
 
 .prose ul,
 .prose ol {
-  padding-left: var(--dcm-space-6);
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.prose li + li {
-  margin-top: var(--dcm-space-2);
+.prose li {
+  line-height: 1.7;
+}
+
+.prose li::marker {
+  color: var(--dcm-brand);
 }
 
 .prose strong {
   color: var(--dcm-text);
-  font-weight: var(--dcm-weight-semibold);
+  font-weight: 600;
 }
 
 .prose a {
+  color: var(--dcm-brand);
   text-decoration: underline;
   text-underline-offset: 0.18em;
+  text-decoration-color: var(--dcm-border-strong);
+  overflow-wrap: anywhere;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--dcm-brand);
 }
 
 .prose :not(pre) > code {
   font-family: var(--dcm-font-mono);
   font-size: 0.875em;
-  background-color: var(--dcm-bg-muted);
+  background-color: var(--dcm-bg-subtle);
+  border: var(--dcm-border-width) solid var(--dcm-border);
   color: var(--dcm-text);
   padding: 2px 6px;
-  border-radius: var(--dcm-radius-sm);
-  overflow-wrap: anywhere;
-}
-
-.prose a {
+  border-radius: var(--dcm-radius-xs);
   overflow-wrap: anywhere;
 }
 
 .prose pre {
   overflow-x: auto;
   max-width: 100%;
-  padding: var(--dcm-space-4);
-  border: var(--dcm-border-width) solid var(--dcm-border);
-  border-radius: var(--dcm-radius-lg);
+  padding: 15px 17px;
+  border: 0;
+  border-radius: 14px;
   font-family: var(--dcm-font-mono);
-  font-size: var(--dcm-text-sm);
-  line-height: 1.55;
+  font-size: var(--dcm-text-small);
+  line-height: 1.65;
+}
+
+.prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
 }
 
 .prose blockquote {
   margin-inline: 0;
-  padding: var(--dcm-space-3) var(--dcm-space-4);
-  border-left: 3px solid var(--dcm-accent);
+  padding: 13px 16px;
+  border-left: 3px solid var(--dcm-accent-solid);
   background: var(--dcm-bg-subtle);
-  border-radius: 0 var(--dcm-radius-md) var(--dcm-radius-md) 0;
+  border-radius: 12px;
+  color: var(--dcm-text);
 }
 
 .prose table {
@@ -84,13 +128,16 @@
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  font-size: var(--dcm-text-sm);
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
+  border: var(--dcm-border-width) solid var(--dcm-border);
+  border-radius: var(--dcm-radius-lg);
+  background: var(--dcm-bg-elevated);
 }
 
 .prose th,
 .prose td {
-  padding: var(--dcm-space-3) var(--dcm-space-4);
+  padding: 10px 14px;
   text-align: left;
   border-bottom: var(--dcm-border-width) solid var(--dcm-border);
 }
@@ -98,7 +145,13 @@
 .prose th {
   color: var(--dcm-text);
   background: var(--dcm-bg-subtle);
-  font-weight: var(--dcm-weight-semibold);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.prose tr:last-child td {
+  border-bottom: 0;
 }
 
 /* Shiki dual-theme bindings (zero runtime JS) */

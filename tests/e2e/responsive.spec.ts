@@ -15,11 +15,10 @@ const RESPONSIVE_PAGES = [
   '/zh-cn/features/',
   '/en/docs/quick-start/',
   '/zh-cn/docs/sync-guide/',
+  '/en/developers/',
   '/en/developers/architecture-overview/',
   '/en/changelog/',
   '/zh-cn/changelog/',
-  '/en/changelog/v0.20.0/',
-  '/zh-cn/changelog/v0.15.0/',
   '/en/community/',
 ];
 
@@ -36,80 +35,32 @@ for (const viewport of VIEWPORTS) {
 
     test('header exposes the navigation mode for this breakpoint', async ({ page }) => {
       await goto(page, '/en/');
-      const desktopNav = page.locator('.dcm-nav');
-      const menuButton = page.locator('.dcm-menu-btn');
+      const desktopNav = page.locator('.main-nav');
+      const menuButton = page.locator('[data-menu-toggle]');
 
-      if (viewport.width >= 1024) {
+      if (viewport.width > 1024) {
         await expect(desktopNav).toBeVisible();
         await expect(menuButton).toBeHidden();
       } else {
         await expect(desktopNav).toBeHidden();
         await expect(menuButton).toBeVisible();
         await menuButton.click();
-        const dialog = page.locator('#mobile-nav-dialog');
-        await expect(dialog).toBeVisible();
-        await expect(dialog.locator('a').first()).toBeVisible();
+        const mobileNav = page.locator('#mobile-nav');
+        await expect(mobileNav).toBeVisible();
+        await expect(mobileNav.locator('a').first()).toBeVisible();
         await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
+        await expect(mobileNav).toBeHidden();
         await expect(menuButton).toBeFocused();
       }
     });
 
-    test('footer grid collapses according to the breakpoint', async ({ page }) => {
-      await goto(page, '/en/');
-      const columns = await page.locator('.dcm-footer__grid').evaluate((el) => {
-        return getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length;
-      });
-      const expected = viewport.width >= 1024 ? 4 : viewport.width >= 640 ? 2 : 1;
-      expect(columns).toBe(expected);
-      await expectNoHorizontalOverflow(page, `${viewport.name} footer`);
-    });
-
-    test('search dialog fits inside the viewport', async ({ page }) => {
-      await goto(page, '/en/');
-      await page.keyboard.press('Control+K');
-      const dialog = page.locator('#search-modal');
-      await expect(dialog).toBeVisible();
-      const box = await dialog.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.y).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
-      await expectNoHorizontalOverflow(page, `${viewport.name} search dialog`);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-    });
-
-    test('docs pages switch between the drawer and the sticky sidebar', async ({ page }) => {
-      await goto(page, '/en/docs/introduction/');
-      const trigger = page.locator('.dcm-sidebar-trigger');
-      const sidebar = page.locator('.dcm-sidebar');
-
-      if (viewport.width >= 1024) {
-        await expect(sidebar).toBeVisible();
-        await expect(trigger).toBeHidden();
-      } else {
-        await expect(trigger).toBeVisible();
-        await expect(sidebar).toBeHidden();
-        await trigger.click();
-        const drawer = page.locator('#docs-sidebar-drawer');
-        await expect(drawer).toBeVisible();
-        await expect(drawer.locator('a').first()).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(drawer).toBeHidden();
-        await expect(trigger).toBeFocused();
-      }
-    });
-
-    test('wide tables remain inside their scroll containers', async ({ page }) => {
-      await goto(page, '/en/features/');
+    test('wide tables on developers page remain inside their scroll containers', async ({ page }) => {
+      await goto(page, '/en/developers/');
       const scrollers = page.locator('.table-scroll');
-      expect(await scrollers.count()).toBeGreaterThan(0);
       const count = await scrollers.count();
+      expect(count).toBeGreaterThan(0);
       for (let i = 0; i < count; i++) {
-        const scroller = scrollers.nth(i);
-        const info = await scroller.evaluate((el) => {
+        const info = await scrollers.nth(i).evaluate((el) => {
           const rect = el.getBoundingClientRect();
           return {
             overflowX: getComputedStyle(el).overflowX,
@@ -121,7 +72,7 @@ for (const viewport of VIEWPORTS) {
         expect(info.left).toBeGreaterThanOrEqual(-1);
         expect(info.right).toBeLessThanOrEqual(viewport.width + 1);
       }
-      await expectNoHorizontalOverflow(page, `${viewport.name} tables`);
+      await expectNoHorizontalOverflow(page, `${viewport.name} developer tables`);
     });
 
     test('code blocks scroll internally instead of widening the page', async ({ page }) => {
@@ -145,31 +96,13 @@ for (const viewport of VIEWPORTS) {
       await expectNoHorizontalOverflow(page, `${viewport.name} code blocks`);
     });
 
-    test('markdown tables scroll internally instead of widening the page', async ({ page }) => {
-      await goto(page, '/zh-cn/docs/sync-guide/');
-      const tables = page.locator('.prose table');
-      const count = await tables.count();
-      expect(count).toBeGreaterThan(0);
-      for (let i = 0; i < count; i++) {
-        const info = await tables.nth(i).evaluate((el) => {
-          const rect = el.getBoundingClientRect();
-          return { overflowX: getComputedStyle(el).overflowX, left: rect.left, right: rect.right };
-        });
-        expect(['auto', 'scroll']).toContain(info.overflowX);
-        expect(info.left).toBeGreaterThanOrEqual(-1);
-        expect(info.right).toBeLessThanOrEqual(viewport.width + 1);
-      }
-      await expectNoHorizontalOverflow(page, `${viewport.name} markdown tables`);
-    });
-
     if (viewport.width < 768) {
       test('touch targets in the header and mobile navigation are at least 44px', async ({ page }) => {
         await goto(page, '/en/');
         const selectors = [
-          '.dcm-menu-btn',
-          '.dcm-search-btn',
-          'header .dcm-lang-switch',
-          '[data-dropdown="theme-toggle-desktop"] [data-dd-trigger]',
+          '[data-menu-toggle]',
+          'header [data-locale-switch]',
+          '[data-theme-toggle]',
         ];
         for (const selector of selectors) {
           const box = await page.locator(selector).boundingBox();
@@ -178,12 +111,12 @@ for (const viewport of VIEWPORTS) {
           expect(box!.height, `${selector} height`).toBeGreaterThanOrEqual(44);
         }
 
-        await page.locator('.dcm-menu-btn').click();
-        const dialogLinks = page.locator('#mobile-nav-dialog a');
-        const linkCount = await dialogLinks.count();
+        await page.locator('[data-menu-toggle]').click();
+        const mobileLinks = page.locator('#mobile-nav a');
+        const linkCount = await mobileLinks.count();
         expect(linkCount).toBeGreaterThan(0);
         for (let i = 0; i < linkCount; i++) {
-          const box = await dialogLinks.nth(i).boundingBox();
+          const box = await mobileLinks.nth(i).boundingBox();
           expect(box, `mobile nav link ${i}`).not.toBeNull();
           expect(box!.height, `mobile nav link ${i} height`).toBeGreaterThanOrEqual(44);
         }

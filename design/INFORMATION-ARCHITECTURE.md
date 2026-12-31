@@ -1,54 +1,47 @@
 # Information Architecture & Page Layout Blueprints
 
-> **Phase 3 Deliverable** · Built strictly from locked tokens in [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) and registered components in [`COMPONENT-CONTRACTS.md`](COMPONENT-CONTRACTS.md).
-> **Tone**: Modern, calm, restrained engineering clarity (inspired by Linear, Vercel, Raycast, GitBook, Stripe — independent DSH visual identity).
+> **Updated per `ADR-014` & `ADR-015`** · Built strictly from locked tokens in [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) and registered components in [`COMPONENT-CONTRACTS.md`](COMPONENT-CONTRACTS.md).
+> **Tone**: Product-performs engineering clarity — flat tonal blocks, dark focal stage, minimalist single-entry navigation, and HTML-drawn illustrative UI fragments (no real screenshots).
 
 ## 1. Global Shell Anatomy
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ [icon] DSH Config Manager   Features Docs Developers Changelog Community  │
-│                                      [Search ⌘K] [中文/EN] [Theme] [GH]   │ 64px sticky
+│                                                       [中文/EN] [Theme]    │ 66px sticky
 ├────────────────────────────────────────────────────────────────────────────┤
 │                                <main>                                      │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ Product | Docs | Developers | Community (GitHub-only)                      │
-│ MIT License · xiajiajun516/dsh-config-manager · Zero tracking · Lang link │ Footer
+│ [icon] Keep your config in your own hands.                                 │
+│ DSH Config Manager (display wordmark)                                      │
+│ © 2026 DSH Config Manager · MIT License · Illustrative UIs (no screenshots)│ Footer
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Mobile (`< 768px`): Brand mark + Search icon + Menu drawer trigger (`44×44px` touch targets).
+- Single entry per destination: each top-level section appears once in the primary header nav; install anchor (`#install`) appears only in the homepage hero.
+- No search bar, no `⌘K` modal (`ADR-015`), and no repeated link columns in the footer (`ADR-014`).
+- Mobile (`< 768px`): Brand mark + language toggle + theme toggle + menu drawer trigger.
 
-## 2. Homepage (`/<lang>/`) — 8-Section Blueprint
+## 2. Homepage (`/<lang>/`) — `product-performs` Blueprint
 
-Answers all 7 core product questions cleanly without filler slogans:
+| # | Section | Purpose & Content |
+| ---: | --- | --- |
+| 1 | **Hero** | Two-line display headline + concise lead + **3 live interactive export-policy chips** (`Export secrets` auto-enables `scrypt + AES-256-GCM`, plaintext/encrypted toggle, scheduled backup toggle) + dynamic policy sentence + single `Install in DSH ↓` CTA jumping to `#install`. |
+| 2 | **How It Works (4-Stage Slider)** | Interactive range/click/keyboard slider across 4 stages (Back up → Move to new machine → Preview & import → Roll back anytime) syncing the left narrative + 3 verified facts with the right dark-stage product fragment. |
+| 3 | **Capability List** | Hover / click / `↑↓` selectable list of core capabilities expanding a concise sentence on the accent band. |
+| 4 | **Proof Tile Wall** | 4 HTML-drawn illustrative mini UI tiles (Recent backups, Sync channels, Profiles & space, Config market — clearly labeled illustrative) + 6 animated stat counters grounded in verified repo facts. |
+| 5 | **Security Boundary Panel** | Key safety invariants and explicit trust boundaries (zero-secret defaults, dry-run preview, atomic rollback, offline rescue). |
+| 6 | **Install Section (`#install`)** | Copyable install command block with one-click copy feedback. |
+| 7 | **FAQ Accordion** | Single-open smooth accordion answering common installation, backup, encryption, and recovery questions. |
 
-| # | Section | Purpose & Content | Components Reused |
-| ---: | --- | --- | --- |
-| 1 | **Hero** | Headline (what it is), crisp 1–2 line subtitle (what problem it solves), Primary CTA (`Quick Start`) + Secondary CTA (`GitHub`), compact live `StatsBar` (`v0.20.0` · `469 Stars` · `31 Forks` · `MIT` — **zero npm downloads**), copyable **Install `Tabs`** (`DSH UI` / `DSH CLI` / `Rescue CLI`). | `Button`, `StatsBar`, `Tabs`, `CodeBlock`, `Badge` |
-| 2 | **Trust & Safety Pillars** | 4 crisp hairline cards: Zero-Secret Default · Dry-Run Preview & Conflict Picker · Auto Snapshot & Rollback · Offline Rescue CLI. | `Card` (`subtle`) |
-| 3 | **Core Capabilities Grid** | 6 interactive cards linking to verified `Implemented` feature pages: Backup & Restore, Export/Import & Encryption, Cross-OS & 30-Agent Migration, Remote Sync 2.0, Conversation Rewind & Rescue, Profiles/Market/Space/9 Agent Tools. | `Card` (`interactive`), `Badge` |
-| 4 | **Real Product Showcase** | Tabbed showcase of **real main-repo screenshots** (`Home` / `Library` / `Sync` / `Environment`) matched to active locale (`-en.png` / `-zh.png`) with click-to-zoom `Dialog` lightbox + theme-aware `how-it-works` SVG diagram. Zero fabricated screenshots! | `Tabs`, `AssetPicture`, `Dialog` |
-| 5 | **4-Persona Pathways** | 4 concise cards routing Ordinary Users → Quick Start, Advanced Users → Sync & Migration, Developers → Architecture & Contracts, Contributors → Community & Contributing. | `Card` (`interactive`) |
-| 6 | **Quick Start Flow (3 Steps)** | Export → Preview & Resolve → Restore / Sync paired with theme-aware `migration-flow` / `quick-start` SVG diagram + CTA to `/<lang>/docs/quick-start/`. | `AssetPicture`, `Button` |
-| 7 | **Latest Release & Compatibility Strip** | Shows latest verified release tag & date from `github.json`, link to `/<lang>/changelog/`, MIT license, DSH compatibility range (`>=0.1.0-rc.6 <0.5.0-0`), Node range (`^22.19.0 \|\| >=24.0.0`). | `Alert` (`info`) or compact surface strip, `Badge` |
-| 8 | **Community CTA** | Clean closing band pointing strictly to verified GitHub channels (Repo, Issues, Discussions, Security Advisories — **no Discord**). | `Button`, `Card` |
+## 3. Features Overview Page (`/<lang>/features/`)
 
-## 3. Features Index & Detail Pages (`/<lang>/features/...`)
-
-- **Index (`/features/`)**: Brief 1-line intro + 6 structured capability cards showing `Implemented` status badge (Sync card notes `Partial` v2 diff/restore UI transparently) + concise CLI/GUI entrypoint summary.
-- **Detail (`/features/<slug>/`)**: Uses `DocsLayout` (shared reading shell):
-  1. Breadcrumbs + Status `Badge` + H1 (`title`) + lead description
-  2. Overview
-  3. Applicable Scenarios
-  4. How to Use (`Tabs` switching **DSH UI** / **CLI** / **Agent Tool** where applicable)
-  5. Verified Limitations (`Alert` `warning` where safety-critical)
-  6. Security & Precautions
-  7. Related Documentation + `lastVerified` / `sourceRef` footer
+- Showcases the 6 implemented capabilities (Backup & Rollback, Export & Import, Cross-OS Migration, Remote Sync, Rewind & Rescue, Profiles & Ecosystem) with verified descriptions and **6 HTML-drawn `data-ui` illustrative fragments** labeled `Illustrative UI · not a screenshot` (`示意界面 · 非真实截图`).
+- No `01–06` numbering, no eyebrow kickers, no real screenshots, and no search CTA.
 
 ## 4. Docs & Developer Portal Layout (`/<lang>/docs/...` & `/<lang>/developers/...`)
 
-Three-column responsive reading layout (`DocsLayout`):
+Three-column responsive reading layout (`DocsLayout`) serving **independent symmetric static URLs** (`/zh-cn/docs/<slug>/`, `/en/docs/<slug>/`, `/zh-cn/developers/<slug>/`, `/en/developers/<slug>/`):
 
 ```text
 ┌───────────────────┬────────────────────────────────────┬──────────────────┐
@@ -63,40 +56,26 @@ Three-column responsive reading layout (`DocsLayout`):
 ```
 
 - Docs sidebar groups: **Getting Started** (`introduction`, `installation`, `quick-start`, `basic-usage`), **Core Guides** (`backup-guide`, `restore-guide`, `import-export-guide`, `migration-guide`, `sync-guide`, `offline-cli-guide`), **Safety & Help** (`security-guide`, `troubleshooting`, `faq`).
-- Developer sidebar groups: **Architecture** (`architecture-overview`, `project-structure`), **Getting Involved** (`development-setup`, `contributing`), **Specifications** (`contracts-and-formats`, `agent-tools`, `extensions-and-plugins`), **Quality & Release** (`testing-guide`, `release-process`).
+- Developer portal (`/developers/`) presents architecture overview, 9 developer docs linking to independent static pages, data contracts, 11 offline CLI commands, and 9 Agent model tools.
 
-## 5. Changelog Index & Release Detail Pages (`/<lang>/changelog/`, `/<lang>/changelog/<tag>/`)
+## 5. Changelog Index Page (`/<lang>/changelog/`)
 
-- **Index (`/<lang>/changelog/`)**: page header + sync count/timestamp + latest-version context; compact chronological `ReleaseCard` summary timeline driven by `src/data/releases.json` metadata + the curated locale digest in `src/data/release-summaries.json` (version tag, publication date, localized summary, up to four key updates, `Latest` / `Pre-release` badges, link to the full detail page and `View on GitHub ↗`). English digests contain no untranslated Chinese; see [`docs/RELEASE-SUMMARIES.md`](../docs/RELEASE-SUMMARIES.md).
-- **Release detail (`/<lang>/changelog/<tag>/`)**: one static page per release per locale (30 per locale at `2026-12-29`); breadcrumbs, H1 = release tag, full sanitized bilingual release body, `Latest` / `Pre-release` badges, GitHub Release link, newer/older release navigation and "Back to changelog"; inherits canonical/`hreflang`/Open Graph metadata and sitemap inclusion; Pagefind indexes the full body.
-- Graceful fallback `Alert` if `status === "unavailable"` linking directly to GitHub Releases. The legacy index URL `/<lang>/changelog/` is preserved and remains the changelog entry point.
+- Compact index per `ADR-015`: highlights the latest release + renders the **11 most recent releases** in a clean tonal panel using `src/data/releases.json` metadata and curated bilingual digests in `src/data/release-summaries.json` (see [`docs/RELEASE-SUMMARIES.md`](../docs/RELEASE-SUMMARIES.md)).
+- Full 30+ release history links directly to GitHub Releases. The 60 legacy per-release static detail pages (`/[lang]/changelog/[tag]/`) are retired (`ADR-015`).
+- Graceful fallback `Alert` if `status === "unavailable"`.
 
 ## 6. Community Hub Page (`/<lang>/community/`)
 
-- **Verified GitHub-Only Cards** (zero Discord links):
-  1. GitHub Repository (`https://github.com/xiajiajun516/dsh-config-manager`)
-  2. Discussions (`.../discussions`)
-  3. Bug Report (localized template: `bug_report.yml` / `bug_report.en.yml`)
-  4. UI Issue (localized template: `ui_bug.yml` / `ui_bug.en.yml`)
-  5. Feature Request (localized template: `feature_request.yml` / `feature_request.en.yml`)
-  6. Private Security Advisory (`.../security/advisories/new`)
-  7. Contributing Guide (links to `/<lang>/developers/contributing/`)
-- **Project History Visuals**: Theme-aware `star-history-{light,dark}.svg` and `contributors-{light,dark}.svg` attributed to main repository assets (with `alt` text and fallback link to GitHub graphs).
+- Clean row-based layout (no boxed cards, no icon squares, no `A/B/C/D` letters, no 1px borders) with GitHub-only channels (Issues, Discussions, Private Security Advisory, Contributing Guide) and scenario-based entry links.
+- Community SVG charts (`star-history`, `contributors`) are removed per `ADR-014`.
 
-## 7. Asset Provenance & Honesty Plan (Phase 4 Copy Targets)
+## 7. Asset Provenance & Honesty Plan (`ADR-014`)
 
-| Main Repo Source (`../dsh-config-manager/`) | Website Target (`public/images/`) | Used On | Type |
+| Source | Website Target (`public/`) | Used On | Type |
 | --- | --- | --- | --- |
-| `icon.svg` | `favicon.svg` & `brand-icon.svg` | Header, Hero, Favicon, OG | Official logo |
-| `assets/screenshot-overview-{en,zh}.png` | `screenshots/overview-{en,zh}.png` | Home Showcase, `basic-usage` | **Real screenshot** |
-| `assets/screenshot-backups-{en,zh}.png` | `screenshots/backups-{en,zh}.png` | Home Showcase, `backup-restore` | **Real screenshot** |
-| `assets/screenshot-sync-{en,zh}.png` | `screenshots/sync-{en,zh}.png` | Home Showcase, `sync` | **Real screenshot** |
-| `assets/screenshot-profiles-{en,zh}.png` | `screenshots/profiles-{en,zh}.png` | Home Showcase, `ecosystem` | **Real screenshot** |
-| `assets/migration-flow-{en,zh}-{light,dark}.svg` | `diagrams/migration-flow-*.svg` | Home Quick Start, `migration` | Official diagram |
-| `assets/how-it-works-{en,zh}-{light,dark}.svg` | `diagrams/how-it-works-*.svg` | Home Showcase, `introduction` | Official diagram |
-| `assets/quick-start-{en,zh}-{light,dark}.svg` | `diagrams/quick-start-*.svg` | `quick-start` | Official diagram |
-| `assets/import-preview-{en,zh}-{light,dark}.svg` | `diagrams/import-preview-*.svg` | `export-import` | Official diagram |
-| `assets/star-history-{light,dark}.svg` | `community/star-history-*.svg` | `community` | Official chart |
-| `assets/contributors-{light,dark}.svg` | `community/contributors-*.svg` | `community` | Official chart |
+| Main repo `icon.svg` | `favicon.svg`, `images/brand-icon.svg` | Header, Footer, Favicon | Official brand mark |
+| Generated OG banner | `images/og-cover.png` | Open Graph / Twitter Card | Static social image |
+| `.tmp/design-prototype/dsh-fonts/*.woff2` | `fonts/space-grotesk.woff2`, `fonts/inter.woff2` | Global typography | Self-hosted SIL OFL fonts |
+| `.tmp/design-prototype/icons.svg` | `icons.svg` | UI icons via `Icon.astro` | Icon sprite |
 
-**Hard visual honesty rule**: Check every PNG visually before copying in Phase 4 to confirm zero leaked secrets/private paths. If any interactive illustrative mockup is added later, render a visible `Badge` (`Demo · Illustrative` / `演示 · 非真实截图`).
+**Hard visual honesty rule**: Zero real screenshots or upstream diagrams are shipped on the site (`ADR-014`). Every HTML-drawn product UI fragment MUST carry a visible illustrative label (`示意` / `Illustrative`).

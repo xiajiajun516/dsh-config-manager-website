@@ -122,9 +122,9 @@ try {
   runGuard('ST-15', 'Component Reuse', 'Inline visual style hack inside page', 'check-component-reuse.mjs', ['--target', d4Inline], false, 'inline style bypasses');
 
   const d4Clean = path.join(tmpBase, 'd4-clean');
-  write(path.join(d4Clean, 'components', 'ui', 'Button.astro'), '<button class="btn"><slot /></button>');
-  write(path.join(d4Clean, 'pages', 'en', 'index.astro'), '<Button variant="primary">Go</Button>');
-  runGuard('ST-16', 'Component Reuse', 'Registered Button.astro + clean page usage', 'check-component-reuse.mjs', ['--target', d4Clean], true);
+  write(path.join(d4Clean, 'components', 'ui', 'Icon.astro'), '<svg class="icon"><use href="#x"></use></svg>');
+  write(path.join(d4Clean, 'pages', 'en', 'index.astro'), '<Icon name="check" />');
+  runGuard('ST-16', 'Component Reuse', 'Registered Icon.astro + clean page usage', 'check-component-reuse.mjs', ['--target', d4Clean], true);
 
   // ---- Domain 5: ADR Constraints ----
   const d5Gap = path.join(tmpBase, 'd5-gap.md');
@@ -200,6 +200,14 @@ try {
   const d7Clean = path.join(tmpBase, 'd7-clean');
   write(path.join(d7Clean, 'tools.md'), 'Registers 9 model tools verified in src/core/model-tools.ts. GitHub Stars: 469, Forks: 31.');
   runGuard('ST-29', 'Feature Truthfulness', 'Compliant verified feature copy', 'check-feature-truthfulness.mjs', ['--target', d7Clean], true);
+
+  const d7DiscOk = path.join(tmpBase, 'd7-discord-ok');
+  write(path.join(d7DiscOk, 'community.md'), 'Join us: https://discord.gg/bQRM3YVTKw');
+  runGuard('ST-43', 'Feature Truthfulness', 'Allowlisted official Discord invite passes (ADR-016)', 'check-feature-truthfulness.mjs', ['--target', d7DiscOk], true);
+
+  const d7DiscTampered = path.join(tmpBase, 'd7-discord-tampered');
+  write(path.join(d7DiscTampered, 'community.md'), 'Join us: https://discord.gg/bQRM3YVTKwFake');
+  runGuard('ST-44', 'Feature Truthfulness', 'Tampered suffix on Discord invite rejected (ADR-016)', 'check-feature-truthfulness.mjs', ['--target', d7DiscTampered], false, 'Discord link');
 
   // ---- Domain 8: CI Quality Gates ----
   const d8Bypass = path.join(tmpBase, 'd8-bypass');

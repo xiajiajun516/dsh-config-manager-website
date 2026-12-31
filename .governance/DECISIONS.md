@@ -43,6 +43,7 @@ Every ADR MUST contain:
 - **Impact Scope**: `package.json`, `package-lock.json`, `astro.config.*`, `tsconfig.json`, `src/content.config.ts`, `src/i18n/ui.ts`, `.github/workflows/`, `architecture/SYSTEM-ARCHITECTURE.md`, `architecture/TECHNOLOGY-DECISIONS.md`, `.governance/PROJECT-CHARTER.md`, `design/DESIGN-SYSTEM.md`.
 - **Conditions for Re-evaluation**: If the site requires server-side dynamic rendering, user accounts, or interactive web apps exceeding vanilla TS island ergonomics; if `svgo@4.1.0` transitive advisories remain unresolved prior to Phase 6; or if Pagefind CJK search quality fails usability tests in Phase 5.
 - **Revision Note (`2026-12-29`, Phase 4D)**: Upgraded from initial `astro@5.18.2` selection to `astro@7.5.4` via non-fast-forward merge of `spike/astro-7-upgrade` (`6e2bbc0`) after verifying 100% compatibility and migrating `src/content.config.ts` to `import { z } from 'astro/zod'`.
+- **Revision Note (`2026-12-30`)**: Static Pagefind search is retired by `ADR-015`; the Astro 7 SSG + Content Collections + GitHub Pages core stack remains unchanged.
 
 ---
 
@@ -85,7 +86,7 @@ Every ADR MUST contain:
 - **Decision ID**: `ADR-004`
 - **Title**: Lock Website Visual Tokens (`--dcm-*`) with System-Default Light/Dark Switching and Automated Guard
 - **Date**: `2026-12-29`
-- **Status**: `Accepted`
+- **Status**: `Superseded` — Superseded by ADR-014
 - **Context**: DSH Config Manager's plugin UI consumes host `--dsw-*` tokens inside an `800×800` modal, which do not exist on a standalone website. Without an explicit standalone token contract, visual drift, hardcoded colors, inconsistent contrast, and theme flicker quickly appear across pages.
 - **Alternatives Considered**:
   1. **Tailwind CSS utility classes**: Fast prototyping, but requires strict config discipline and introduces an extra styling framework layer and build plugin.
@@ -156,7 +157,7 @@ Every ADR MUST contain:
 - **Decision ID**: `ADR-008`
 - **Title**: Split the Changelog into a compact release index and per-release static detail pages
 - **Date**: `2026-12-29`
-- **Status**: `Accepted`
+- **Status**: `Superseded` — Superseded by ADR-015
 - **Context**: Phase 5.1 authorized Changelog performance optimization without deleting history: the synced snapshot holds 30 releases with 232,298 characters of full Markdown body, which previously rendered into two monolithic pages of ~419 KB HTML each (`en`/`zh-cn`). That was the heaviest page by far, hurt readability and made every visit download every release. The maintainer explicitly ruled out collapsing bodies or client-side lazy-loading as the primary fix and preferred Astro static generation while keeping full bodies, the old `/changelog/` URL, sitemap/canonical/hreflang, Pagefind coverage and safe Markdown rendering.
 - **Alternatives Considered**:
   1. **Keep the single full page**: Simplest, zero new routes, but ~419 KB HTML per visit, poor scannability and growing linearly with every release. Rejected.
@@ -261,3 +262,57 @@ Every ADR MUST contain:
 - **Rationale**: On a user-owned repository, GitHub's mechanics make "unattended bot push" and "mandatory CI for every change to `main`" mutually exclusive without adding a privileged long-lived token. The maintainer prioritized unattended sync and accepted that direct pushes are not PR-gated; the always-on deploy verification prevents a broken commit from reaching the live site, and the ruleset still prevents deletion and force-push history damage. This limitation and the failed alternatives are recorded here so the policy is not misrepresented.
 - **Impact Scope**: Repository ruleset `Protect main` (id `30841402`, outside the repository), `.github/workflows/sync-releases.yml`, `.github/workflows/ci.yml`, `.github/workflows/deploy-pages.yml`, `scripts/guards/check-ci-gates.mjs`, `scripts/run-stress-test.mjs`, `quality/RELEASE-POLICY.md`, `quality/SECURITY-POLICY.md`, `quality/QUALITY-STANDARDS.md`, `quality/GOVERNANCE-STRESS-TEST.md`, `architecture/DATA-SYNC-ARCHITECTURE.md`, `README.md`, `audit/phase-6-deployment-decisions.md`, `audit/phase-6-audit.md`.
 - **Conditions for Re-evaluation**: The repository moves to an organization where the GitHub Actions app (or another app) can be a ruleset bypass actor; GitHub changes bypass support on user-owned repositories; the maintainers adopt PR-only change control (package A); a PAT/app-token secret becomes acceptable with explicit security review; or the sync workflow gains broader write scope.
+
+---
+
+## ADR-014: Adopt Mockup Design System (Space Grotesk + Inter, Updated `--dcm-*` Palette, Illustrative HTML UIs, Minimalist Shell)
+
+- **Decision ID**: `ADR-014`
+- **Title**: Adopt Mockup Design System (Space Grotesk + Inter, Updated `--dcm-*` Palette, Illustrative HTML UIs, Minimalist Shell)
+- **Date**: `2026-12-30`
+- **Status**: `Accepted`
+- **Context**: The maintainer created a redesigned concept prototype in `.tmp/design-prototype/` (product-performs direction) to replace the original Phase 4 visual design, requesting a complete UI replacement while preserving the Astro 7 static architecture, symmetric bilingual routes, GitHub Releases sync, and automated governance guards.
+- **Alternatives Considered**:
+  1. **Keep the Phase 4 visual system (ADR-004)**: Preserves existing stylesheets and real screenshots, but does not match the maintainer's desired design direction. Rejected.
+  2. **Replace the entire repo with the standalone prototype HTML + `data.js`**: Fast to preview, but loses static bilingual SEO routes, pushes 325 KB `data.js` to clients, duplicates both languages in each HTML file, and breaks automated governance checks. Rejected.
+  3. **Migrate the mockup visual system into Astro 7 with `--dcm-*` tokens (Selected)**: Keeps Astro 7 SSG, Content Collections, symmetric `/zh-cn/` and `/en/` URLs, and CI/governance gates while fully adopting the new palette, typography, motion, HTML-drawn illustrative UIs, and minimalist shell.
+- **Final Decision**: Supersede `ADR-004` and adopt the mockup design system mapped strictly into `--dcm-*` tokens in `src/styles/tokens.css`: light canvas `#F4F6FB` / elevated `#FFFFFF`, dark canvas `#050911` / elevated `#0B1322`, brand blue `#145AF3` (dark `#7BA4FF`), mint `#2FD597` / `#45E7A4`, dark stage surface tokens (`--dcm-stage*`), `16px` standard card radius, and `motion.css` transitions with `prefers-reduced-motion` fallbacks. Self-host `Space Grotesk` (display/headings) and `Inter` (body) `.woff2` fonts under `public/fonts/` with system CJK fallbacks, and serve the icon sprite from `public/icons.svg` (referenced via Astro `BASE_URL`). Remove all real main-repo screenshots, SVG diagrams, and community chart SVGs from the website; render all product UI displays as HTML-drawn illustrative interfaces explicitly labeled as illustrative. Adopt the single-entry 5-link `SiteHeader` (Features, Docs, Developers, Changelog, Community + locale/theme/mobile toggles; no header install button or search trigger) and minimalist brand-close `SiteFooter` (icon, slogan, large wordmark, MIT copyright and illustrative-UI notice; no repeated link columns). Maintain zero-FOUC `system | light | dark` theme switching (`dcm-theme`) and enforce zero raw color literals outside `src/styles/tokens.css`.
+- **Rationale**: Delivers the exact visual identity and interactive feel approved by the maintainer while keeping Astro static performance, clean SEO, WCAG 2.1 AA contrast, and deterministic token enforcement intact.
+- **Impact Scope**: `design/DESIGN-SYSTEM.md`, `design/UI-COMPONENTS.md`, `design/COMPONENT-CONTRACTS.md`, `design/INFORMATION-ARCHITECTURE.md`, `.governance/PROJECT-CHARTER.md`, `architecture/DIRECTORY-STRUCTURE.md`, `public/fonts/`, `public/icons.svg`, `public/images/`, `src/styles/`, `src/layouts/`, `src/components/`, `src/pages/`, `src/lib/home-interactions.ts`, `tests/e2e/`.
+- **Conditions for Re-evaluation**: If self-hosted font weights or licensing terms change, if the maintainer chooses to reintroduce real screenshots or third-party diagrams, or if automated contrast/accessibility checks require palette adjustments.
+
+---
+
+## ADR-015: Retire Pagefind Static Search and Simplify Changelog to Compact Index
+
+- **Decision ID**: `ADR-015`
+- **Title**: Retire Pagefind Static Search and Simplify Changelog to Compact Index
+- **Date**: `2026-12-30`
+- **Status**: `Accepted`
+- **Context**: In the approved `.tmp/design-prototype/` redesign, site-wide search (`search.html`, `⌘K` modal, search buttons, Pagefind) was intentionally removed to keep a minimalist single-entry navigation model, and the changelog page was streamlined to show the latest release highlights plus the 11 most recent releases with full history linked to GitHub Releases. The maintainer explicitly confirmed on `2026-12-30` to retire Pagefind static search, retain independent static bilingual URLs for Docs/Developers/Features, and remove the 60 per-release `/[lang]/changelog/[tag]/` static detail pages.
+- **Alternatives Considered**:
+  1. **Keep Pagefind and per-release detail pages alongside the new design**: Preserves legacy search and 60 release pages, but contradicts the approved minimalist prototype and adds unused UI/build complexity. Rejected.
+  2. **Retire Pagefind search and simplify changelog to a compact index (Selected)**: Removes `pagefind`, `SearchModal.astro`, `search-controller.ts`, search tests, and `/[lang]/changelog/[tag]/`; keeps `src/data/releases.json` + `src/data/release-summaries.json` as the data source for `/[lang]/changelog/` and links full history to GitHub Releases.
+  3. **Adopt the prototype's client-side `data.js` + `?doc=<slug>` routing**: Rejected because independent static URLs (`/zh-cn/docs/<slug>/`, `/en/docs/<slug>/`) provide far better SEO, shareability, and initial load performance.
+- **Final Decision**: Supersede `ADR-008` and amend `ADR-001` to retire Pagefind static search and the 60 per-release changelog detail pages. Remove `pagefind` from `package.json` build scripts and devDependencies, remove `SearchModal.astro`, `src/lib/search-controller.ts`, `tests/unit/search.test.ts`, and `tests/e2e/search.spec.ts` (executed in Phase 2), and remove `src/pages/[lang]/changelog/[tag].astro` (executed in Phase 3). Retain symmetric independent static bilingual routes for all Hub, Features (6 pairs), Docs (13 pairs), and Developers (9 pairs) pages — totaling **33 pairs / 66 localized pages / 2 special = 68 total HTML routes** (`66` localized URLs in `sitemap-0.xml`). Keep `src/data/releases.json` and `src/data/release-summaries.json` syncing via `ADR-005`/`ADR-010`/`ADR-013`, rendering the latest release highlights plus the 11 most recent releases on `/[lang]/changelog/` with links out to GitHub Releases for the full history.
+- **Rationale**: Eliminates unused search runtime/build overhead and 60 redundant release HTML pages, cuts build complexity and HTML count nearly in half (`126 → 68`), and aligns the production site strictly with the maintainer-approved mockup while preserving clean bilingual static SEO for all documentation.
+- **Impact Scope**: `.governance/PROJECT-CHARTER.md`, `design/UI-COMPONENTS.md`, `design/COMPONENT-CONTRACTS.md`, `design/INFORMATION-ARCHITECTURE.md`, `architecture/SITE-SITEMAP.md`, `architecture/SYSTEM-ARCHITECTURE.md`, `architecture/DIRECTORY-STRUCTURE.md`, `scripts/check-governance.mjs`, `scripts/check-dist-smoke.mjs`, `package.json`, `src/components/ui/SearchModal.astro`, `src/lib/search-controller.ts`, `src/pages/[lang]/changelog/`, `src/i18n/`, `tests/`.
+- **Conditions for Re-evaluation**: If documentation volume grows substantially and users request instant site-wide search again (re-evaluate Pagefind via a new ADR), or if external links require permanent on-site per-release archive URLs.
+
+---
+
+## ADR-016: Allowlist Verified Discord Invite and Add Voluntary Author Support Section
+
+- **Decision ID**: `ADR-016`
+- **Title**: Allowlist Verified Discord Invite (`https://discord.gg/bQRM3YVTKw`) and Add Voluntary Author Support Section (GitHub Sponsors + Upstream WeChat Tip QR)
+- **Date**: `2026-12-31`
+- **Status**: `Accepted`
+- **Context**: Upstream `xiajiajun516/dsh-config-manager` merged PR `#285` (commits `ce3620d7` / `8f3b31e6`) adding the official Discord community invite (`https://discord.gg/bQRM3YVTKw`) and PR `#284` (commits `06bf894d` / `5d40cd17` / `58aa2a96`, plus `.github/FUNDING.yml`) adding voluntary author support via GitHub Sponsors (`https://github.com/sponsors/xiajiajun516`) and a compact WeChat tip QR image (`src/client/about/assets/wechat-tip-qr.png`). Previously, Guard 7 (`scripts/guards/check-feature-truthfulness.mjs`) and `scripts/check-dist-smoke.mjs` blocked all Discord links unconditionally to prevent fabricated invites, and `ADR-014` removed all legacy screenshots/diagrams in favor of HTML-drawn illustrative UI fragments.
+- **Alternatives Considered**:
+  1. **Remove the Discord link guard completely**: Unacceptable because it would stop blocking fabricated or stale Discord invite links. Rejected.
+  2. **Keep blocking all Discord links and omit author support**: Prevents the website from matching verified upstream community and funding channels requested by the maintainer. Rejected.
+  3. **Upgrade the guard to a verified-invite allowlist and add a scoped non-UI QR asset (Selected)**: Allows only the exact upstream-verified invite `https://discord.gg/bQRM3YVTKw`, continues blocking every other Discord invite URL, and documents the read-only copy of `wechat-tip-qr.png` under `public/images/support/` while keeping the zero-real-product-screenshot policy of `ADR-014` intact.
+- **Final Decision**: Allowlist exactly `https://discord.gg/bQRM3YVTKw` in `scripts/guards/check-feature-truthfulness.mjs` and `scripts/check-dist-smoke.mjs` while continuing to reject all `discord.com/invite/` URLs and any other `discord.gg/` invite code (verified with positive/negative stress-test cases `ST-24`, `ST-43`, `ST-44`). Add the verified Discord community entry and a voluntary Support the Author section (`https://github.com/sponsors/xiajiajun516` plus read-only copied `public/images/support/wechat-tip-qr.png`) to both `/zh-cn/community/` and `/en/community/`, plus restrained `Discord` and `支持作者` / `Sponsor` links in `SiteFooter.astro`. Preserve the zero-product-screenshot principle of `ADR-014`; `wechat-tip-qr.png` is explicitly classified as a scannable payment/community QR asset rendered inside a bright quiet-zone frame (`--dcm-invert-bg`) for dark-mode scan reliability.
+- **Rationale**: Keeps the website truthful and synchronized with verified upstream community/funding channels without weakening truthfulness protections against fabricated invite URLs or altering the minimalist visual system.
+- **Impact Scope**: `.governance/DECISIONS.md`, `.governance/DRIFT-PREVENTION.md`, `docs/SOURCE-OF-TRUTH.md`, `docs/BILINGUAL-CONTENT-MAP.md`, `architecture/INTEGRATION-CONTRACTS.md`, `quality/GOVERNANCE-STRESS-TEST.md`, `public/images/PROVENANCE.md`, `public/images/support/wechat-tip-qr.png`, `scripts/guards/check-feature-truthfulness.mjs`, `scripts/run-stress-test.mjs`, `scripts/check-dist-smoke.mjs`, `src/pages/[lang]/community.astro`, `src/components/layout/SiteFooter.astro`, `src/styles/pages.css`, `src/styles/app.css`, `tests/e2e/site.spec.ts`.
+- **Conditions for Re-evaluation**: If upstream changes or revokes the Discord invite URL, changes the GitHub Sponsors handle, replaces the WeChat tip QR image, or adds new community/funding platforms requiring verification.

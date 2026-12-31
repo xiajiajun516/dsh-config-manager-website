@@ -14,7 +14,7 @@ The 62 symmetric pairs consist of the 32 content/hub pairs below plus 30 Changel
 | 1 | `home` | DSH Config Manager — DeepSeek Harness 备份、迁移与同步 | DSH Config Manager — Backup, Migration & Sync for DSH | `README*.md`, `audit/project-audit.md`, `src/data/github.json` |
 | 2 | `features` | 核心功能 | Features | `audit/feature-matrix.md` |
 | 3 | `changelog` | 更新日志 | Changelog | `src/data/releases.json` (GitHub Releases) |
-| 4 | `community` | 社区与支持 | Community | Verified GitHub URLs (Repo, Issues, Discussions, Security; **no Discord**) |
+| 4 | `community` | 社区与支持 | Community | Verified GitHub URLs (Repo, Issues, Discussions, Security), verified Discord invite (`https://discord.gg/bQRM3YVTKw`), and voluntary author support (`GitHub Sponsors` + WeChat QR) per `ADR-016` |
 
 ### 1.2 Features Collection (6 Pairs — `src/content/features/{zh-cn,en}/<slug>.md`)
 
@@ -73,7 +73,7 @@ Tags (newest first, synced `2026-12-29`): `v0.20.0`, `v0.19.3`, `v0.19.2`, `v0.1
 - **CLI commands**: Document all **11** commands (`web`, `snapshots`, `verify`, `doctor`, `backup`, `import`, `restore`, `sessions`, `recover-stale-lock`, `reinstall`, `help`).
 - **Config sections**: Document all **20** sections from `src/schema/section-registry.ts`.
 - **Sync 2.0 boundaries**: Clearly state `conflict` workbench & `undo` ledger are shipped, while standalone `diff`/`restore` UI screens remain `Partial` and single objects cap at `64 MiB` (streaming is `Planned`).
-- **Omitted metrics/links**: Zero npm download counts; zero Discord links.
+- **Omitted metrics/links**: Zero npm download counts; only verified Discord invite `https://discord.gg/bQRM3YVTKw` per `ADR-016` (all unverified Discord links remain blocked).
 
 ## 3. UI Dictionary Namespace Contract (`src/i18n/ui.ts`)
 

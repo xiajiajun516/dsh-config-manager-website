@@ -29,131 +29,55 @@ test.describe('keyboard operation and interaction', () => {
       .toBe('main-content');
   });
 
-  test('theme menu opens from the keyboard with arrow navigation and Escape returns focus', async ({
-    page,
-  }) => {
+  test('capability list supports ArrowDown/ArrowUp keyboard navigation', async ({ page }) => {
     await goto(page, '/en/');
-    const trigger = page.locator('[data-dropdown="theme-toggle-desktop"] [data-dd-trigger]');
-    const items = page.locator('[data-dropdown="theme-toggle-desktop"] [role="menuitemradio"]');
-
-    await trigger.focus();
-    await page.keyboard.press('Enter');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(items.first()).toBeFocused();
-
+    const btns = page.locator('#cmd-rows .cmd-row-btn');
+    await btns.first().focus();
+    await expect(btns.first()).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('ArrowDown');
-    await expect(items.nth(1)).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(items.nth(2)).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(items.first()).toBeFocused();
+    await expect(btns.nth(1)).toBeFocused();
+    await expect(btns.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(btns.first()).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('ArrowUp');
-    await expect(items.nth(2)).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(trigger).toBeFocused();
+    await expect(btns.first()).toBeFocused();
   });
 
-  test('search dialog traps focus while open', async ({ page }) => {
-    await goto(page, '/en/');
-    await page.locator('[data-dialog-open="search-modal"]').click();
-    const dialog = page.locator('#search-modal');
-    await expect(dialog).toBeVisible();
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press('Tab');
-      const inside = await page.evaluate(() => {
-        const active = document.activeElement;
-        const dialogEl = document.getElementById('search-modal');
-        return Boolean(active && dialogEl && dialogEl.contains(active));
-      });
-      expect(inside, `focus should remain inside the dialog after ${i + 1} Tab presses`).toBe(true);
-    }
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-  });
-
-  test('homepage tabs support arrow, Home and End keys', async ({ page }) => {
-    await goto(page, '/en/');
-    const root = page.locator('[data-tabs]').first();
-    await expect(root).toBeVisible();
-    const tabs = root.locator('[role="tab"]');
-    const count = await tabs.count();
-    expect(count).toBeGreaterThan(1);
-
-    await tabs.first().focus();
-    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    const panelId = await tabs.nth(1).getAttribute('aria-controls');
-    expect(panelId).toBeTruthy();
-    await expect(page.locator(`#${panelId}`)).toBeVisible();
-
-    await page.keyboard.press('End');
-    await expect(tabs.last()).toBeFocused();
-    await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Home');
-    await expect(tabs.first()).toBeFocused();
-    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-  });
-
-  test('copy button copies the code snippet and announces feedback', async ({ page, context }) => {
+  test('copy button copies the install command and shows feedback', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: E2E_ORIGIN });
     await goto(page, '/en/');
-    await page.locator('[data-tabs] [role="tab"]').nth(1).click();
-    const button = page.locator('[data-copy-btn]:visible').first();
+    const button = page.locator('[data-copy]').first();
     await expect(button).toBeVisible();
-    const code = await button.getAttribute('data-code');
-    const copiedLabel = await button.getAttribute('data-label-copied');
-    expect(code).toBeTruthy();
-    expect(copiedLabel).toBeTruthy();
+    const expected = await button.getAttribute('data-copy');
+    expect(expected).toBeTruthy();
 
     await button.click();
-    await expect(button.locator('[data-copy-text]')).toHaveText(copiedLabel!);
+    await expect(button).toHaveClass(/is-copied/);
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-    expect(clipboard).toBe(code);
+    expect(clipboard).toBe(expected);
   });
 
-  test.describe('mobile dialogs', () => {
+  test.describe('mobile menu', () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
-    test('mobile navigation opens from the keyboard and returns focus on Escape', async ({ page }) => {
+    test('mobile navigation opens from the keyboard and closes on Escape', async ({ page }) => {
       await goto(page, '/en/');
-      const menuButton = page.locator('.dcm-menu-btn');
+      const menuButton = page.locator('[data-menu-toggle]');
       await menuButton.focus();
       await page.keyboard.press('Enter');
-      const dialog = page.locator('#mobile-nav-dialog');
-      await expect(dialog).toBeVisible();
-      const inside = await page.evaluate(() => {
-        const active = document.activeElement;
-        const dialogEl = document.getElementById('mobile-nav-dialog');
-        return Boolean(active && dialogEl && dialogEl.contains(active));
-      });
-      expect(inside).toBe(true);
+      const mobileNav = page.locator('#mobile-nav');
+      await expect(mobileNav).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      await expect(mobileNav).toBeHidden();
       await expect(menuButton).toBeFocused();
     });
 
-    test('docs sidebar drawer opens from the keyboard and returns focus on Escape', async ({
-      page,
-    }) => {
+    test('docs mobile sidebar toggle expands navigation', async ({ page }) => {
       await goto(page, '/en/docs/introduction/');
-      const trigger = page.locator('.dcm-sidebar-trigger');
+      const trigger = page.locator('[data-docs-toggle]');
       await trigger.focus();
       await page.keyboard.press('Enter');
-      const drawer = page.locator('#docs-sidebar-drawer');
-      await expect(drawer).toBeVisible();
-      const inside = await page.evaluate(() => {
-        const active = document.activeElement;
-        const dialogEl = document.getElementById('docs-sidebar-drawer');
-        return Boolean(active && dialogEl && dialogEl.contains(active));
-      });
-      expect(inside).toBe(true);
-      await page.keyboard.press('Escape');
-      await expect(drawer).toBeHidden();
-      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('.docs-side')).toBeVisible();
     });
   });
 });

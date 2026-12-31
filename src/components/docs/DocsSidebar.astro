@@ -1,5 +1,4 @@
 ---
-import Dialog from '../ui/Dialog.astro';
 import type { SidebarGroup } from '../../lib/navigation';
 import type { Locale } from '../../i18n/routing';
 import { useTranslations } from '../../i18n/ui';
@@ -12,165 +11,26 @@ interface Props {
 
 const { lang, groups, currentHref } = Astro.props;
 const t = useTranslations(lang);
-const drawerId = 'docs-sidebar-drawer';
 ---
 
-<div class="dcm-sidebar-mobile">
-  <button
-    type="button"
-    class="dcm-sidebar-trigger"
-    data-dialog-open={drawerId}
-    aria-label={t('docs.openSidebar')}
-  >
-    <span aria-hidden="true">☰</span>
-    <span>{t('docs.sidebarTitle')}</span>
-  </button>
-</div>
-
-<aside class="dcm-sidebar" aria-label={t('docs.sidebarTitle')}>
-  <nav class="dcm-sidebar__nav">
+<aside class="docs-side" aria-label={t('docs.sidebarTitle')}>
+  <nav>
     {groups.map((group) => (
-      <div class="dcm-sidebar__group">
-        <p class="dcm-sidebar__heading">{group.title}</p>
-        <ul>
-          {group.items.map((item) => {
-            const isCurrent = currentHref === item.href;
-            return (
-              <li>
-                <a
-                  href={item.href}
-                  class="dcm-sidebar__link"
-                  aria-current={isCurrent ? 'page' : undefined}
-                >
-                  {item.title}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+      <div class="side-group">
+        <p class="side-group-title">{group.title}</p>
+        {group.items.map((item) => {
+          const isCurrent = currentHref === item.href;
+          return (
+            <a
+              href={item.href}
+              class={`side-link${isCurrent ? ' is-active' : ''}`}
+              aria-current={isCurrent ? 'page' : undefined}
+            >
+              {item.title}
+            </a>
+          );
+        })}
       </div>
     ))}
   </nav>
 </aside>
-
-<Dialog id={drawerId} title={t('docs.sidebarTitle')} size="sm" closeLabel={t('a11y.closeDialog')}>
-  <nav class="dcm-sidebar__nav" aria-label={t('docs.sidebarTitle')}>
-    {groups.map((group) => (
-      <div class="dcm-sidebar__group">
-        <p class="dcm-sidebar__heading">{group.title}</p>
-        <ul>
-          {group.items.map((item) => {
-            const isCurrent = currentHref === item.href;
-            return (
-              <li>
-                <a
-                  href={item.href}
-                  class="dcm-sidebar__link dcm-sidebar__link--touch"
-                  aria-current={isCurrent ? 'page' : undefined}
-                  data-dialog-close
-                >
-                  {item.title}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    ))}
-  </nav>
-</Dialog>
-
-<style>
-  .dcm-sidebar-mobile {
-    display: flex;
-    margin-bottom: var(--dcm-space-4);
-  }
-
-  .dcm-sidebar-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--dcm-space-2);
-    min-height: 44px;
-    padding: 0 var(--dcm-space-4);
-    border-radius: var(--dcm-radius-md);
-    border: var(--dcm-border-width) solid var(--dcm-border-strong);
-    background-color: var(--dcm-bg-elevated);
-    color: var(--dcm-text);
-    font-size: var(--dcm-text-sm);
-    font-weight: var(--dcm-weight-medium);
-    cursor: pointer;
-  }
-
-  .dcm-sidebar {
-    display: none;
-  }
-
-  @media (min-width: 1024px) {
-    .dcm-sidebar-mobile {
-      display: none;
-    }
-
-    .dcm-sidebar {
-      display: block;
-      width: var(--dcm-sidebar-w);
-      position: sticky;
-      top: calc(var(--dcm-header-h) + var(--dcm-space-6));
-      align-self: start;
-      max-height: calc(100vh - var(--dcm-header-h) - var(--dcm-space-10));
-      overflow-y: auto;
-      padding-right: var(--dcm-space-4);
-      border-right: var(--dcm-border-width) solid var(--dcm-border);
-    }
-  }
-
-  .dcm-sidebar__nav {
-    display: flex;
-    flex-direction: column;
-    gap: var(--dcm-space-6);
-  }
-
-  .dcm-sidebar__group ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .dcm-sidebar__heading {
-    font-size: var(--dcm-text-xs);
-    font-weight: var(--dcm-weight-semibold);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--dcm-text-muted);
-    margin-bottom: var(--dcm-space-2);
-    padding-inline: var(--dcm-space-2);
-  }
-
-  .dcm-sidebar__link {
-    display: flex;
-    align-items: center;
-    padding: var(--dcm-space-2) var(--dcm-space-3);
-    border-radius: var(--dcm-radius-md);
-    font-size: var(--dcm-text-sm);
-    color: var(--dcm-text-secondary);
-    text-decoration: none;
-    transition: background-color var(--dcm-dur-fast) var(--dcm-ease-standard);
-  }
-
-  .dcm-sidebar__link--touch {
-    min-height: 44px;
-  }
-
-  .dcm-sidebar__link:hover {
-    background-color: var(--dcm-bg-muted);
-    color: var(--dcm-text);
-  }
-
-  .dcm-sidebar__link[aria-current='page'] {
-    background-color: var(--dcm-accent-subtle);
-    color: var(--dcm-accent);
-    font-weight: var(--dcm-weight-semibold);
-  }
-</style>

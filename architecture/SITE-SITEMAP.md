@@ -8,17 +8,17 @@
 | Route Group | Pairs | Localized Pages | Special / System | Total Routes |
 | --- | ---: | ---: | ---: | ---: |
 | System / Root | — | — | `/` (language detector), `/404.html` | **2** |
-| Hub & Special Pages | 4 | 8 | — | **8** |
+| Hub & Special Pages | 5 | 10 | — | **10** |
 | `features/` Collection | 6 | 12 | — | **12** |
 | `docs/` Collection | 13 | 26 | — | **26** |
 | `developers/` Collection | 9 | 18 | — | **18** |
-| Changelog release details (generated from `src/data/releases.json`) | 30 | 60 | — | **60** |
-| **Total HTML Routes** | **62** | **124** | **2** | **126** |
+| **Total HTML Routes** | **33** | **66** | **2** | **68** |
 
 Machine endpoints generated at build time:
 - `/dsh-config-manager-website/sitemap-index.xml` (`@astrojs/sitemap`)
 - `/dsh-config-manager-website/robots.txt`
-- `/dsh-config-manager-website/pagefind/*` (static CJK + EN search index)
+
+*(Note: The 60 legacy per-release changelog detail pages and `pagefind/*` search index were retired per `ADR-015`.)*
 
 ## 2. Complete Route & URL Matrix
 
@@ -32,11 +32,11 @@ Machine endpoints generated at build time:
 | 404 | `/404.html` (bilingual links to `/zh-cn/` and `/en/`) | — | Error Page | — |
 | Home | `/zh-cn/` | `/en/` | Hub | `1.0` |
 | Features Index | `/zh-cn/features/` | `/en/features/` | Hub | `0.9` |
-| Changelog | `/zh-cn/changelog/` | `/en/changelog/` | Synced Releases | `0.8` |
-| Changelog release detail | `/zh-cn/changelog/<tag>/` | `/en/changelog/<tag>/` | Full release notes (30 tags per locale) | `0.5` |
+| Developers Index | `/zh-cn/developers/` | `/en/developers/` | Hub | `0.9` |
+| Changelog | `/zh-cn/changelog/` | `/en/changelog/` | Compact Synced Releases Index (`ADR-015`) | `0.8` |
 | Community | `/zh-cn/community/` | `/en/community/` | GitHub-Only Hub | `0.7` |
 
-Changelog release detail pages are generated statically from `src/data/releases.json` (ADR-008): `src/pages/[lang]/changelog/[tag].astro` renders one page per release tag per locale using the tag verbatim in the path (for example `/en/changelog/v0.20.0/`). The index at `/<lang>/changelog/` remains the canonical chronological entry point and links to every detail page; index pages show version, publication date, a localized summary and key updates, while detail pages carry the complete sanitized release body, canonical/`hreflang`/Open Graph metadata, and Pagefind indexing (`data-pagefind-body`).
+Changelog renders a compact index at `/<lang>/changelog/` (`ADR-015`): highlights the latest release plus the 11 most recent releases sourced from `src/data/releases.json` and curated bilingual digests in `src/data/release-summaries.json`, linking out to GitHub Releases for the full history. The 60 legacy `/<lang>/changelog/<tag>/` static detail pages were retired per `ADR-015`.
 
 ### 2.2 Features Collection (`src/content/features/{zh-cn,en}/`)
 
@@ -97,4 +97,3 @@ Changelog release detail pages are generated statically from `src/data/releases.
 | Twitter Card | `twitter:card="summary_large_image"` |
 | JSON-LD (`SoftwareApplication`) | Rendered on **Homepage only**: `name`, `operatingSystem: "Windows, macOS, Linux"`, `applicationCategory: "DeveloperApplication"`, `license: "MIT"`, `softwareVersion` (from `github.json`), `codeRepository` — **zero fake `aggregateRating` or download counts** |
 | `robots.txt` | Allow all crawlers; point `Sitemap:` to `https://xiajiajun516.github.io/dsh-config-manager-website/sitemap-index.xml` |
-| Search Indexing | `data-pagefind-body` placed strictly on `<article>` / main content; `data-pagefind-filter="lang:<locale>"`; root `/` and `404.html` excluded |

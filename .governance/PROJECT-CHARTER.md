@@ -27,7 +27,7 @@ The website repository (`dsh-config-manager-website`) owns:
 2. Structured, user-friendly bilingual documentation (`zh-CN` and `en`).
 3. Developer portal summarizing verified architecture, contracts, CLI, Agent tools, and contribution workflows.
 4. Changelog presentation synced from official GitHub Releases of the main repository.
-5. Design system, UI component library, static bilingual search, SEO metadata, and automated quality/deployment workflows.
+5. Design system, UI component library, SEO metadata, and automated quality/deployment workflows (static bilingual search retired per `ADR-015`).
 6. Community entry points verified to be active and accurate.
 
 ## 4. Boundary Between Main Repository and Website Repository
@@ -58,8 +58,8 @@ Language behavior:
 
 - **Static-first site generator**: Astro 7 with TypeScript (`strict`, Node `^22.23.4 || >=24.0.0`).
 - **Content engine**: Astro Content Collections with Markdown/MDX and Zod schema validation.
-- **Styling**: Pure layered CSS custom properties (`--dcm-*`) with zero runtime CSS-in-JS framework lock-in.
-- **Search**: Pagefind static post-build indexing supporting both CJK and English.
+- **Styling**: Pure layered CSS custom properties (`--dcm-*`) with zero runtime CSS-in-JS framework lock-in and self-hosted `Space Grotesk` / `Inter` fonts (`ADR-014`).
+- **Search**: Static Pagefind search retired per `ADR-015` (may be re-evaluated in a future ADR if documentation volume demands it).
 - **Hosting & Automation**: GitHub Pages (free tier, subpath `/dsh-config-manager-website/`) deployed via GitHub Actions with least-privilege permissions.
 
 Formal rationale and alternatives comparison live in [`architecture/TECHNOLOGY-DECISIONS.md`](../architecture/TECHNOLOGY-DECISIONS.md) and **ADR-001** in [`.governance/DECISIONS.md`](DECISIONS.md).
@@ -69,7 +69,7 @@ Formal rationale and alternatives comparison live in [`architecture/TECHNOLOGY-D
 1. **Professional & restrained engineering aesthetic**: Clear hierarchy, calm typography, crisp borders, and purposeful density inspired by Linear, Vercel, Raycast, GitBook, and Stripe — without cloning any of them.
 2. **Harmonized brand identity**: Accents derived from the official `icon.svg` palette (blue/emerald gradients), tuned for WCAG 2.1 AA contrast in both Light and Dark themes.
 3. **Theme parity**: First-class Light, Dark, and System (default) themes with zero flash of unstyled/wrong-theme content.
-4. **Authentic product display**: Prefer real screenshots and diagrams from the main repository; clearly label any illustrative UI demo.
+4. **Authentic product display**: Zero real screenshots are used on the website (`ADR-014`); all product UI displays are HTML-drawn illustrative interfaces explicitly labeled as illustrative.
 5. **Fast & accessible**: Minimal client JavaScript, responsive across Desktop/Laptop/Tablet/Mobile, keyboard-navigable, and WCAG 2.1 AA compliant.
 
 ## 8. Explicit Non-Goals
